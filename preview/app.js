@@ -769,7 +769,7 @@
     const startMax = cleanInt(o.startMax, 2, MAX_WAGER * 10, 1000);
     return {
       code: sanitizeCode(r.code), hostId, ruleset: r.ruleset === 'classic' ? 'classic' : 'perks',
-      wager: cleanInt(r.wager, 1, MAX_WAGER, 100), mult: r.mult === 1 ? 1 : 10, players,
+      wager: cleanInt(r.wager, 1, MAX_WAGER, 100), mult: r.mult === 1 ? 1 : 10, perTurn: cleanInt(r.perTurn, 1, 5, 2), players,
       round: {
         id: cleanId(o.id), isDouble: o.isDouble === true,
         active: o.active === true, finished: o.finished === true, startMax,
@@ -778,7 +778,7 @@
         rollCount: cleanInt(o.rollCount, 0, 1e6, 0),
         begun: o.begun === true, prevMax: cleanInt(o.prevMax, 0, startMax, 0),
         doom: cleanInt(o.doom, 0, 1e6, 0), doomDeep: o.doomDeep === true, lastCast: typeof o.lastCast === 'string' && has(PERKS, o.lastCast) ? o.lastCast : null,
-        heroismIds: ids(o.heroismIds), turnIndex: cleanInt(o.turnIndex, 0, players.length - 1, 0),
+        heroismIds: ids(o.heroismIds), draftedIds: ids(o.draftedIds), turnIndex: cleanInt(o.turnIndex, 0, players.length - 1, 0),
         rollSeq: cleanInt(o.rollSeq, 0, 1e9, 0), lastRoll: cleanLastRoll(o.lastRoll),
         loserId: cleanId(o.loserId), winnerIds: ids(o.winnerIds)
       }
@@ -790,13 +790,13 @@
     ui.lastRollSeq = 0; // a new room counts its rolls from zero
     resetRoundFlags();
     return {
-      code, hostId: hostPlayer.id, ruleset, wager: 100, mult: 10,
+      code, hostId: hostPlayer.id, ruleset, wager: 100, mult: 10, perTurn: ui.mode === 'gauntlet' ? ENGINE.PER_TURN : 2,
       players: [hostPlayer],
       round: {
         id: ui.roundId, isDouble: false,
         active: false, finished: false, startMax: 1000, currentMax: 1000,
         potBonusMult: 1, rollCount: 0,
-        begun: false, prevMax: 0, doom: 0, doomDeep: false, lastCast: null, heroismIds: [],
+        begun: false, prevMax: 0, doom: 0, doomDeep: false, lastCast: null, heroismIds: [], draftedIds: [],
         turnIndex: 0, rollSeq: 0, lastRoll: null, loserId: null, winnerIds: []
       }
     };
@@ -921,7 +921,7 @@
       id: ui.roundId, isDouble,
       active: false, finished: false, startMax, currentMax: startMax,
       potBonusMult: 1, rollCount: 0,
-      begun: false, prevMax: 0, doom: 0, doomDeep: false, lastCast: null, heroismIds: [],
+      begun: false, prevMax: 0, doom: 0, doomDeep: false, lastCast: null, heroismIds: [], draftedIds: [],
       turnIndex: 0, rollSeq: room.round.rollSeq, lastRoll: null, loserId: null, winnerIds: []
     };
     if (announce) appendLog('system', `New round — ${formatGold(room.wager)} wager (Pot ${formatGold(computePot())}), start 1–${formatNum(startMax)}.`);
@@ -1055,7 +1055,10 @@
     if (msg.kind === 'perk_pick') {
       const p = room.players.find((x) => x.id === msg.from);
       const { perkId, replaceIndex } = msg.payload || {};
-      if (p && has(PERKS, perkId) && !p.perks.includes(perkId)) {
+      if (!room.round.draftedIds) room.round.draftedIds = [];
+      if (room.round.active && !room.round.finished) return;
+      if (!p || room.round.draftedIds.includes(p.id)) return;
+      if (has(PERKS, perkId) && !p.perks.includes(perkId)) {
         if (Number.isInteger(replaceIndex) && replaceIndex >= 0 && replaceIndex < p.perks.length) {
           const oldId = p.perks[replaceIndex];
           p.perks[replaceIndex] = perkId;
@@ -1066,6 +1069,7 @@
           p.perks.push(perkId);
           appendLog('perk', `${styledName(p)} drafted ${PERKS[perkId].name}.`);
         }
+        room.round.draftedIds.push(p.id);
         broadcastState(); renderTable();
       }
       return;
@@ -1137,12 +1141,23 @@
   // Finish any roll still animating right now, so its result is never dropped.
   function flushRoll() { if (pendingRoll) pendingRoll(); }
 
+  function rollDurationMs(max) {
+    if (max <= 2) return 1850;
+    if (max <= 5) return 1480;
+    if (max <= 10) return 1180;
+    if (max <= 20) return 900;
+    if (max <= 50) return 660;
+    if (max <= 250) return 460;
+    return 300;
+  }
+
   function animateRoll(lr, liveRoom) {
     flushRoll();
     const snapshot = JSON.parse(JSON.stringify(liveRoom)); // the host mutates its room in place
     ui.animating = true; pendingRoll = finish; renderControlsOnly();
-    const duration = lr.max <= 10 ? 440 : 280;
-    const start = performance.now(); let lastTick = 0;
+    const duration = rollDurationMs(lr.max);
+    const lowTension = lr.max <= 10;
+    const start = performance.now(); let lastTick = 0; let lastShown = null;
     el.rollNumber.classList.remove('is-dead', 'is-clutch', 'is-impact');
     el.rollNumber.classList.add('is-rolling');
 
@@ -1180,10 +1195,16 @@
 
     function step(now) {
       const t = Math.min(1, (now - start) / duration);
-      if (now - lastTick >= 28 + t * t * 65) {
+      const baseGap = lr.max <= 2 ? 75 : lr.max <= 5 ? 56 : lr.max <= 10 ? 44 : 28;
+      const slowSpan = lr.max <= 2 ? 320 : lr.max <= 5 ? 240 : lr.max <= 10 ? 175 : 70;
+      if (now - lastTick >= baseGap + Math.pow(t, 2.2) * slowSpan) {
         lastTick = now;
-        el.rollNumber.textContent = formatNum(secureRandomInt(lr.max));
-        playTick(360 + (1 - t) * 240);
+        let shown = secureRandomInt(lr.max);
+        if (lr.max >= 2 && shown === lastShown) shown = (shown % lr.max) + 1;
+        lastShown = shown;
+        el.rollNumber.textContent = formatNum(shown);
+        const pitch = lowTension ? (220 + (1 - t) * 200) : (360 + (1 - t) * 240);
+        playTick(pitch);
       }
       if (t < 1) rollFrame = requestAnimationFrame(step);
       else finish();
@@ -1238,6 +1259,12 @@
         unlockAchievement('gauntlet_king');
         // Perks carry between stages and can't be dropped, so an empty hand means none were drafted all run.
         if (meSeated.perks.length === 0) unlockAchievement('no_perks');
+        const cp = ui.gauntletRun && TIERS[ui.gauntletRun.tier] ? TIERS[ui.gauntletRun.tier].checkpoint : 0;
+        if (cp > 0 && runStages() > 5) {
+          ui.gauntletRun.lives += cp;
+          appendLog('system', `Checkpoint! The Spirit Healer grants +${cp} second chance for the endgame.`);
+          showPerkCallout(`Stage 5 cleared! +${cp} Spirit Healer second chance.`, 4500);
+        }
       }
       if (ui.mode === 'gauntlet' && ui.gauntletStage === runStages() - 1) {
         const tier = ui.gauntletRun.tier;
@@ -1267,7 +1294,8 @@
     if (actor && actor.isBot) {
       clearTimeout(botTimer);
       const justCast = room.round.lastRoll && room.round.lastRoll.nonRoll;
-      botTimer = setTimeout(() => commit(ENGINE.aiStep(room, secureRandomInt)), justCast ? 1100 : room.round.currentMax <= 10 ? 800 : 520);
+      const delay = justCast ? 1100 : room.round.currentMax <= 5 ? 950 : room.round.currentMax <= 10 ? 780 : 520;
+      botTimer = setTimeout(() => commit(ENGINE.aiStep(room, secureRandomInt)), delay);
     }
   }
 
@@ -1300,6 +1328,10 @@
       msg = `${me.name} drafted ${pick.forged ? 'a Titanforged ' : ''}${PERKS[pid].name}.`;
     }
     if (pick.forged && !me.forged.includes(pid)) me.forged.push(pid);
+    if (ui.mode !== 'gauntlet') {
+      if (!room.round.draftedIds) room.round.draftedIds = [];
+      if (!room.round.draftedIds.includes(me.id)) room.round.draftedIds.push(me.id);
+    }
     playPerkCue();
     appendLog('perk', escapeHtml(msg));
     showPerkCallout(msg);
@@ -1393,8 +1425,9 @@
   function openPerkDraft() {
     if (!room || room.ruleset !== 'perks') return;
     const me = getMySeat(); if (!me) return;
+    if (ui.mode !== 'gauntlet' && (room.round.draftedIds || []).includes(me.id)) return;
     // The offer stays put until it's used, so closing and reopening can't fish for better perks.
-    const key = [ui.roundId, me.id, me.perks.join('+'), ui.pendingDrafts].join('|');
+    const key = [ui.roundId, me.id, ui.pendingDrafts].join('|');
     if (!ui.draftOffer || ui.draftOffer.key !== key) ui.draftOffer = { key, rerolled: false, picks: newOffer(me) };
     pendingDraftPicks = ui.draftOffer.picks;
     renderDraftChoicesView(me, pendingDraftPicks);
@@ -1405,10 +1438,11 @@
     if (!room) return null;
     if (ui.mode === 'gauntlet') return room.players[0];
     if (ui.mode === 'local') {
-      // Same-screen play: between rounds everyone takes turns drafting; during a round it's whoever is up.
+      // Same-screen play: between rounds each player who hasn't drafted yet gets a turn; during a round it's whoever is up.
       if (!room.round.active || room.round.finished) {
-        const weight = (p) => p.perks.length + 10 * (ui.localDrafts[p.id] || 0);
-        return room.players.reduce((best, p) => (weight(p) < weight(best) ? p : best), room.players[0]);
+        const done = room.round.draftedIds || [];
+        const next = room.players.find((p) => !done.includes(p.id));
+        return next || room.players[room.round.turnIndex] || room.players[0];
       }
       return room.players[room.round.turnIndex] || room.players[0];
     }
@@ -1503,7 +1537,9 @@
 
     const me = getMySeat();
     const r = room.round;
-    const canDraftOrSwap = me && !ui.animating && (ui.mode === 'gauntlet' ? ui.pendingDrafts > 0 && !r.active : (!r.active || r.finished));
+    if (ui.mode === 'gauntlet' && r.active) ui.pendingDrafts = 0;
+    const alreadyDrafted = me && (r.draftedIds || []).includes(me.id);
+    const canDraftOrSwap = me && !ui.animating && (ui.mode === 'gauntlet' ? ui.pendingDrafts > 0 && !r.active : (!r.active || r.finished) && !alreadyDrafted);
     el.btnDraftPerk.hidden = !canDraftOrSwap;
     if (canDraftOrSwap) {
       el.btnDraftPerk.textContent = `${ui.mode === 'local' ? `${me.name}: ` : ''}${me.perks.length >= SLOTS ? 'Swap Perk' : `+ Draft (${me.perks.length}/${SLOTS})`}`;
@@ -1515,10 +1551,16 @@
     el.buildLine.innerHTML = linked.join('');
 
     if (!held.length) {
-      el.perksList.classList.remove('is-grid');
-      el.perksList.innerHTML = ui.mode === 'gauntlet' && ui.pendingDrafts <= 0
-        ? '<span class="muted-xs" style="align-self:center">No perks drafted this run</span>'
-        : '<span class="muted-xs" style="align-self:center">Tap <strong>+ Draft</strong> to pick a perk (5 slots)</span>';
+      el.perksList.classList.remove('is-grid', 'is-overflow');
+      if (ui.mode === 'gauntlet' && !canDraftOrSwap) {
+        el.perksList.innerHTML = ui.gauntletStage < 5
+          ? '<span class="purist-pill">Purist Run · 0 perks taken (beat Stage 5 for No Perks Needed)</span>'
+          : '<span class="muted-xs" style="align-self:center">0 perks drafted this run</span>';
+      } else if (canDraftOrSwap) {
+        el.perksList.innerHTML = '<span class="muted-xs" style="align-self:center">Tap <strong>+ Draft</strong> to pick a perk (5 slots)</span>';
+      } else {
+        el.perksList.innerHTML = '<span class="muted-xs" style="align-self:center">No perks equipped this round</span>';
+      }
       if (ui.activeTooltip && ui.activeTooltip.kind === 'perk') closePerkTooltip();
       else renderPerkTooltip();
       return;
@@ -1526,6 +1568,7 @@
 
     el.perksList.innerHTML = '';
     el.perksList.classList.add('is-grid');
+    el.perksList.classList.toggle('is-overflow', held.length > SLOTS);
     held.forEach((pid) => {
       const p = PERKS[pid]; if (!p) return;
       const { usable, label } = perkAvailability(me, pid);
@@ -1827,10 +1870,11 @@
         });
       });
     } else if (tab === 'cards') {
-      const allCards = Object.values(CALLING_CARDS);
-      const shown = onlyUnlocked ? allCards.filter((c) => acct.unlockedCards.includes(c.id)) : allCards;
+      const visibleCards = Object.values(CALLING_CARDS).filter((c) => !c.exclusive || acct.unlockedCards.includes(c.id));
+      const shown = onlyUnlocked ? visibleCards.filter((c) => acct.unlockedCards.includes(c.id)) : visibleCards;
+      const ownedCards = visibleCards.filter((c) => acct.unlockedCards.includes(c.id)).length;
       el.profileTabBody.innerHTML = `
-        ${filterBarHtml('Calling Cards', acct.unlockedCards.length, allCards.length)}
+        ${filterBarHtml('Calling Cards', ownedCards, visibleCards.length)}
         <div class="cc-picker-list">${shown.map((c) => {
           const unlocked = acct.unlockedCards.includes(c.id);
           const eq = acct.equippedCard === c.id;
@@ -1850,10 +1894,11 @@
         acct.equippedCard = b.dataset.card; saveAccounts(); syncProfileToRoom(); renderProfileModal(); renderTopbarAccount();
       }));
     } else if (tab === 'emblems') {
-      const allEmblems = Object.entries(EMBLEMS);
-      const shownEmblems = onlyUnlocked ? allEmblems.filter(([id]) => acct.unlockedEmblems.includes(id)) : allEmblems;
+      const visibleEmblems = Object.entries(EMBLEMS).filter(([id, e]) => !e.exclusive || acct.unlockedEmblems.includes(id));
+      const shownEmblems = onlyUnlocked ? visibleEmblems.filter(([id]) => acct.unlockedEmblems.includes(id)) : visibleEmblems;
+      const ownedEmblems = visibleEmblems.filter(([id]) => acct.unlockedEmblems.includes(id)).length;
       el.profileTabBody.innerHTML = `
-        ${filterBarHtml('Emblems', acct.unlockedEmblems.length, allEmblems.length)}
+        ${filterBarHtml('Emblems', ownedEmblems, visibleEmblems.length)}
         <div class="cosmetic-grid">${shownEmblems.map(([id, e]) => {
           const unlocked = acct.unlockedEmblems.includes(id);
           const eq = acct.equippedEmblem === id;
@@ -1868,6 +1913,7 @@
           const unlocked = acct.unlockedFrames.includes(f.id);
           const eq = acct.equippedFrame === f.id;
           return `<button type="button" class="grid-card frame-${f.id} equip-frame ${eq ? 'is-equipped' : ''}" data-id="${f.id}" ${!unlocked ? 'disabled' : ''}>
+            <span class="frame-swatch frame-${f.id}" aria-hidden="true"></span>
             <strong style="color:var(--rarity-${f.id})">${escapeHtml(f.rarity)}</strong>
             <span>${escapeHtml(f.name)}</span>
             <span class="muted-xs">${eq ? 'Equipped' : unlocked ? 'Equip' : 'Locked'}</span>
@@ -1881,9 +1927,11 @@
         acct.equippedFrame = b.dataset.id; saveAccounts(); syncProfileToRoom(); renderProfileModal(); renderTopbarAccount();
       }));
     } else if (tab === 'titles') {
-      const shownTitles = onlyUnlocked ? TITLES.filter((t) => acct.unlockedTitles.includes(t.id)) : TITLES;
+      const visibleTitles = TITLES.filter((t) => !t.exclusive || acct.unlockedTitles.includes(t.id));
+      const shownTitles = onlyUnlocked ? visibleTitles.filter((t) => acct.unlockedTitles.includes(t.id)) : visibleTitles;
+      const ownedTitles = visibleTitles.filter((t) => acct.unlockedTitles.includes(t.id)).length;
       el.profileTabBody.innerHTML = `
-        ${filterBarHtml('Titles', acct.unlockedTitles.length, TITLES.length)}
+        ${filterBarHtml('Titles', ownedTitles, visibleTitles.length)}
         <div class="cosmetic-list">${shownTitles.map((t) => {
           const unlocked = acct.unlockedTitles.includes(t.id);
           const eq = acct.equippedTitle === t.id;
@@ -1932,7 +1980,7 @@
       </section>
       <section class="acct-section">
         <span class="field-label">Reset Account</span>
-        <p class="mode-desc">Clears ${escapeHtml(acct.name)}'s gold, level, record, and unlocks. Name, class, and PIN stay.${claimed.length ? ' You can redeem your codes again afterwards.' : ''}</p>
+        <p class="mode-desc">Clears ${escapeHtml(acct.name)}'s gold, level, record, and unlocks. Name, class, PIN${claimed.length ? ', and 1-of-1 sets' : ''} stay.</p>
         <button type="button" class="ghost-btn" id="acct-reset">Reset Account</button>
       </section>
       ${IS_PREVIEW ? `
@@ -1963,6 +2011,12 @@
       }
       const fresh = createAccountRecord(acct.name, acct.cls, '', 'die', 'goldshire');
       fresh.pinHash = acct.pinHash; fresh.lastRoundId = acct.lastRoundId;
+      Object.keys(CLAIM_REWARDS).forEach((k) => {
+        if (acct[k]) {
+          fresh[k] = true;
+          grantUnlocks(fresh, CLAIM_REWARDS[k].unlocks);
+        }
+      });
       accounts[ui.activeAcctKey] = fresh;
       saveAccounts(); syncProfileToRoom(); renderProfileModal(); renderTopbarAccount();
     });
@@ -2092,8 +2146,10 @@
   function renderTierPicker() {
     if (!tierOpen(prefs.tier)) prefs.tier = 'normal';
     el.tierPicker.innerHTML = TIER_IDS.map((t) => `<button type="button" class="seg-btn ${t === prefs.tier ? 'is-active' : ''}" data-tier="${t}" aria-pressed="${t === prefs.tier}" ${tierOpen(t) ? '' : 'disabled'}>${TIERS[t].name}</button>`).join('');
-    const lives = TIERS[prefs.tier].lives;
-    el.tierBlurb.textContent = `${TIERS[prefs.tier].blurb} ${lives === 1 ? 'One second chance' : `${lives} second chances`} per run.`;
+    const t = TIERS[prefs.tier];
+    const lives = t.lives;
+    const cpText = t.checkpoint ? ` (+${t.checkpoint} after Stage 5)` : '';
+    el.tierBlurb.textContent = `${t.blurb} ${lives === 1 ? '1 second chance' : `${lives} second chances`}${cpText}.`;
     el.tierPicker.querySelectorAll('[data-tier]').forEach((b) => b.addEventListener('click', () => { prefs.tier = b.dataset.tier; savePrefs(); renderTierPicker(); }));
   }
 
@@ -2269,6 +2325,15 @@
   el.btnSkipDraft.addEventListener('click', () => {
     if (!el.btnDraftBack.hidden) { el.btnDraftBack.click(); return; } // "Cancel" inside the swap view
     el.modalDraft.close();
+    if (ui.mode !== 'gauntlet' && room) {
+      const me = getMySeat();
+      if (me) {
+        if (!room.round.draftedIds) room.round.draftedIds = [];
+        if (!room.round.draftedIds.includes(me.id)) room.round.draftedIds.push(me.id);
+        renderTable();
+      }
+      return;
+    }
     if (skipBonusActive()) {
       const acct = activeAccount();
       if (acct) { acct.gold += 50; saveAccounts(); renderTopbarAccount(); }

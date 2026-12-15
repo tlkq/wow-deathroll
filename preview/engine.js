@@ -44,7 +44,7 @@
   passive('shadow', 'soulstone', 'Soul Link', [1, 2], (n) => `${times(n)}, when you roll a 1 at ceiling 3 or higher, the next player must roll the same die. If they roll a 1 too, they die instead of you.`);
   passive('shadow', 'vampiric', 'Vampiric Embrace', [1, 2], (n) => `${times(n)}, surviving on an odd number under 20 makes the next player roll 2 dice and keep the lowest.`);
   active('shadow', 'cursed_idol', 'Cursed Idol', 'Double the ceiling now. The ceiling you leave is cut in half.', { ai: 4 });
-  passive('shadow', 'curse_agony', 'Curse of Agony', [1, 2], (n) => `Every ceiling the next player faces is ${n} lower.`);
+  passive('shadow', 'curse_agony', 'Curse of Agony', [2, 3], (n) => `Every ceiling the next player faces is ${n} lower.`);
   active('shadow', 'doom', 'Curse of Doom', 'On the 4th roll from now, a 1, 2 or 3 is death for whoever is rolling.', { ai: 1e9 });
   active('shadow', 'dark_pact', 'Dark Pact', 'Cut the ceiling in half, then charge all your other perks.', { ai: 1e9, min: 12, order: 8 });
   active('shadow', 'siphon_soul', 'Siphon Soul', 'Copy one of the next player\'s perks for the rest of the round. If they have none, charge one of yours.', { ai: 1e9, order: 1 });
@@ -52,7 +52,7 @@
   // FROST: control the number
   active('frost', 'ice_block', 'Ice Block', 'At ceiling 3 or higher, roll with no chance of a 1.', { ai: 5, order: 9 });
   passive('frost', 'frost_armor', 'Frost Armor', [3, 4], (n) => `You never face a ceiling below ${n}.`);
-  active('frost', 'deep_freeze', 'Deep Freeze', 'The next player\'s roll doesn\'t lower the ceiling. You face the same one they did. Charge one of your other perks.', { ai: 12 });
+  active('frost', 'deep_freeze', 'Deep Freeze', 'The next player\'s roll doesn\'t lower the ceiling. The next roll after faces the same ceiling. Charge one of your other perks.', { ai: 12 });
   active('frost', 'blizzard', 'Blizzard', 'At ceiling 5 or higher, every other player rolls that die right now. A 1 kills them.', { ai: 6 });
   active('frost', 'cold_snap', 'Cold Snap', 'Every other perk you\'ve used up this round is ready again.', { ai: 10, order: 10 });
   active('frost', 'frostbolt', 'Frostbolt', 'Cut the next ceiling you leave in half.', { n: [2, 3], ai: 14 });
@@ -205,10 +205,10 @@
   ];
   // forgeOffer: chance a newly offered perk is already Titanforged. bossForged: Titanforged perks per boss, by stage.
   const TIERS = {
-    normal: { name: 'Normal', stages: 5, lives: 1, forgeOffer: 0, bossForged: [], blurb: '5 bosses. The Lich King waits at the end.' },
-    hard:   { name: 'Hard', stages: 7, lives: 1, forgeOffer: 0.2, bossForged: [0, 0, 0, 0, 0, 1, 2], blurb: '7 bosses, ending with Deathwing. Titanforged perks start to appear.' },
-    expert: { name: 'Expert', stages: 9, lives: 2, forgeOffer: 0.35, bossForged: [0, 0, 0, 1, 1, 1, 2, 2, 3], blurb: '9 bosses, ending with Yogg-Saron. More Titanforged perks, for both sides.' },
-    titan:  { name: 'Titan', stages: 11, lives: 2, forgeOffer: 0.5, bossForged: [0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5], blurb: '11 bosses, ending with Algalon. His perks are all Titanforged.' }
+    normal: { name: 'Normal', stages: 5, lives: 1, checkpoint: 0, forgeOffer: 0, bossForged: [], blurb: '5 bosses. The Lich King waits at the end.' },
+    hard:   { name: 'Hard', stages: 7, lives: 1, checkpoint: 1, forgeOffer: 0.2, bossForged: [0, 0, 0, 0, 0, 1, 2], blurb: '7 bosses, ending with Deathwing. Titanforged perks appear.' },
+    expert: { name: 'Expert', stages: 9, lives: 2, checkpoint: 1, forgeOffer: 0.35, bossForged: [0, 0, 0, 1, 1, 1, 2, 2, 3], blurb: '9 bosses, ending with Yogg-Saron. More Titanforged perks, for both sides.' },
+    titan:  { name: 'Titan', stages: 11, lives: 2, checkpoint: 1, forgeOffer: 0.5, bossForged: [0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 5], blurb: '11 bosses, ending with Algalon. All his perks are Titanforged.' }
   };
   function rollGauntlet(tier = 'normal', rand = Math.random) {
     const pick = (list) => list[Math.floor(rand() * list.length)];
@@ -378,7 +378,10 @@
     if (p.fx.noSave) out.push({ good: false, text: 'No saves' });
     if (p.fx.frozen) out.push({ good: false, text: 'Frozen' });
     if (p.fx.slip) out.push({ good: true, text: 'Skips next turn' });
-    if (p.fx.rejuv > 0) out.push({ good: true, text: `+3 for ${p.fx.rejuv}` });
+    if (p.fx.rejuv > 0) {
+      const bonus = !p.fx.silenced && perksOf(p).includes('wild_growth') && perksOf(p).includes('rejuvenation') ? 5 : 3;
+      out.push({ good: true, text: `+${bonus} for ${p.fx.rejuv}` });
+    }
     if (p.fx.cauter > 0) out.push({ good: true, text: '+6 ceiling' });
     return out;
   }
@@ -526,7 +529,7 @@
       loss: stake * winners.length, refund: 0,
       wins: winners.map((w) => {
         let bonus = 0;
-        if (perksOn && w.perks.includes('goblin_tax')) bonus += 0.25;
+        if (perksOn && perksOf(w).includes('goblin_tax')) bonus += 0.25;
         if ((r.heroismIds || []).includes(w.id)) bonus += 0.4;
         return { id: w.id, amount: stake + Math.round(stake * bonus) };
       })
@@ -555,6 +558,23 @@
   }
 
   // --- Casting ---
+  function checkCastRule(room, p, id) {
+    const r = room.round;
+    const max = r.currentMax, top = max >= r.startMax;
+    if (id === 'ice_block' && max < 3) return '3 or more';
+    if (id === 'blizzard' && max < 5) return '5 or more';
+    if (id === 'lay_on_hands' && max > 20) return '20 or less';
+    if (id === 'bloodlust' && (r.potBonusMult || 1) >= 2) return 'Pot is max';
+    if (id === 'blink' && max <= 5) return '6 or more';
+    if (['pw_shield', 'wild_growth', 'lay_on_hands'].includes(id) && top) return 'At the top';
+    if (id === 'dark_pact' && max < 4) return '4 or more';
+    if (id === 'time_warp' && !(r.prevMax > max)) return 'No roll yet';
+    if (id === 'doom' && r.doom) return 'Doom is set';
+    if (id === 'cold_snap' && !(p.spentPerks || []).some((x) => !PERKS[x].noCharge)) return 'None used';
+    if (id === 'innervate' && !activesOf(p, id).some((x) => usesLeft(p, x) < MAX_USES)) return 'Nothing to charge';
+    return null;
+  }
+
   function availability(room, p, id) {
     const def = PERKS[id];
     if (!room || !p || !def || room.ruleset !== 'perks') return { usable: false, label: '' };
@@ -567,20 +587,15 @@
     const label = left > 1 ? `x${left}` : 'Ready';
     if (r.finished || room.players.length < 2 || !room.players[r.turnIndex] || room.players[r.turnIndex].id !== p.id) return no(label);
     if (p.fx && p.fx.silenced) return no('Blocked');
-    if (p.fx && p.fx.turn >= PER_TURN) return no('Next turn');
-    const max = r.currentMax, top = max >= r.startMax;
-    if (id === 'ice_block' && max < 3) return no('3 or more');
-    if (id === 'blizzard' && max < 5) return no('5 or more');
-    if (id === 'lay_on_hands' && max > 20) return no('20 or less');
-    if (id === 'bloodlust' && (r.potBonusMult || 1) >= 2) return no('Pot is max');
-    if (id === 'blink' && max <= 5) return no('6 or more');
-    if (['pw_shield', 'wild_growth', 'lay_on_hands'].includes(id) && top) return no('At the top');
-    if (id === 'dark_pact' && max < 4) return no('4 or more');
-    if (id === 'time_warp' && !(r.prevMax > max)) return no('No roll yet');
-    if (id === 'doom' && r.doom) return no('Doom is set');
-    if (id === 'cold_snap' && !(p.spentPerks || []).some((x) => !PERKS[x].noCharge)) return no('None used');
-    if (id === 'innervate' && !activesOf(p, id).some((x) => usesLeft(p, x) < MAX_USES)) return no('Nothing to charge');
-    if (id === 'mirror_image' && !r.lastCast) return no('Nothing to copy');
+    if (p.fx && p.fx.turn >= (room.perTurn || PER_TURN)) return no('Next turn');
+    if (id === 'mirror_image') {
+      if (!r.lastCast || r.lastCast === 'mirror_image' || !PERKS[r.lastCast]) return no('Nothing to copy');
+      const blocked = checkCastRule(room, p, r.lastCast);
+      if (blocked) return no(blocked);
+      return { usable: true, label };
+    }
+    const blocked = checkCastRule(room, p, id);
+    if (blocked) return no(blocked);
     return { usable: true, label };
   }
 
