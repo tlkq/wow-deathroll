@@ -154,6 +154,20 @@
       o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.2);
     });
   }
+  function playVictory(big = false) {
+    const ctx = getAudio(); if (!ctx) return;
+    const notes = big ? [392, 523.25, 659.25, 783.99, 1046.5, 1318.5] : [392, 523.25, 659.25, 783.99];
+    notes.forEach((f, i) => {
+      const t = ctx.currentTime + i * 0.1, len = i === notes.length - 1 ? 0.75 : 0.2;
+      [f, f / 2].forEach((hz, k) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'triangle'; o.frequency.setValueAtTime(hz, t);
+        g.gain.setValueAtTime(k ? 0.05 : 0.085, t); g.gain.exponentialRampToValueAtTime(0.001, t + len);
+        o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + len + 0.02);
+      });
+    });
+  }
+
   function playDeathToll() {
     const ctx = getAudio(); if (!ctx) return;
     const t = ctx.currentTime;
@@ -248,7 +262,7 @@
     perkQuery: '',
     activeTooltip: null, // null | { kind: 'perk', perkId } | { kind: 'seat', seatId }
     selectedStarterEmblem: 'die', selectedStarterCard: 'goldshire',
-    gauntletStage: 0, gauntletRun: null, pendingDrafts: 0, draftOffer: null, roundId: null,
+    gauntletStage: 0, gauntletRun: null, pendingDrafts: 0, draftOffer: null, draftWait: { key: '', over: false }, draftPrompted: null, roundId: null,
     pendingClaim: null,
     localDrafts: {}, // same-screen drafts taken since the last round
     roundFlags: {}
@@ -306,7 +320,7 @@
     summaryText: $('summary-text'), connLabel: $('conn-label'), btnTableIndex: $('btn-table-index'), btnToggleWager: $('btn-toggle-wager'),
     wagerDrawer: $('wager-drawer'), wagerControls: $('wager-controls'), wagerChips: document.querySelectorAll('.chip[data-wager]'),
     inputWager: $('input-wager'), btnRulesetToggle: $('btn-ruleset-toggle'), btnMult: $('btn-mult'), btnLocalSeats: $('btn-local-seats'),
-    seatsRow: $('seats-row'), perkCallout: $('perk-callout'), perkTooltip: $('perk-tooltip'), perksTray: $('perks-tray'), buildLine: $('build-line'), perksList: $('perks-list'), btnDraftPerk: $('btn-draft-perk'),
+    seatsRow: $('seats-row'), perkCallout: $('perk-callout'), perkTooltip: $('perk-tooltip'), outcome: $('outcome'), perksTray: $('perks-tray'), buildLine: $('build-line'), perksList: $('perks-list'), btnDraftPerk: $('btn-draft-perk'),
     stage: $('roll-stage'), rangeReadout: $('range-readout'), oddsReadout: $('odds-readout'), potReadout: $('pot-readout'),
     turnBanner: $('turn-banner'), rollNumber: $('roll-number'), rollSubline: $('roll-subline'),
     decayFill: $('decay-fill'), rollsCount: $('rolls-count'), startMaxLabel: $('start-max-label'),
@@ -404,7 +418,6 @@
 
   // --- Achievements & Progression ---
   function showToast(kicker, title, detail) {
-    playFanfare();
     const node = document.createElement('div');
     node.className = 'ach-toast';
     node.innerHTML = `
@@ -415,8 +428,14 @@
         <div class="ach-toast-reward">${escapeHtml(detail)}</div>
       </div>
     `;
-    el.toastStack.appendChild(node);
-    setTimeout(() => node.remove(), 4200);
+    // Let a round result finish first, so neither one hides the other.
+    const show = () => {
+      if (!el.outcome.hidden) { setTimeout(show, 250); return; }
+      playFanfare();
+      el.toastStack.appendChild(node);
+      setTimeout(() => node.remove(), 4200);
+    };
+    setTimeout(show, 40);
   }
   const showAchievementToast = (ach) => showToast(`Achievement · +${ach.pts} pts`, ach.name, ach.reward);
 
@@ -918,7 +937,11 @@
     if (!room) return;
     clearTimeout(botTimer);
     pendingChoices = {};
-    ui.roundId = newRoundId();
+    hideOutcome();
+    // Changing the wager before anyone rolls is still the same round, so finished drafts and offers stay put.
+    const fresh = room.round.active || room.round.finished;
+    const keptDrafts = fresh ? [] : (room.round.draftedIds || []);
+    ui.roundId = fresh ? newRoundId() : room.round.id;
     resetRoundFlags();
     const asked = Math.max(1, Math.floor(wagerOverride !== null ? wagerOverride : room.wager));
     room.wager = Math.min(asked, wagerLimit());
@@ -930,16 +953,57 @@
       id: ui.roundId, isDouble,
       active: false, finished: false, startMax, currentMax: startMax,
       potBonusMult: 1, rollCount: 0,
-      begun: false, prevMax: 0, doom: 0, doomDeep: false, lastCast: null, heroismIds: [], draftedIds: [],
+      begun: false, prevMax: 0, doom: 0, doomDeep: false, lastCast: null, heroismIds: [], draftedIds: keptDrafts,
       turnIndex: 0, rollSeq: room.round.rollSeq, lastRoll: null, loserId: null, winnerIds: []
     };
     if (announce) appendLog('system', `New round — ${formatGold(room.wager)} wager (Pot ${formatGold(computePot())}), start 1–${formatNum(startMax)}.`);
     broadcastState(); renderTable();
+    if (fresh) offerRoundDraft();
+  }
+
+  // --- Online drafts: the round waits until everyone has picked or skipped ---
+  const DRAFT_WAIT_MS = 20000;
+  let draftWaitTimer = null;
+  const hasDrafted = (id) => (room.round.draftedIds || []).includes(id);
+  function markDrafted(id) {
+    if (!room.round.draftedIds) room.round.draftedIds = [];
+    if (!hasDrafted(id)) room.round.draftedIds.push(id);
+  }
+  const draftsOpen = () => Boolean(room) && ui.mode === 'online' && room.ruleset === 'perks' && room.players.length >= 2 && !room.round.active && !room.round.finished;
+  const stillDrafting = () => (draftsOpen() ? room.players.filter((p) => p.id !== ui.myPeerId && !hasDrafted(p.id)) : []);
+  // After 20 seconds the host can start without someone who has wandered off.
+  function waitingOnDrafts() {
+    const waiting = stillDrafting();
+    const key = waiting.length ? `${room.round.id}|${waiting.map((p) => p.id).join(',')}` : '';
+    if (key !== ui.draftWait.key) {
+      clearTimeout(draftWaitTimer);
+      ui.draftWait = { key, over: false };
+      if (key) draftWaitTimer = setTimeout(() => { ui.draftWait.over = true; if (room) { renderPerksTray(); renderControlsOnly(); } }, DRAFT_WAIT_MS);
+    }
+    return { waiting, blocked: waiting.length > 0 && !ui.draftWait.over };
+  }
+  // Open the draft for this player once per round, as soon as there's someone to play.
+  function offerRoundDraft() {
+    if (!draftsOpen() || ui.animating || hasDrafted(ui.myPeerId) || !getMySeat()) return;
+    if (ui.draftPrompted === room.round.id) return;
+    ui.draftPrompted = room.round.id;
+    // Let the last round's result be seen before covering it with the draft.
+    const open = () => {
+      if (!el.outcome.hidden) { setTimeout(open, 200); return; }
+      if (draftsOpen() && !hasDrafted(ui.myPeerId) && !el.modalDraft.open) openPerkDraft();
+    };
+    setTimeout(open, 350);
+  }
+  // If the round got going without this player's pick, close the draft and say so.
+  function closeLateDraft() {
+    if (ui.mode !== 'online' || !room || !room.round.active || room.round.finished || !el.modalDraft.open) return;
+    el.modalDraft.close();
+    showPerkCallout('The round started before you picked. You can draft again next round.', 5200);
   }
 
   function perkAvailability(player, perkId) {
     const a = ENGINE.availability(room, player, perkId);
-    return a.usable && ui.animating ? { usable: false, label: a.label } : a;
+    return a.usable && (ui.animating || (ui.mode === 'online' && waitingOnDrafts().blocked)) ? { usable: false, label: a.label } : a;
   }
 
   function recordActivePerkCast(actorId, perkId) {
@@ -967,7 +1031,10 @@
     broadcastState();
     applyStateUpdate(room);
   }
-  const rollForActor = (actorId) => commit(ENGINE.resolveRoll(room, actorId, { rng: secureRandomInt }));
+  const rollForActor = (actorId) => {
+    if (ui.mode === 'online' && waitingOnDrafts().blocked) return;
+    commit(ENGINE.resolveRoll(room, actorId, { rng: secureRandomInt }));
+  };
 
   function offerChoice(title, desc, options, onPick) {
     el.loadedTitle.textContent = title;
@@ -1002,6 +1069,7 @@
 
   function useActivePerk(actorId, perkId) {
     if (!room || room.round.finished || room.players.length < 2) return;
+    if (ui.mode === 'online' && waitingOnDrafts().blocked) return;
     const actor = room.players[room.round.turnIndex];
     if (!actor || actor.id !== actorId || !ENGINE.perksOf(actor).includes(perkId) || !perkAvailability(actor, perkId).usable) return;
 
@@ -1028,10 +1096,12 @@
         const prev = room; room = incoming;
         // Arriving mid-game: show the table as it stands instead of replaying (and re-paying) the last roll.
         if (!prev) { ui.roundId = room.round.id; resetRoundFlags(); ui.lastRollSeq = room.round.rollSeq; }
+        closeLateDraft();
         if (!prev && !room.players.some((p) => p.id === ui.myPeerId) && room.players.length < MAX_PLAYERS) {
           sendPacket('join', myPlayerDescriptor());
         }
         applyStateUpdate(room);
+        offerRoundDraft();
       }
       return;
     }
@@ -1067,9 +1137,9 @@
       } else if (room.players.length < MAX_PLAYERS && msg.kind === 'join') {
         room.players.push({ ...p, net: 0, perks: [], spentPerks: [], forged: [], extra: [], fx: {} });
         appendLog('system', `${styledName(p)} joined (${room.players.length}/${MAX_PLAYERS}).`);
-        if (!room.round.active && room.wager > wagerLimit()) { startNewRound(null, false); return; }
+        if (!room.round.active && room.wager > wagerLimit()) { startNewRound(null, false); offerRoundDraft(); return; }
       }
-      broadcastState(); renderTable();
+      broadcastState(); renderTable(); offerRoundDraft();
       return;
     }
     if (msg.kind === 'bank') {
@@ -1096,15 +1166,19 @@
           p.perks.push(perkId);
           appendLog('perk', `${styledName(p)} drafted ${PERKS[perkId].name}.`);
         }
-        room.round.draftedIds.push(p.id);
+        markDrafted(p.id);
         broadcastState(); renderTable();
       }
+      return;
+    }
+    if (msg.kind === 'draft_skip') {
+      if (draftsOpen() && room.players.some((x) => x.id === msg.from) && !hasDrafted(msg.from)) { markDrafted(msg.from); broadcastState(); renderTable(); }
       return;
     }
     if (msg.kind === 'perk_choice_req') {
       const { perkId } = msg.payload || {};
       const actor = room.players[room.round.turnIndex];
-      if (!actor || actor.id !== msg.from) return;
+      if (!actor || actor.id !== msg.from || waitingOnDrafts().blocked) return;
       if (perkId !== 'loaded_bone' && perkId !== 'far_sight') return;
       if (!ENGINE.perksOf(actor).includes(perkId) || !perkAvailability(actor, perkId).usable) return;
       const cur = pendingChoices[msg.from];
@@ -1137,6 +1211,7 @@
       if (idx !== -1 && msg.from !== ui.myPeerId) {
         const [rem] = room.players.splice(idx, 1);
         delete pendingChoices[msg.from];
+        room.round.draftedIds = (room.round.draftedIds || []).filter((id) => id !== msg.from); // a returning player starts over
         appendLog('system', `${styledName(rem)} left the table.`);
         if (room.round.turnIndex >= room.players.length) room.round.turnIndex = 0;
         broadcastState(); renderTable();
@@ -1175,7 +1250,7 @@
         applyClientRollSideEffects(lr);
         appendLog('perk', escapeHtml(lr.perkEvent));
         showPerkCallout(lr.perkEvent);
-        if (snapshot.round.finished) { playDeathToll(); recordMatchOutcome(snapshot, ui.mode === 'gauntlet' ? 'hero' : ui.mode === 'local' ? 'local_1' : ui.myPeerId); } // a perk ended the round
+        if (snapshot.round.finished) endRound(snapshot); // a perk ended the round
         renderTable(); scheduleBotIfNeeded();
       } else {
         animateRoll(lr, snapshot);
@@ -1228,10 +1303,9 @@
       const isClutch = !isDeath && lr.value === 2 && lr.max >= 5;
 
       if (isDeath) {
-        playDeathToll();
         appendLog('death', `${styledName(lr)} rolls ${formatNum(lr.value)} (1-${formatNum(lr.max)})<span class="log-badge log-badge-dead">DEATH</span>`);
         if (isMe && lr.value === 1 && lr.max >= 20) unlockAchievement('curse_of_1');
-        recordMatchOutcome(snapshot, myId);
+        endRound(snapshot);
       } else {
         playLock(isClutch);
         const badge = isClutch ? `<span class="log-badge log-badge-clutch">CLUTCH</span>` : '';
@@ -1259,6 +1333,108 @@
     }
     rollFrame = requestAnimationFrame(step);
     rollFallback = setTimeout(finish, duration + 700); // animation frames pause in background tabs
+  }
+
+  // --- Round results ---
+  const mySeatId = () => (ui.mode === 'gauntlet' ? 'hero' : ui.mode === 'local' ? 'local_1' : ui.myPeerId);
+  function endRound(snapshot) {
+    recordMatchOutcome(snapshot, mySeatId());
+    showOutcome(snapshot);
+  }
+
+  // Everything the result screen and the table need to say about a finished round.
+  function outcomeOf(snapshot) {
+    const r = snapshot.round;
+    const loser = snapshot.players.find((p) => p.id === r.loserId) || { id: r.loserId, name: 'Player', perks: [] };
+    const pay = ENGINE.payouts(snapshot, loser);
+    const me = ui.mode === 'local' ? null : snapshot.players.find((p) => p.id === mySeatId());
+    const winners = snapshot.players.filter((p) => r.winnerIds.includes(p.id));
+    const how = r.lastRoll && !r.lastRoll.nonRoll && r.lastRoll.value === 1 && r.lastRoll.playerId === r.loserId ? 'rolled a 1' : 'is dead';
+    if (!me) return { kind: 'neutral', title: `${winners.map((p) => p.name).join(' & ')} win${winners.length > 1 ? '' : 's'}`, detail: `${loser.name} ${how}`, amount: pay.wins[0] ? pay.wins[0].amount : 0 };
+    const won = r.winnerIds.includes(me.id);
+    const amount = won ? (pay.wins.find((w) => w.id === me.id) || { amount: 0 }).amount : -pay.loss;
+    if (ui.mode !== 'gauntlet') return { kind: won ? 'win' : 'lose', title: won ? 'Victory' : 'Defeat', detail: won ? `${loser.name} ${how}` : `You ${how === 'is dead' ? 'died' : how}`, amount };
+    const last = ui.gauntletStage === runStages() - 1;
+    const retry = !won && ui.gauntletRun.lives > 0;
+    return won
+      ? { kind: 'win', big: last, title: last ? 'Gauntlet Cleared' : 'Victory', detail: last ? `${TIERS[ui.gauntletRun.tier].name} complete. ${loser.name} ${how}` : `${loser.name} ${how}`, amount }
+      : { kind: 'lose', title: retry ? 'Defeat' : 'Run Over', detail: retry ? 'The Spirit Healer can bring you back' : `You fell to boss ${ui.gauntletStage + 1} of ${runStages()}`, amount };
+  }
+
+  let outcomeTimer = null, outcomeFrame = null;
+  function hideOutcome() {
+    clearTimeout(outcomeTimer); cancelAnimationFrame(outcomeFrame);
+    el.outcome.hidden = true; el.outcome.className = 'outcome';
+    document.body.classList.remove('is-shaking', 'has-outcome');
+  }
+  function showOutcome(snapshot) {
+    hideOutcome();
+    const o = outcomeOf(snapshot);
+    const win = o.kind !== 'lose';
+    if (win) playVictory(o.big); else playDeathToll();
+    if (navigator.vibrate) { try { navigator.vibrate(win ? [40, 40, 90] : [180, 60, 260]); } catch {} }
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const hold = calm ? 1500 : o.big ? 3600 : 2300;
+    const { amount } = o;
+    el.outcome.innerHTML = `
+      <canvas class="outcome-fx"></canvas>
+      <div class="outcome-rays"></div>
+      <div class="outcome-card">
+        <span class="outcome-icon">${icon(win ? 'trophy' : 'skull')}</span>
+        <strong class="outcome-title">${escapeHtml(o.title)}</strong>
+        <span class="outcome-detail">${escapeHtml(o.detail)}</span>
+        <span class="outcome-gold mono-num">${amount < 0 ? '-' : '+'}${formatGold(Math.abs(amount))}</span>
+      </div>`;
+    el.outcome.className = `outcome is-${o.kind} ${o.big ? 'is-big' : ''} ${calm ? 'is-calm' : ''}`;
+    el.outcome.hidden = false;
+    document.body.classList.add('has-outcome');
+    if (!calm) {
+      countUp(el.outcome.querySelector('.outcome-gold'), amount);
+      burst(el.outcome.querySelector('.outcome-fx'), win, o.big ? 150 : 80, hold);
+      if (!win) { void document.body.offsetWidth; document.body.classList.add('is-shaking'); }
+    }
+    outcomeTimer = setTimeout(() => {
+      el.outcome.classList.add('is-leaving');
+      outcomeTimer = setTimeout(hideOutcome, 320);
+    }, hold);
+  }
+  function countUp(node, amount) {
+    const start = performance.now(), sign = amount < 0 ? '-' : '+';
+    (function tick(now) {
+      if (!node.isConnected) return;
+      const t = Math.max(0, Math.min(1, (now - start - 350) / 700));
+      node.textContent = `${sign}${formatGold(Math.round(Math.abs(amount) * (1 - Math.pow(1 - t, 3))))}`;
+      if (t < 1) requestAnimationFrame(tick);
+    })(start);
+  }
+  // Gold coins thrown up for a win, ash drifting down for a loss.
+  function burst(canvas, win, count, life) {
+    const dpr = Math.min(2, window.devicePixelRatio || 1), w = window.innerWidth, h = window.innerHeight;
+    canvas.width = w * dpr; canvas.height = h * dpr;
+    const g = canvas.getContext('2d'); if (!g) return;
+    g.scale(dpr, dpr);
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    const bits = Array.from({ length: count }, () => win
+      ? { x: w / 2 + rnd(-40, 40), y: h * 0.44, vx: rnd(-330, 330), vy: rnd(-760, -260), s: rnd(5, 10), a: rnd(0, 6), va: rnd(5, 13), d: rnd(0, 0.18) }
+      : { x: rnd(0, w), y: rnd(-h * 0.5, h * 0.5), vx: rnd(-18, 18), vy: rnd(50, 150), s: rnd(1.5, 4), a: rnd(0, 6), va: rnd(1, 3), d: 0 });
+    const start = performance.now(); let prev = start;
+    (function draw(now) {
+      if (!canvas.isConnected) return;
+      const t = (now - start) / 1000, dt = Math.min(0.04, Math.max(0, (now - prev) / 1000)); prev = now;
+      g.clearRect(0, 0, w, h);
+      g.globalAlpha = Math.max(0, Math.min(1, (life / 1000 - t) * 2.2));
+      bits.forEach((b) => {
+        if (t < b.d) return;
+        if (win) b.vy += 1150 * dt;
+        b.x += (b.vx + (win ? 0 : Math.sin(t * 2 + b.a) * 22)) * dt; b.y += b.vy * dt; b.a += b.va * dt;
+        if (win) {
+          const flat = Math.abs(Math.cos(b.a));
+          g.fillStyle = flat > 0.5 ? '#ffd86b' : '#c98a1e'; g.beginPath(); g.ellipse(b.x, b.y, Math.max(1, b.s * flat), b.s, 0, 0, 7); g.fill();
+          if (flat > 0.6) { g.strokeStyle = '#fff2bd'; g.lineWidth = 1; g.beginPath(); g.ellipse(b.x, b.y, b.s * flat * 0.6, b.s * 0.6, 0, 0, 7); g.stroke(); }
+        } else { g.fillStyle = b.s > 3 ? '#e5533d' : '#8d8580'; g.fillRect(b.x, b.y, b.s, b.s); }
+      });
+      if (t < life / 1000) outcomeFrame = requestAnimationFrame(draw);
+    })(start);
   }
 
   function recordMatchOutcome(snapshot, myId) {
@@ -1359,6 +1535,7 @@
     ui.localDrafts[me.id] = (ui.localDrafts[me.id] || 0) + 1;
     if (ui.mode === 'online' && !ui.isHost) {
       sendPacket('perk_pick', { perkId: pid, replaceIndex });
+      markDrafted(me.id); renderTable(); // the host's next update confirms it
       return;
     }
     if (!me.forged) me.forged = [];
@@ -1706,9 +1883,14 @@
       } else {
         const actor = room.players[r.turnIndex];
         const isMyTurn = ui.mode === 'local' || (ui.mode === 'gauntlet' && !actor.isBot) || (ui.mode === 'online' && actor.id === ui.myPeerId);
-        el.btnRoll.disabled = ui.animating || !isMyTurn;
+        const drafts = ui.mode === 'online' ? waitingOnDrafts() : { waiting: [], blocked: false };
+        el.btnRoll.disabled = ui.animating || !isMyTurn || drafts.blocked;
         el.btnRollLabel.textContent = r.finished ? 'Rolling…' : isMyTurn ? `/roll ${rollCeilingText()}` : `${actor.name} rolling…`;
-        el.btnRollHint.hidden = !isMyTurn;
+        el.btnRollHint.hidden = !isMyTurn || drafts.waiting.length > 0;
+        if (drafts.waiting.length) {
+          const names = drafts.waiting.map((p) => p.name).join(' and ');
+          el.btnRollLabel.textContent = drafts.blocked ? `Waiting for ${names} to draft…` : isMyTurn ? `Start without ${names}` : `${actor.name} opens`;
+        }
       }
     } else if (isGauntlet) {
       const won = r.winnerIds.includes('hero');
@@ -1746,16 +1928,15 @@
 
     el.stage.setAttribute('data-danger', r.finished ? 'dead' : r.currentMax <= 10 ? 'high' : 'low');
     el.rollNumber.classList.remove('is-dead', 'is-clutch');
+    if (r.finished) el.stage.dataset.result = outcomeOf(room).kind; else delete el.stage.dataset.result;
 
     if (r.finished) {
       const last = r.lastRoll;
       el.rollNumber.textContent = last && !last.nonRoll ? formatNum(last.value) : '1'; el.rollNumber.classList.add('is-dead');
-      const loser = room.players.find((p) => p.id === r.loserId);
       const winners = room.players.filter((p) => r.winnerIds.includes(p.id));
-      el.turnBanner.textContent = `${loser ? loser.name : 'Player'} ${last && !last.nonRoll && last.value === 1 && last.playerId === r.loserId ? 'rolled a 1' : 'is dead'}`;
-      el.rollSubline.textContent = winners.length > 1
-        ? `${loser ? loser.name : 'Player'} pays ${formatGold(Math.round(room.wager * r.potBonusMult))} each (${formatGold(pot)} pot)`
-        : `${winners[0] ? winners[0].name : 'Winner'} wins ${formatGold(pot)}`;
+      const o = outcomeOf(room);
+      el.turnBanner.textContent = o.title;
+      el.rollSubline.textContent = `${o.detail} · ${o.amount < 0 ? '-' : '+'}${formatGold(Math.abs(o.amount))}${winners.length > 1 ? ' each' : ''}`;
     } else if (room.players.length < 2) {
       el.rollNumber.textContent = formatNum(r.currentMax);
       el.turnBanner.textContent = 'Waiting for 1–2 players';
@@ -1850,8 +2031,8 @@
         }
         const school = SCHOOLS[ui.perkFilter];
         const intro = school
-          ? `<div class="school-card" style="--school:${school.color}"><div><strong>2 ${school.name} perks:</strong> ${escapeHtml(school.two)}</div><div><strong>4 ${school.name} perks:</strong> ${escapeHtml(school.four)}</div></div>`
-          : '';
+          ? `<div class="school-card" style="--school:${school.color}"><div><strong>2 ${school.name} perks:</strong> ${escapeHtml(school.two)}</div><div><strong>4 ${school.name} perks (Gauntlet only):</strong> ${escapeHtml(school.four)}</div></div>`
+          : ui.perkFilter === 'all' && !q ? '<div class="school-card" style="--school:var(--gold)"><strong>Charging a perk</strong> gives it one more use this round. If you have no active perks to charge, one of your passives works an extra time instead.</div>' : '';
         const filtered = allPerks.filter((p) => {
           if (ui.perkFilter === 'table' && !tablePerkIds.has(p.id)) return false;
           if (school && p.school !== ui.perkFilter) return false;
@@ -2165,6 +2346,7 @@
   }
 
   function showTableView() {
+    hideOutcome();
     el.viewAuth.hidden = true; el.viewLobby.hidden = true; el.viewTable.hidden = false;
     el.chatLog.innerHTML = ''; ui.lastRollSeq = 0;
     el.wagerDrawer.hidden = true; el.btnToggleWager.setAttribute('aria-expanded', 'false');
@@ -2380,8 +2562,8 @@
     if (ui.mode !== 'gauntlet' && room) {
       const me = getMySeat();
       if (me) {
-        if (!room.round.draftedIds) room.round.draftedIds = [];
-        if (!room.round.draftedIds.includes(me.id)) room.round.draftedIds.push(me.id);
+        markDrafted(me.id);
+        if (ui.mode === 'online') { if (ui.isHost) broadcastState(); else sendPacket('draft_skip', {}); }
         renderTable();
       }
       return;

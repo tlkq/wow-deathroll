@@ -111,7 +111,21 @@
 
   // Perks that recharge others can't be recharged themselves, or builds could skip turns forever.
   const NO_CHARGE = ['cold_snap', 'dark_pact', 'innervate', 'bloodlust', 'pick_pocket', 'mirror_image', 'deep_freeze', 'siphon_soul', 'rejuvenation'];
+  NO_CHARGE.push('prayer_mending', 'retribution', 'frozen_orb', 'hot_streak', 'eclipse', 'lucky_sevens', 'mark_wild', 'arcane_bril');
   NO_CHARGE.forEach((id) => { PERKS[id].noCharge = true; });
+  // Passives that only work a set number of times each round.
+  Object.values(PERKS).forEach((p) => { p.limited = p.kind === 'passive' && /^(Once|Twice|\d+ times) a round/.test(p.text(p.n[0])); });
+
+  // Some perks only help other perks, so they aren't offered until there's something for them to help.
+  const NEEDS_ACTIVE = ['arcane_bril', 'innervate', 'cold_snap', 'dark_pact', 'backdraft', 'presence', 'bloodlust'];
+  const NEEDS_CHARGE = ['battle_shout', 'prayer_mending', 'retribution', 'frozen_orb', 'hot_streak', 'eclipse', 'lucky_sevens', 'goblin_tax'];
+  const chargeable = (id) => !PERKS[id].noCharge && (PERKS[id].kind === 'active' || PERKS[id].limited);
+  function usefulWith(perks, id) {
+    if (NEEDS_ACTIVE.includes(id)) return perks.some((x) => PERKS[x].kind === 'active' && !PERKS[x].noCharge);
+    if (NEEDS_CHARGE.includes(id)) return perks.some(chargeable);
+    if (id === 'mark_wild') return perks.some((x) => PERKS[x].limited);
+    return true;
+  }
 
   const describe = (id, forged = false) => {
     const p = PERKS[id], n = p.n[forged ? 1 : 0];
@@ -207,8 +221,8 @@
   const TIERS = {
     normal: { name: 'Normal', stages: 5, lives: 1, checkpoint: 0, forgeOffer: 0, bossForged: [], blurb: '5 bosses. The Lich King waits at the end.' },
     hard:   { name: 'Hard', stages: 7, lives: 1, checkpoint: 1, forgeOffer: 0.2, bossForged: [0, 0, 0, 0, 0, 1, 2], blurb: '7 bosses, ending with Deathwing. Titanforged perks appear.' },
-    expert: { name: 'Expert', stages: 9, lives: 2, checkpoint: 1, forgeOffer: 0.35, bossForged: [0, 0, 0, 1, 1, 1, 2, 2, 3], blurb: '9 bosses, ending with Yogg-Saron. More Titanforged perks, for both sides.' },
-    titan:  { name: 'Titan', stages: 11, lives: 2, checkpoint: 1, forgeOffer: 0.5, bossForged: [0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 5], blurb: '11 bosses, ending with Algalon. All his perks are Titanforged.' }
+    expert: { name: 'Expert', stages: 9, lives: 2, checkpoint: 0, forgeOffer: 0.35, bossForged: [0, 0, 0, 1, 1, 1, 2, 2, 3], blurb: '9 bosses, ending with Yogg-Saron. More Titanforged perks, for both sides.' },
+    titan:  { name: 'Titan', stages: 11, lives: 2, checkpoint: 0, forgeOffer: 0.5, bossForged: [0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 5], blurb: '11 bosses, ending with Algalon. All his perks are Titanforged.' }
   };
   function rollGauntlet(tier = 'normal', rand = Math.random) {
     const pick = (list) => list[Math.floor(rand() * list.length)];
@@ -236,7 +250,7 @@
   // Three offers. Once a build has started, one always connects to it. With a full hand on the
   // harder tiers, one offer upgrades a perk you already hold.
   function draftOffers(perks, { rand = Math.random, forged = [], forgeChance = 0, upgrades = false, slots = SLOTS } = {}) {
-    const pool = shuffled(Object.keys(PERKS).filter((id) => !perks.includes(id)), rand);
+    const pool = shuffled(Object.keys(PERKS).filter((id) => !perks.includes(id) && usefulWith(perks, id)), rand);
     const picks = [];
     const plain = perks.filter((id) => !forged.includes(id));
     if (upgrades && perks.length >= slots && plain.length) picks.push({ id: shuffled(plain, rand)[0], forged: true, upgrade: true });
@@ -266,10 +280,13 @@
   const set = (c, p, school, n) => on(c) && !p.fx.silenced && schoolCount(perksOf(p), school) >= n;
   const foeOf = (c, p) => c.room.players[nextIndex(c.room, c.room.players.indexOf(p))];
   function once(p, key, limit = 1) { const n = p.fx[key] || 0; if (n >= limit) return false; p.fx[key] = n + 1; return true; }
+  // Times a limited passive can work this round, counting any charges it's been given.
+  const limitOf = (p, id) => rank(p, id) + ((p.fx && p.fx['b_' + id]) || 0);
+  const passiveLeft = (p, id) => Math.max(0, limitOf(p, id) - ((p.fx && p.fx['t_' + id]) || 0));
   // A passive with a per-round limit. Mark of the Wild gives worn-out ones another go.
   function trigger(c, p, id) {
     if (!has(c, p, id)) return false;
-    if (once(p, 't_' + id, rank(p, id))) return true;
+    if (once(p, 't_' + id, limitOf(p, id))) return true;
     if (id !== 'mark_wild' && has(c, p, 'mark_wild') && once(p, 't_mark_wild', rank(p, 'mark_wild'))) { c.ev.push(`Mark of the Wild renews ${PERKS[id].name}.`); return true; }
     return false;
   }
@@ -286,24 +303,18 @@
     p.net = (p.net || 0) + amount;
     c.gold.push({ playerId: p.id, amount });
   }
-  // Charging adds a use to a random active perk, used-up ones first.
-  // If no active perk can be charged, it instead adds a +2 ward (up to +6) to your next ceiling.
+  // Charging adds a use to a random active perk, used-up ones first. With no active perk to
+  // charge, one of your limited passives gets an extra use this round instead.
   function charge(c, p, count = 1, except = null) {
     for (let i = 0; i < count; i++) {
-      const open = activesOf(p, except).filter((id) => usesLeft(p, id) < MAX_USES);
-      const empty = open.filter((id) => usesLeft(p, id) <= 0);
-      const list = empty.length ? empty : open;
-      if (!list.length) {
-        const before = p.fx.ward || 0;
-        const after = Math.min(6, before + 2);
-        if (after > before) {
-          p.fx.ward = after;
-          c.ev.push(`${p.name} gains +${after - before} ceiling on their next roll.`);
-        }
-        continue;
+      const pick = (ids, left) => { const open = ids.filter((id) => left(p, id) < MAX_USES), empty = open.filter((id) => left(p, id) <= 0); const list = empty.length ? empty : open; return list.length ? list[c.rng(list.length) - 1] : null; };
+      let id = pick(activesOf(p, except), usesLeft);
+      if (id) setUses(p, id, usesLeft(p, id) + 1);
+      else {
+        id = pick(perksOf(p).filter((x) => PERKS[x].limited && !PERKS[x].noCharge), passiveLeft);
+        if (!id) return;
+        p.fx['b_' + id] = (p.fx['b_' + id] || 0) + 1;
       }
-      const id = list[c.rng(list.length) - 1];
-      setUses(p, id, usesLeft(p, id) + 1);
       c.ev.push(`${p.name} charges ${PERKS[id].name}.`);
     }
   }
@@ -340,7 +351,7 @@
 
   // The real ceiling and dice for this roll. "spend" uses up one-off effects; without it this only previews.
   function face(c, p, spend) {
-    const test = (id) => (spend ? trigger(c, p, id) : has(c, p, id) && ((p.fx['t_' + id] || 0) < rank(p, id) || (id !== 'mark_wild' && has(c, p, 'mark_wild') && (p.fx.t_mark_wild || 0) < rank(p, 'mark_wild'))));
+    const test = (id) => (spend ? trigger(c, p, id) : has(c, p, id) && (passiveLeft(p, id) > 0 || (id !== 'mark_wild' && has(c, p, 'mark_wild') && (p.fx.t_mark_wild || 0) < rank(p, 'mark_wild'))));
     let max = c.r.currentMax;
     let dice = (p.fx.high || 0) - (p.fx.low || 0);
     if (on(c)) {
@@ -348,7 +359,6 @@
       if (has(c, p, 'kings')) max += rank(p, 'kings');
       if (p.fx.rejuv > 0) { max += duo(c, p, 'overgrowth') ? 5 : 3; if (spend) p.fx.rejuv -= 1; }
       if (p.fx.cauter > 0) { max += 6; if (spend) p.fx.cauter = 0; }
-      if (p.fx.ward > 0) { max += p.fx.ward; if (spend) p.fx.ward = 0; }
       if (has(c, p, 'frost_armor')) max = Math.max(max, rank(p, 'frost_armor'));
       if (max <= 3 && test('last_stand')) {
         max = 15;
@@ -393,7 +403,6 @@
       out.push({ good: true, text: `+${bonus} for ${p.fx.rejuv}` });
     }
     if (p.fx.cauter > 0) out.push({ good: true, text: '+6 ceiling' });
-    if (p.fx.ward > 0) out.push({ good: true, text: `+${p.fx.ward} ceiling` });
     return out;
   }
 
@@ -590,8 +599,7 @@
     const def = PERKS[id];
     if (!room || !p || !def || room.ruleset !== 'perks') return { usable: false, label: '' };
     const no = (label) => ({ usable: false, label });
-    const passiveLeft = /round/.test(def.text(1)) && !/^Start/.test(def.text(1)) && def.kind === 'passive';
-    if (def.kind !== 'active') return no(passiveLeft && ((p.fx || {})['t_' + id] || 0) >= rank(p, id) ? 'Used' : 'Passive');
+    if (def.kind !== 'active') return no(!def.limited ? 'Passive' : passiveLeft(p, id) <= 0 ? 'Used' : `${passiveLeft(p, id)} left`);
     const left = usesLeft(p, id);
     if (left <= 0) return no('Used');
     const r = room.round;
@@ -779,7 +787,7 @@
 
   return {
     SLOTS, PER_TURN, SCHOOLS, PERKS, DUOS, STAGES, TIERS,
-    rollGauntlet, describe, schoolCount, duosFor, bonusesFor, synergyOf, draftOffers,
+    rollGauntlet, describe, schoolCount, duosFor, bonusesFor, synergyOf, draftOffers, usefulWith,
     resetPlayer, perksOf, notes, forecast, availability, usesLeft, choiceDice,
     resolveRoll, castPerk, castWithChoice, payouts, nextIndex, aiStep, chooseCast
   };
