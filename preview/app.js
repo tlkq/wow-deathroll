@@ -30,11 +30,13 @@
   const CLAIM_SALT = 'wow-deathroll-founder-v1:';
   const CLAIM_HASHES = {
     'cf6eaa0e94bc6224e68fa05f2dd235eeeabc30ce24da8835668446c2a541215e': 'playtester',
-    '1c46cad7b8274ea43d82ec9a0d1a4da7a793a00447d5e2d8ceb6120a82a0b7e7': 'creator'
+    '1c46cad7b8274ea43d82ec9a0d1a4da7a793a00447d5e2d8ceb6120a82a0b7e7': 'creator',
+    '26993b22053e1590b352510cf705dc17188934b99c9722105b107e8efbc41878': 'stonefan'
   };
   const CLAIM_REWARDS = {
     playtester: { name: 'Playtester', unlocks: { titles: ['playtester'], emblems: ['playtester'], cards: ['playtester'] }, detail: 'Badge · Title: the Playtester · Calling Card · Emblem' },
-    creator: { name: 'Creator', unlocks: { titles: ['creator'], emblems: ['creator'] }, detail: '<DEV> badge · Title: Titan Architect · Titan Forge Emblem' }
+    creator: { name: 'Creator', unlocks: { titles: ['creator'], emblems: ['creator'] }, detail: '<DEV> badge · Title: Titan Architect · Titan Forge Emblem' },
+    stonefan: { name: 'Stone & Ceiling Fan', unlocks: { titles: ['stentbound'], emblems: ['stone'], cards: ['ceilingfan'] }, detail: 'Title: the Stentbound · Calling Card: Ceiling Fan · Emblem: A Stone' }
   };
   const PREFS_KEY = 'wow_deathroll_prefs_v1';
   const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -208,6 +210,7 @@
     a.perksCast = a.perksCast || 0;
     a.playtester = a.playtester === true;
     a.creator = a.creator === true;
+    a.stonefan = a.stonefan === true;
     a.tiersCleared = Number.isInteger(a.tiersCleared) ? a.tiersCleared : (a.achievements.includes('gauntlet_king') ? 1 : 0);
     STAT_KEYS.forEach((k) => { a[k] = Number.isFinite(a[k]) && a[k] > 0 ? Math.floor(a[k]) : 0; });
     const p = a.purchased && typeof a.purchased === 'object' ? a.purchased : {};
@@ -633,9 +636,9 @@
     if (acct[kind]) return { ok: true, message: `This character already has the ${reward.name} set.` };
     acct[kind] = true;
     grantUnlocks(acct, reward.unlocks);
-    acct.equippedTitle = reward.unlocks.titles[0];
-    acct.equippedEmblem = reward.unlocks.emblems[0];
-    if (reward.unlocks.cards) acct.equippedCard = reward.unlocks.cards[0];
+    if (reward.unlocks.titles && reward.unlocks.titles.length) acct.equippedTitle = reward.unlocks.titles[0];
+    if (reward.unlocks.emblems && reward.unlocks.emblems.length) acct.equippedEmblem = reward.unlocks.emblems[0];
+    if (reward.unlocks.cards && reward.unlocks.cards.length) acct.equippedCard = reward.unlocks.cards[0];
     saveAccounts(); syncProfileToRoom(); renderTopbarAccount();
     showToast('1-of-1 unlocked', reward.name, reward.detail);
     return { ok: true, message: `${reward.name} set claimed.` };

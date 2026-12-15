@@ -89,8 +89,9 @@ window.DR_CATALOG = (() => {
     brutosaur:     { id: 'brutosaur',     name: 'Gilded Brutosaur Vault',   rarity: 'mythic', starter: false, price: 500000, hint: 'Gold Shop · 500,000g',                           img: cardImg('brutosaur') },
     argus:         { id: 'argus',         name: 'Antorus, Burning Throne',  rarity: 'mythic', starter: false, hint: 'Unlock: Immortal Legend (250 total wins)',                banner: { bg: 'linear-gradient(115deg,#180909 0%,#52160c 46%,#9e2b11 78%,#24592c 100%)', accent: '#fb923c', icon: 'combustion' } },
 
-    // 1-of-1 Exclusive (hidden from non-holders)
-    playtester:    { id: 'playtester',    name: 'Playtester\'s Die',     rarity: 'legendary', starter: false, exclusive: true, hint: '1-of-1 · Private claim code',          img: cardImg('playtester') }
+    // 1-of-1 Exclusives (hidden from non-holders)
+    playtester:    { id: 'playtester',    name: 'Playtester\'s Die',     rarity: 'legendary', starter: false, exclusive: true, hint: '1-of-1 · Private claim code',          img: cardImg('playtester') },
+    ceilingfan:    { id: 'ceilingfan',    name: 'Ceiling Fan',           rarity: 'legendary', starter: false, exclusive: true, hint: '1-of-1 · Private claim code',          img: cardImg('ceilingfan') }
   };
 
   // 64 Earnable/Buyable Emblems (32 Painted WebP + 32 Metallic Engraved RPG Medallions) + 2 Exclusives
@@ -167,7 +168,8 @@ window.DR_CATALOG = (() => {
 
     // 1-of-1 Exclusives (hidden from non-holders)
     playtester:   { name: 'Prismatic Die',  rarity: 'legendary', starter: false, exclusive: true, hint: '1-of-1 · Private claim code',     img: embImg('playtester') },
-    creator:      { name: 'Titan Forge',    rarity: 'legendary', starter: false, exclusive: true, hint: '1-of-1 · Creator of Deathroll',   img: embImg('creator') }
+    creator:      { name: 'Titan Forge',    rarity: 'legendary', starter: false, exclusive: true, hint: '1-of-1 · Creator of Deathroll',   img: embImg('creator') },
+    stone:        { name: 'A Stone',        rarity: 'legendary', starter: false, exclusive: true, hint: '1-of-1 · Private claim code',     img: embImg('stone') }
   };
 
   // 20 Ornamental Warcraft Borders / Frames (Achievements, Gold Shop, and Prestige Vendor)
@@ -293,7 +295,8 @@ window.DR_CATALOG = (() => {
 
     // 1-of-1 Exclusives (hidden from non-holders)
     { id: 'playtester',    label: 'the Playtester',           rarity: 'legendary', format: (n) => `${n} the Playtester`,                   starter: false, exclusive: true, hint: '1-of-1 · Private claim code' },
-    { id: 'creator',       label: 'Titan Architect',          rarity: 'legendary', format: (n) => `Titan Architect ${n}`,                  starter: false, exclusive: true, hint: '1-of-1 · Creator of Deathroll' }
+    { id: 'creator',       label: 'Titan Architect',          rarity: 'legendary', format: (n) => `Titan Architect ${n}`,                  starter: false, exclusive: true, hint: '1-of-1 · Creator of Deathroll' },
+    { id: 'stentbound',    label: 'the Stentbound',           rarity: 'legendary', format: (n) => `${n} the Stentbound`,                   starter: false, exclusive: true, hint: '1-of-1 · Private claim code' }
   ];
 
   // 72 Long-Haul Achievements (no 4-run dumps — true WoW multi-tier progression!)
