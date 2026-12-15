@@ -1,11 +1,11 @@
 # Deathroll — Azeroth Tavern Dice
 
-Mobile-first 2–3 player World of Warcraft Deathroll with shareable room links, Call of Duty–style calling cards, emblems, titles, achievements, and a 16-perk roguelike mode.
+Mobile-first 2–3 player World of Warcraft Deathroll with shareable room links, 32 Call of Duty–style calling cards, 32 emblems, 32 WoW titles, 32 achievements, and 32 balanced roguelike perks.
 
 **Live site:** https://tlkq.github.io/wow-deathroll/
 
-## Features
-- **2–3P Shareable Tables:** Create a room, tap the 5-character code pill to copy the invite link (`?code=XXXXX`), and roll down from `10×` or `1×` wager until someone hits `1`.
-- **Calling Cards, Emblems, Titles & Frames:** 12 illustrated SVG calling cards, 14 emblems, 16 WoW name titles, 5 rarity frames, and 15 unlockable achievements synced live onto every player's seat card.
-- **16 Roguelike Perks:** Toggle Perks ON/OFF on multiplayer tables, or play the 5-boss **Solo Roguelike Gauntlet** drafting 1 of 3 Azeroth perks (*Divine Shield*, *Reincarnation*, *Vanish*, *Loaded Bone Die*, *Bloodlust*, *Blink*, *Ice Block*, *Counterspell*, *Innervate*, *Cursed Idol*, *Pick Pocket*, *Execute*, *Goblin Tax*, *Soulstone*, *Shadowstep*, *Heroism*).
-- **Local 2–3P Mode:** Play on one screen anytime without needing a second device.
+## Highlights
+- **2–3P Shareable Tables:** Create a room, tap the 5-character code pill to copy the invite link (`?code=XXXXX`), and toggle **Perks ON** or **Classic**.
+- **32 × 32 × 32 × 32 × 32 Catalog:** 32 illustrated SVG Calling Cards, 32 custom SVG Emblems, 32 WoW Name Titles, 32 Achievements, and 32 balanced Roguelike Perks (16 Active + 16 Passive).
+- **Solo Roguelike Gauntlet:** 5-boss solo run (*Goldshire Peon* → *The Lich King*) with perk drafting between stages.
+- **Local 2–3P Mode:** Same-screen play anytime without needing another device.
