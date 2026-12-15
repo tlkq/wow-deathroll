@@ -22,6 +22,7 @@
   --rarity-rare: #1565c0;
   --rarity-epic: #9b4dca;
   --rarity-legendary: #d9820b;
+  --rarity-mythic: #be123c;
   --log-text: #ebe3d5;
   --log-muted: #988e80;
   --log-roll: #f5c85b;
@@ -63,6 +64,7 @@
     --rarity-rare: #4da3ff;
     --rarity-epic: #c084fc;
     --rarity-legendary: #f59e0b;
+    --rarity-mythic: #ff5c8a;
     --cta-bg: #c99224;
     --cta-text: #16120c;
     --cta-border: #e5ba5c;
@@ -94,6 +96,7 @@
   --rarity-rare: #4da3ff;
   --rarity-epic: #c084fc;
   --rarity-legendary: #f59e0b;
+  --rarity-mythic: #ff5c8a;
   --cta-bg: #c99224;
   --cta-text: #16120c;
   --cta-border: #e5ba5c;
@@ -405,6 +408,10 @@ button, input, select { font: inherit; color: inherit; }
 .title-rare { color: #7cc4ff; }
 .title-epic { color: #e2b8ff; }
 .title-legendary { color: #ffd666; }
+.title-mythic {
+  color: #ff9ab8;
+  text-shadow: 0 0 8px rgba(255, 86, 134, 0.72), 0 1px 4px rgba(0, 0, 0, 0.96);
+}
 
 .cc-sub {
   font-size: 11px;
@@ -439,22 +446,14 @@ button, input, select { font: inherit; color: inherit; }
   background: rgba(16, 14, 12, 0.85);
 }
 
-/* --- Ornamental Warcraft-Style Rarity Frames --- */
-.calling-card.frame-common,
-.calling-card.frame-uncommon,
-.calling-card.frame-rare,
-.calling-card.frame-epic,
-.calling-card.frame-legendary,
+/* --- 20 Ornamental Warcraft-Style Frames --- */
+.calling-card[class*="frame-"],
 .frame-swatch {
   border-width: 2px;
   position: relative;
 }
 
-.calling-card.frame-common::before,
-.calling-card.frame-uncommon::before,
-.calling-card.frame-rare::before,
-.calling-card.frame-epic::before,
-.calling-card.frame-legendary::before,
+.calling-card[class*="frame-"]::before,
 .frame-swatch::before {
   content: '';
   position: absolute;
@@ -464,12 +463,8 @@ button, input, select { font: inherit; color: inherit; }
   z-index: 2;
 }
 
-.calling-card.frame-rare::after,
-.calling-card.frame-epic::after,
-.calling-card.frame-legendary::after,
-.frame-swatch.frame-rare::after,
-.frame-swatch.frame-epic::after,
-.frame-swatch.frame-legendary::after {
+.calling-card[class*="frame-"]::after,
+.frame-swatch::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -477,6 +472,12 @@ button, input, select { font: inherit; color: inherit; }
   z-index: 1;
   background-size: 240% 100%;
   background-repeat: no-repeat;
+}
+
+/* Mythic card border accent (used on mythic cards in picker/shop) */
+.frame-mythic {
+  border-color: #ff5c8a !important;
+  box-shadow: inset 0 0 0 1px rgba(64, 10, 28, 0.85), 0 0 14px rgba(255, 92, 138, 0.55);
 }
 
 /* 1. Common — Iron Slate (forged gunmetal + 4 corner iron rivets) */
@@ -507,7 +508,21 @@ button, input, select { font: inherit; color: inherit; }
     linear-gradient(315deg, rgba(134, 255, 180, 0.85) 0 6px, transparent 6px) bottom right / 12px 12px no-repeat;
 }
 
-/* 3. Rare — Sapphire Crest (frost-etched sapphire bezel + corner chevrons + icy gleam) */
+/* 3. Scarlet Gilt (crusade crimson rim + gold filigree corners) */
+.frame-scarlet {
+  border-color: #d94141 !important;
+  box-shadow: inset 0 0 0 1px rgba(56, 10, 10, 0.85), inset 0 0 12px rgba(217, 65, 65, 0.28), 0 0 11px rgba(200, 48, 48, 0.35);
+}
+.calling-card.frame-scarlet::before, .frame-swatch.frame-scarlet::before {
+  border: 1px solid rgba(246, 200, 104, 0.62);
+  background:
+    linear-gradient(135deg, #f6c868 0 7px, transparent 7px) top left / 14px 14px no-repeat,
+    linear-gradient(225deg, #f6c868 0 7px, transparent 7px) top right / 14px 14px no-repeat,
+    linear-gradient(45deg,  #f6c868 0 7px, transparent 7px) bottom left / 14px 14px no-repeat,
+    linear-gradient(315deg, #f6c868 0 7px, transparent 7px) bottom right / 14px 14px no-repeat;
+}
+
+/* 4. Rare — Sapphire Crest (frost-etched sapphire bezel + corner chevrons + icy gleam) */
 .frame-rare {
   border-color: #4aa8ff !important;
   box-shadow: inset 0 0 0 1px rgba(8, 28, 56, 0.85), inset 0 0 16px rgba(74, 168, 255, 0.32), 0 0 13px rgba(59, 158, 255, 0.42);
@@ -529,7 +544,61 @@ button, input, select { font: inherit; color: inherit; }
   animation: frame-sweep 5.8s ease-in-out infinite;
 }
 
-/* 4. Epic — Azeroth Epic (netherstorm violet double rim + ornate gold-violet corners + arcane sweep) */
+/* 5. Fel-Forged Legion (acidic burning-legion fel steel + green sweep) */
+.frame-felflame {
+  border-color: #65e83a !important;
+  box-shadow: inset 0 0 0 1.5px rgba(16, 36, 10, 0.92), inset 0 0 16px rgba(101, 232, 58, 0.34), 0 0 14px rgba(101, 232, 58, 0.45);
+}
+.calling-card.frame-felflame::before, .frame-swatch.frame-felflame::before {
+  border: 1px solid rgba(182, 255, 114, 0.6);
+  background:
+    radial-gradient(circle 3.5px at 5px 5px, #eaffb0 0%, #52d62a 60%, transparent 100%),
+    radial-gradient(circle 3.5px at calc(100% - 5px) 5px, #eaffb0 0%, #52d62a 60%, transparent 100%),
+    radial-gradient(circle 3.5px at 5px calc(100% - 5px), #eaffb0 0%, #52d62a 60%, transparent 100%),
+    radial-gradient(circle 3.5px at calc(100% - 5px) calc(100% - 5px), #eaffb0 0%, #52d62a 60%, transparent 100%);
+}
+.calling-card.frame-felflame::after, .frame-swatch.frame-felflame::after {
+  background-image: linear-gradient(112deg, transparent 35%, rgba(126, 255, 76, 0.22) 47%, rgba(232, 255, 180, 0.4) 50%, rgba(126, 255, 76, 0.22) 53%, transparent 65%);
+  animation: frame-sweep 5.2s ease-in-out infinite;
+}
+
+/* 6. Dark Iron Forge (charred volcanic steel + glowing magma rivets) */
+.frame-darkiron {
+  border-color: #d96b27 !important;
+  box-shadow: inset 0 0 0 2px rgba(24, 16, 14, 0.95), inset 0 0 15px rgba(255, 102, 26, 0.32), 0 0 13px rgba(217, 107, 39, 0.42);
+}
+.calling-card.frame-darkiron::before, .frame-swatch.frame-darkiron::before {
+  border: 1px solid rgba(255, 152, 76, 0.48);
+  background:
+    radial-gradient(circle 3.5px at 6px 6px, #ffe1a8 0%, #ff6a1a 55%, #3d180a 95%, transparent 100%),
+    radial-gradient(circle 3.5px at calc(100% - 6px) 6px, #ffe1a8 0%, #ff6a1a 55%, #3d180a 95%, transparent 100%),
+    radial-gradient(circle 3.5px at 6px calc(100% - 6px), #ffe1a8 0%, #ff6a1a 55%, #3d180a 95%, transparent 100%),
+    radial-gradient(circle 3.5px at calc(100% - 6px) calc(100% - 6px), #ffe1a8 0%, #ff6a1a 55%, #3d180a 95%, transparent 100%);
+}
+.calling-card.frame-darkiron::after, .frame-swatch.frame-darkiron::after {
+  background-image: linear-gradient(112deg, transparent 36%, rgba(255, 128, 42, 0.24) 48%, rgba(255, 224, 158, 0.36) 50%, rgba(255, 128, 42, 0.24) 52%, transparent 64%);
+  animation: frame-sweep 5.5s ease-in-out infinite;
+}
+
+/* 7. Kirin Tor Runes (violet-cyan Dalaran arcane bezel + corner glyphs) */
+.frame-arcane {
+  border-color: #a77bff !important;
+  box-shadow: inset 0 0 0 1.5px rgba(26, 16, 58, 0.92), inset 0 0 16px rgba(167, 123, 255, 0.34), 0 0 14px rgba(139, 92, 246, 0.48);
+}
+.calling-card.frame-arcane::before, .frame-swatch.frame-arcane::before {
+  border: 1px solid rgba(196, 224, 255, 0.62);
+  background:
+    linear-gradient(135deg, #a5f3fc 0 6px, transparent 6px) top left / 13px 13px no-repeat,
+    linear-gradient(225deg, #a5f3fc 0 6px, transparent 6px) top right / 13px 13px no-repeat,
+    linear-gradient(45deg,  #f0abfc 0 6px, transparent 6px) bottom left / 13px 13px no-repeat,
+    linear-gradient(315deg, #f0abfc 0 6px, transparent 6px) bottom right / 13px 13px no-repeat;
+}
+.calling-card.frame-arcane::after, .frame-swatch.frame-arcane::after {
+  background-image: linear-gradient(110deg, transparent 34%, rgba(165, 243, 252, 0.24) 46%, rgba(240, 171, 252, 0.4) 50%, rgba(165, 243, 252, 0.24) 54%, transparent 66%);
+  animation: frame-sweep 4.8s ease-in-out infinite;
+}
+
+/* 8. Epic — Azeroth Epic (netherstorm violet double rim + ornate gold-violet corners + arcane sweep) */
 .frame-epic {
   border-color: #c26dff !important;
   box-shadow: inset 0 0 0 1.5px rgba(32, 10, 54, 0.9), inset 0 0 18px rgba(176, 86, 255, 0.4), 0 0 16px rgba(168, 85, 247, 0.55);
@@ -556,7 +625,110 @@ button, input, select { font: inherit; color: inherit; }
   animation: frame-sweep 4.4s ease-in-out infinite;
 }
 
-/* 5. Legendary — Sulfuras Gold (molten gilded crest + filigree clasps + pulsing ember aura + gold sweep) */
+/* 9. Emerald Dreamweave (jade-teal living dream border + gilded vine clasps) */
+.frame-emerald {
+  border-color: #10b981 !important;
+  box-shadow: inset 0 0 0 1.5px rgba(6, 44, 34, 0.92), inset 0 0 18px rgba(16, 185, 129, 0.4), 0 0 16px rgba(16, 185, 129, 0.5);
+}
+.calling-card.frame-emerald::before, .frame-swatch.frame-emerald::before {
+  border: 1.5px solid rgba(110, 231, 183, 0.7);
+  background:
+    radial-gradient(circle 4px at 5px 5px, #fef08a 0%, #10b981 60%, transparent 100%),
+    radial-gradient(circle 4px at calc(100% - 5px) 5px, #fef08a 0%, #10b981 60%, transparent 100%),
+    radial-gradient(circle 4px at 5px calc(100% - 5px), #fef08a 0%, #10b981 60%, transparent 100%),
+    radial-gradient(circle 4px at calc(100% - 5px) calc(100% - 5px), #fef08a 0%, #10b981 60%, transparent 100%),
+    linear-gradient(to right, #a7f3d0 0 13px, transparent 13px) top left / 17px 2px no-repeat,
+    linear-gradient(to bottom, #a7f3d0 0 13px, transparent 13px) top left / 2px 17px no-repeat,
+    linear-gradient(to left, #a7f3d0 0 13px, transparent 13px) top right / 17px 2px no-repeat,
+    linear-gradient(to bottom, #a7f3d0 0 13px, transparent 13px) top right / 2px 17px no-repeat,
+    linear-gradient(to right, #a7f3d0 0 13px, transparent 13px) bottom left / 17px 2px no-repeat,
+    linear-gradient(to top, #a7f3d0 0 13px, transparent 13px) bottom left / 2px 17px no-repeat,
+    linear-gradient(to left, #a7f3d0 0 13px, transparent 13px) bottom right / 17px 2px no-repeat,
+    linear-gradient(to top, #a7f3d0 0 13px, transparent 13px) bottom right / 2px 17px no-repeat;
+}
+.calling-card.frame-emerald::after, .frame-swatch.frame-emerald::after {
+  background-image: linear-gradient(110deg, transparent 34%, rgba(52, 211, 153, 0.25) 46%, rgba(236, 253, 245, 0.42) 50%, rgba(52, 211, 153, 0.25) 54%, transparent 66%);
+  animation: frame-sweep 4.6s ease-in-out infinite;
+}
+
+/* 10. Frostmourne Ice (glacial runeblade ice-blue + frost-shard corners + crisp sweep) */
+.frame-frostmourne {
+  border-color: #38bdf8 !important;
+  box-shadow: inset 0 0 0 1.5px rgba(8, 28, 48, 0.92), inset 0 0 20px rgba(56, 189, 248, 0.45), 0 0 17px rgba(56, 189, 248, 0.62);
+}
+.calling-card.frame-frostmourne::before, .frame-swatch.frame-frostmourne::before {
+  border: 1.5px solid rgba(186, 230, 253, 0.85);
+  background:
+    linear-gradient(135deg, #e0f2fe 0 8px, transparent 8px) top left / 16px 16px no-repeat,
+    linear-gradient(225deg, #e0f2fe 0 8px, transparent 8px) top right / 16px 16px no-repeat,
+    linear-gradient(45deg,  #e0f2fe 0 8px, transparent 8px) bottom left / 16px 16px no-repeat,
+    linear-gradient(315deg, #e0f2fe 0 8px, transparent 8px) bottom right / 16px 16px no-repeat;
+}
+.calling-card.frame-frostmourne::after, .frame-swatch.frame-frostmourne::after {
+  background-image: linear-gradient(108deg, transparent 32%, rgba(125, 211, 252, 0.28) 45%, rgba(240, 249, 255, 0.56) 50%, rgba(56, 189, 248, 0.28) 55%, transparent 68%);
+  animation: frame-sweep 4s ease-in-out infinite;
+}
+
+/* 11. Blood Moon Eclipse (Nathria crimson-obsidian + ruby corner orbs) */
+.frame-bloodmoon {
+  border-color: #e11d48 !important;
+  box-shadow: inset 0 0 0 1.5px rgba(48, 6, 16, 0.94), inset 0 0 20px rgba(225, 29, 72, 0.42), 0 0 17px rgba(225, 29, 72, 0.56);
+}
+.calling-card.frame-bloodmoon::before, .frame-swatch.frame-bloodmoon::before {
+  border: 1.5px solid rgba(253, 164, 175, 0.68);
+  background:
+    radial-gradient(circle 4.5px at 5px 5px, #ffe4e6 0%, #e11d48 55%, #4c0519 95%, transparent 100%),
+    radial-gradient(circle 4.5px at calc(100% - 5px) 5px, #ffe4e6 0%, #e11d48 55%, #4c0519 95%, transparent 100%),
+    radial-gradient(circle 4.5px at 5px calc(100% - 5px), #ffe4e6 0%, #e11d48 55%, #4c0519 95%, transparent 100%),
+    radial-gradient(circle 4.5px at calc(100% - 5px) calc(100% - 5px), #ffe4e6 0%, #e11d48 55%, #4c0519 95%, transparent 100%);
+}
+.calling-card.frame-bloodmoon::after, .frame-swatch.frame-bloodmoon::after {
+  background-image: linear-gradient(108deg, transparent 34%, rgba(244, 63, 94, 0.28) 46%, rgba(255, 228, 230, 0.44) 50%, rgba(244, 63, 94, 0.28) 54%, transparent 66%);
+  animation: frame-sweep 4.2s ease-in-out infinite;
+}
+
+/* 12. Black Dragonflight (volcanic obsidian scale rim + molten Deathwing magma clasps) */
+.frame-obsidian {
+  border-color: #f97316 !important;
+  box-shadow: inset 0 0 0 2px rgba(18, 12, 10, 0.96), inset 0 0 22px rgba(249, 115, 22, 0.44), 0 0 18px rgba(234, 88, 12, 0.62);
+}
+.calling-card.frame-obsidian::before, .frame-swatch.frame-obsidian::before {
+  border: 1.5px solid rgba(253, 186, 116, 0.72);
+  box-shadow: inset 0 0 0 1px rgba(124, 45, 18, 0.8);
+  background:
+    linear-gradient(to right, #fb923c 0 15px, transparent 15px) top left / 19px 2.5px no-repeat,
+    linear-gradient(to bottom, #fb923c 0 15px, transparent 15px) top left / 2.5px 19px no-repeat,
+    linear-gradient(to left, #fb923c 0 15px, transparent 15px) top right / 19px 2.5px no-repeat,
+    linear-gradient(to bottom, #fb923c 0 15px, transparent 15px) top right / 2.5px 19px no-repeat,
+    linear-gradient(to right, #fb923c 0 15px, transparent 15px) bottom left / 19px 2.5px no-repeat,
+    linear-gradient(to top, #fb923c 0 15px, transparent 15px) bottom left / 2.5px 19px no-repeat,
+    linear-gradient(to left, #fb923c 0 15px, transparent 15px) bottom right / 19px 2.5px no-repeat,
+    linear-gradient(to top, #fb923c 0 15px, transparent 15px) bottom right / 2.5px 19px no-repeat;
+}
+.calling-card.frame-obsidian::after, .frame-swatch.frame-obsidian::after {
+  background-image: linear-gradient(108deg, transparent 32%, rgba(249, 115, 22, 0.3) 45%, rgba(255, 237, 213, 0.5) 50%, rgba(234, 88, 12, 0.3) 55%, transparent 68%);
+  animation: frame-sweep 3.8s ease-in-out infinite;
+}
+
+/* 13. Sunwell Radiant (luminous ivory-gold solar rim + radiant jewels) */
+.frame-sunwell {
+  border-color: #fde047 !important;
+  box-shadow: inset 0 0 0 1.5px rgba(72, 46, 8, 0.9), inset 0 0 22px rgba(253, 224, 71, 0.42), 0 0 18px rgba(250, 204, 21, 0.65);
+}
+.calling-card.frame-sunwell::before, .frame-swatch.frame-sunwell::before {
+  border: 1.5px solid rgba(254, 249, 195, 0.9);
+  background:
+    radial-gradient(circle 4.5px at 5px 5px, #ffffff 0%, #fde047 55%, #b45309 95%, transparent 100%),
+    radial-gradient(circle 4.5px at calc(100% - 5px) 5px, #ffffff 0%, #fde047 55%, #b45309 95%, transparent 100%),
+    radial-gradient(circle 4.5px at 5px calc(100% - 5px), #ffffff 0%, #fde047 55%, #b45309 95%, transparent 100%),
+    radial-gradient(circle 4.5px at calc(100% - 5px) calc(100% - 5px), #ffffff 0%, #fde047 55%, #b45309 95%, transparent 100%);
+}
+.calling-card.frame-sunwell::after, .frame-swatch.frame-sunwell::after {
+  background-image: linear-gradient(108deg, transparent 32%, rgba(254, 240, 138, 0.32) 45%, rgba(255, 255, 255, 0.62) 50%, rgba(250, 204, 21, 0.3) 55%, transparent 68%);
+  animation: frame-sweep 3.5s ease-in-out infinite;
+}
+
+/* 14. Legendary — Sulfuras Gold (molten gilded crest + filigree clasps + pulsing ember aura + gold sweep) */
 .frame-legendary {
   border-color: #ffbe3b !important;
   box-shadow: inset 0 0 0 1.5px rgba(58, 28, 4, 0.9), inset 0 0 22px rgba(255, 166, 26, 0.42), 0 0 18px rgba(255, 168, 28, 0.65), 0 0 4px rgba(255, 232, 150, 0.8);
@@ -584,7 +756,147 @@ button, input, select { font: inherit; color: inherit; }
   animation: frame-sweep 3.4s ease-in-out infinite;
 }
 
-/* Frame preview swatch inside Emblems & Frames picker */
+/* 15. Old God Void (Ny'alotha abyssal violet + pulsing eldritch cyan/purple glow) */
+.frame-voidwhisper {
+  border-color: #9333ea !important;
+  box-shadow: inset 0 0 0 2px rgba(14, 6, 30, 0.96), inset 0 0 24px rgba(147, 51, 234, 0.55), 0 0 18px rgba(168, 85, 247, 0.72), 0 0 5px rgba(56, 189, 248, 0.5);
+  animation: void-glow 3.6s ease-in-out infinite;
+}
+.calling-card.frame-voidwhisper::before, .frame-swatch.frame-voidwhisper::before {
+  border: 1.5px solid rgba(216, 180, 254, 0.78);
+  box-shadow: inset 0 0 0 1px rgba(34, 211, 238, 0.45);
+  background:
+    radial-gradient(circle 4.5px at 5px 5px, #a5f3fc 0%, #9333ea 55%, #1e1b4b 95%, transparent 100%),
+    radial-gradient(circle 4.5px at calc(100% - 5px) 5px, #a5f3fc 0%, #9333ea 55%, #1e1b4b 95%, transparent 100%),
+    radial-gradient(circle 4.5px at 5px calc(100% - 5px), #a5f3fc 0%, #9333ea 55%, #1e1b4b 95%, transparent 100%),
+    radial-gradient(circle 4.5px at calc(100% - 5px) calc(100% - 5px), #a5f3fc 0%, #9333ea 55%, #1e1b4b 95%, transparent 100%);
+}
+.calling-card.frame-voidwhisper::after, .frame-swatch.frame-voidwhisper::after {
+  background-image: linear-gradient(108deg, transparent 30%, rgba(147, 51, 234, 0.32) 44%, rgba(165, 243, 252, 0.52) 50%, rgba(147, 51, 234, 0.32) 56%, transparent 70%);
+  animation: frame-sweep 3.5s ease-in-out infinite;
+}
+
+/* 16. Shadowflame Crown (dual violet-shadow & molten-ember aura) */
+.frame-shadowflame {
+  border-color: #d946ef !important;
+  box-shadow: inset 0 0 0 1.5px rgba(38, 8, 44, 0.95), inset 0 0 22px rgba(249, 115, 22, 0.44), 0 0 18px rgba(217, 70, 239, 0.65), 0 0 6px rgba(251, 146, 60, 0.72);
+}
+.calling-card.frame-shadowflame::before, .frame-swatch.frame-shadowflame::before {
+  border: 1.5px solid rgba(251, 146, 60, 0.85);
+  box-shadow: inset 0 0 0 1px rgba(217, 70, 239, 0.6);
+  background:
+    radial-gradient(circle 4.5px at 5px 5px, #fff7ed 0%, #f97316 50%, #a21caf 90%, transparent 100%),
+    radial-gradient(circle 4.5px at calc(100% - 5px) 5px, #fff7ed 0%, #f97316 50%, #a21caf 90%, transparent 100%),
+    radial-gradient(circle 4.5px at 5px calc(100% - 5px), #fff7ed 0%, #f97316 50%, #a21caf 90%, transparent 100%),
+    radial-gradient(circle 4.5px at calc(100% - 5px) calc(100% - 5px), #fff7ed 0%, #f97316 50%, #a21caf 90%, transparent 100%);
+}
+.calling-card.frame-shadowflame::after, .frame-swatch.frame-shadowflame::after {
+  background-image: linear-gradient(106deg, transparent 30%, rgba(217, 70, 239, 0.3) 44%, rgba(255, 237, 213, 0.56) 50%, rgba(249, 115, 22, 0.32) 56%, transparent 70%);
+  animation: frame-sweep 3.2s ease-in-out infinite;
+}
+
+/* 17. Stormforged Titan (Mythic — electric titan-cyan & platinum lightning rim) */
+.frame-stormforged {
+  border-color: #22d3ee !important;
+  box-shadow: inset 0 0 0 1.5px rgba(8, 28, 42, 0.94), inset 0 0 24px rgba(34, 211, 238, 0.48), 0 0 20px rgba(6, 182, 212, 0.78), 0 0 5px rgba(224, 242, 254, 0.9);
+  animation: storm-glow 3s ease-in-out infinite;
+}
+.calling-card.frame-stormforged::before, .frame-swatch.frame-stormforged::before {
+  border: 1.5px solid rgba(207, 250, 254, 0.92);
+  box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.65);
+  background:
+    linear-gradient(to right, #ffffff 0 18px, transparent 18px) top left / 22px 2.5px no-repeat,
+    linear-gradient(to bottom, #ffffff 0 18px, transparent 18px) top left / 2.5px 22px no-repeat,
+    linear-gradient(to left, #ffffff 0 18px, transparent 18px) top right / 22px 2.5px no-repeat,
+    linear-gradient(to bottom, #ffffff 0 18px, transparent 18px) top right / 2.5px 22px no-repeat,
+    linear-gradient(to right, #ffffff 0 18px, transparent 18px) bottom left / 22px 2.5px no-repeat,
+    linear-gradient(to top, #ffffff 0 18px, transparent 18px) bottom left / 2.5px 22px no-repeat,
+    linear-gradient(to left, #ffffff 0 18px, transparent 18px) bottom right / 22px 2.5px no-repeat,
+    linear-gradient(to top, #ffffff 0 18px, transparent 18px) bottom right / 2.5px 22px no-repeat;
+}
+.calling-card.frame-stormforged::after, .frame-swatch.frame-stormforged::after {
+  background-image: linear-gradient(106deg, transparent 30%, rgba(34, 211, 238, 0.34) 44%, rgba(255, 255, 255, 0.68) 50%, rgba(56, 189, 248, 0.34) 56%, transparent 70%);
+  animation: frame-sweep 2.9s ease-in-out infinite;
+}
+
+/* 18. Algalon Celestial (Mythic — starlight cosmic sapphire + astral constellation gems) */
+.frame-celestial {
+  border-color: #818cf8 !important;
+  box-shadow: inset 0 0 0 1.5px rgba(10, 14, 46, 0.96), inset 0 0 24px rgba(129, 140, 248, 0.52), 0 0 20px rgba(99, 102, 241, 0.78), 0 0 6px rgba(199, 210, 254, 0.85);
+  animation: celestial-glow 3.4s ease-in-out infinite;
+}
+.calling-card.frame-celestial::before, .frame-swatch.frame-celestial::before {
+  border: 1.5px solid rgba(224, 231, 255, 0.92);
+  box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.55);
+  background:
+    radial-gradient(circle 5px at 6px 6px, #ffffff 0%, #7dd3fc 48%, #4f46e5 85%, transparent 100%),
+    radial-gradient(circle 5px at calc(100% - 6px) 6px, #ffffff 0%, #7dd3fc 48%, #4f46e5 85%, transparent 100%),
+    radial-gradient(circle 5px at 6px calc(100% - 6px), #ffffff 0%, #7dd3fc 48%, #4f46e5 85%, transparent 100%),
+    radial-gradient(circle 5px at calc(100% - 6px) calc(100% - 6px), #ffffff 0%, #7dd3fc 48%, #4f46e5 85%, transparent 100%),
+    radial-gradient(circle 2px at 50% 4px, #ffffff, transparent 100%),
+    radial-gradient(circle 2px at 50% calc(100% - 4px), #ffffff, transparent 100%);
+}
+.calling-card.frame-celestial::after, .frame-swatch.frame-celestial::after {
+  background-image: linear-gradient(106deg, transparent 28%, rgba(129, 140, 248, 0.34) 44%, rgba(255, 255, 255, 0.72) 50%, rgba(125, 211, 252, 0.34) 56%, transparent 72%);
+  animation: frame-sweep 3.1s ease-in-out infinite;
+}
+
+/* 19. Grand Tavern Sovereign (Mythic — imperial rose-crimson & gilded crown filigree) */
+.frame-tavernking {
+  border-color: #f43f5e !important;
+  box-shadow: inset 0 0 0 1.5px rgba(54, 10, 20, 0.95), inset 0 0 24px rgba(244, 63, 94, 0.44), 0 0 20px rgba(244, 63, 94, 0.68), 0 0 6px rgba(253, 224, 71, 0.8);
+}
+.calling-card.frame-tavernking::before, .frame-swatch.frame-tavernking::before {
+  border: 1.5px solid rgba(254, 240, 138, 0.92);
+  box-shadow: inset 0 0 0 1.5px rgba(225, 29, 72, 0.65);
+  background:
+    radial-gradient(circle 5px at 5px 5px, #fffbeb 0%, #fbbf24 50%, #be123c 90%, transparent 100%),
+    radial-gradient(circle 5px at calc(100% - 5px) 5px, #fffbeb 0%, #fbbf24 50%, #be123c 90%, transparent 100%),
+    radial-gradient(circle 5px at 5px calc(100% - 5px), #fffbeb 0%, #fbbf24 50%, #be123c 90%, transparent 100%),
+    radial-gradient(circle 5px at calc(100% - 5px) calc(100% - 5px), #fffbeb 0%, #fbbf24 50%, #be123c 90%, transparent 100%),
+    linear-gradient(to right, #fde047 0 18px, transparent 18px) top left / 22px 2.5px no-repeat,
+    linear-gradient(to bottom, #fde047 0 18px, transparent 18px) top left / 2.5px 22px no-repeat,
+    linear-gradient(to left, #fde047 0 18px, transparent 18px) top right / 22px 2.5px no-repeat,
+    linear-gradient(to bottom, #fde047 0 18px, transparent 18px) top right / 2.5px 22px no-repeat,
+    linear-gradient(to right, #fde047 0 18px, transparent 18px) bottom left / 22px 2.5px no-repeat,
+    linear-gradient(to top, #fde047 0 18px, transparent 18px) bottom left / 2.5px 22px no-repeat,
+    linear-gradient(to left, #fde047 0 18px, transparent 18px) bottom right / 22px 2.5px no-repeat,
+    linear-gradient(to top, #fde047 0 18px, transparent 18px) bottom right / 2.5px 22px no-repeat;
+}
+.calling-card.frame-tavernking::after, .frame-swatch.frame-tavernking::after {
+  background-image: linear-gradient(106deg, transparent 28%, rgba(244, 63, 94, 0.3) 43%, rgba(254, 249, 195, 0.65) 50%, rgba(251, 191, 36, 0.34) 57%, transparent 72%);
+  animation: frame-sweep 3s ease-in-out infinite;
+}
+
+/* 20. Gilded Brutosaur (Mythic — ultimate 750,000g 24k solid-gold & diamond vault frame!) */
+.frame-brutosaur {
+  border-color: #ffe27a !important;
+  box-shadow: inset 0 0 0 2px rgba(66, 38, 4, 0.92), inset 0 0 26px rgba(255, 215, 72, 0.56), 0 0 24px rgba(255, 198, 48, 0.88), 0 0 8px rgba(255, 255, 232, 0.95);
+  animation: brutosaur-glow 2.8s ease-in-out infinite;
+}
+.calling-card.frame-brutosaur::before, .frame-swatch.frame-brutosaur::before {
+  border: 2px solid #fff8d6;
+  box-shadow: inset 0 0 0 1.5px rgba(217, 119, 6, 0.85);
+  background:
+    radial-gradient(circle 5.5px at 5px 5px, #ffffff 0%, #ffe680 48%, #b45309 92%, transparent 100%),
+    radial-gradient(circle 5.5px at calc(100% - 5px) 5px, #ffffff 0%, #ffe680 48%, #b45309 92%, transparent 100%),
+    radial-gradient(circle 5.5px at 5px calc(100% - 5px), #ffffff 0%, #ffe680 48%, #b45309 92%, transparent 100%),
+    radial-gradient(circle 5.5px at calc(100% - 5px) calc(100% - 5px), #ffffff 0%, #ffe680 48%, #b45309 92%, transparent 100%),
+    linear-gradient(to right, #fff8d6 0 22px, transparent 22px) top left / 26px 3px no-repeat,
+    linear-gradient(to bottom, #fff8d6 0 22px, transparent 22px) top left / 3px 26px no-repeat,
+    linear-gradient(to left, #fff8d6 0 22px, transparent 22px) top right / 26px 3px no-repeat,
+    linear-gradient(to bottom, #fff8d6 0 22px, transparent 22px) top right / 3px 26px no-repeat,
+    linear-gradient(to right, #fff8d6 0 22px, transparent 22px) bottom left / 26px 3px no-repeat,
+    linear-gradient(to top, #fff8d6 0 22px, transparent 22px) bottom left / 3px 26px no-repeat,
+    linear-gradient(to left, #fff8d6 0 22px, transparent 22px) bottom right / 26px 3px no-repeat,
+    linear-gradient(to top, #fff8d6 0 22px, transparent 22px) bottom right / 3px 26px no-repeat;
+}
+.calling-card.frame-brutosaur::after, .frame-swatch.frame-brutosaur::after {
+  background-image: linear-gradient(104deg, transparent 26%, rgba(255, 212, 82, 0.38) 42%, rgba(255, 255, 255, 0.78) 50%, rgba(255, 184, 32, 0.38) 58%, transparent 74%);
+  animation: frame-sweep 2.6s ease-in-out infinite;
+}
+
+/* Frame preview swatch inside Emblems & Frames picker + Gold Shop */
 .frame-swatch {
   display: block;
   width: 100%;
@@ -597,9 +909,11 @@ button, input, select { font: inherit; color: inherit; }
   isolation: isolate;
 }
 .grid-card.equip-frame { border-width: 1.5px; }
-.cc-emblem.frame-rare { box-shadow: 0 0 10px rgba(74, 168, 255, 0.55), 0 2px 8px rgba(0, 0, 0, 0.7); }
-.cc-emblem.frame-epic { box-shadow: 0 0 12px rgba(194, 109, 255, 0.65), 0 2px 8px rgba(0, 0, 0, 0.7); }
-.cc-emblem.frame-legendary { box-shadow: 0 0 14px rgba(255, 184, 48, 0.8), 0 2px 8px rgba(0, 0, 0, 0.75); }
+.cc-emblem.frame-rare, .cc-emblem.frame-frostmourne { box-shadow: 0 0 10px rgba(74, 168, 255, 0.55), 0 2px 8px rgba(0, 0, 0, 0.7); }
+.cc-emblem.frame-epic, .cc-emblem.frame-arcane, .cc-emblem.frame-voidwhisper { box-shadow: 0 0 12px rgba(194, 109, 255, 0.65), 0 2px 8px rgba(0, 0, 0, 0.7); }
+.cc-emblem.frame-legendary, .cc-emblem.frame-sunwell, .cc-emblem.frame-brutosaur { box-shadow: 0 0 14px rgba(255, 184, 48, 0.85), 0 2px 8px rgba(0, 0, 0, 0.75); }
+.cc-emblem.frame-stormforged, .cc-emblem.frame-celestial { box-shadow: 0 0 14px rgba(56, 189, 248, 0.82), 0 2px 8px rgba(0, 0, 0, 0.75); }
+.cc-emblem.frame-bloodmoon, .cc-emblem.frame-tavernking, .cc-emblem.frame-shadowflame { box-shadow: 0 0 14px rgba(244, 63, 94, 0.78), 0 2px 8px rgba(0, 0, 0, 0.75); }
 
 @keyframes frame-sweep {
   0%, 15% { background-position: 140% 0; }
@@ -609,10 +923,26 @@ button, input, select { font: inherit; color: inherit; }
   0%, 100% { box-shadow: inset 0 0 0 1.5px rgba(58, 28, 4, 0.9), inset 0 0 20px rgba(255, 166, 26, 0.36), 0 0 15px rgba(255, 168, 28, 0.55), 0 0 3px rgba(255, 232, 150, 0.7); }
   50% { box-shadow: inset 0 0 0 1.5px rgba(58, 28, 4, 0.9), inset 0 0 26px rgba(255, 186, 46, 0.54), 0 0 22px rgba(255, 180, 42, 0.82), 0 0 6px rgba(255, 240, 180, 0.95); }
 }
+@keyframes void-glow {
+  0%, 100% { box-shadow: inset 0 0 0 2px rgba(14, 6, 30, 0.96), inset 0 0 20px rgba(147, 51, 234, 0.45), 0 0 15px rgba(168, 85, 247, 0.6), 0 0 4px rgba(56, 189, 248, 0.4); }
+  50% { box-shadow: inset 0 0 0 2px rgba(14, 6, 30, 0.96), inset 0 0 28px rgba(168, 85, 247, 0.68), 0 0 22px rgba(147, 51, 234, 0.88), 0 0 7px rgba(56, 189, 248, 0.7); }
+}
+@keyframes storm-glow {
+  0%, 100% { box-shadow: inset 0 0 0 1.5px rgba(8, 28, 42, 0.94), inset 0 0 20px rgba(34, 211, 238, 0.4), 0 0 16px rgba(6, 182, 212, 0.65), 0 0 4px rgba(224, 242, 254, 0.78); }
+  50% { box-shadow: inset 0 0 0 1.5px rgba(8, 28, 42, 0.94), inset 0 0 28px rgba(56, 189, 248, 0.62), 0 0 24px rgba(34, 211, 238, 0.92), 0 0 8px rgba(255, 255, 255, 0.95); }
+}
+@keyframes celestial-glow {
+  0%, 100% { box-shadow: inset 0 0 0 1.5px rgba(10, 14, 46, 0.96), inset 0 0 20px rgba(129, 140, 248, 0.42), 0 0 16px rgba(99, 102, 241, 0.65), 0 0 5px rgba(199, 210, 254, 0.72); }
+  50% { box-shadow: inset 0 0 0 1.5px rgba(10, 14, 46, 0.96), inset 0 0 28px rgba(125, 211, 252, 0.62), 0 0 24px rgba(129, 140, 248, 0.9), 0 0 8px rgba(255, 255, 255, 0.92); }
+}
+@keyframes brutosaur-glow {
+  0%, 100% { box-shadow: inset 0 0 0 2px rgba(66, 38, 4, 0.92), inset 0 0 22px rgba(255, 215, 72, 0.48), 0 0 18px rgba(255, 198, 48, 0.75), 0 0 5px rgba(255, 255, 232, 0.85); }
+  50% { box-shadow: inset 0 0 0 2px rgba(66, 38, 4, 0.92), inset 0 0 30px rgba(255, 224, 102, 0.72), 0 0 28px rgba(255, 206, 56, 0.98), 0 0 10px rgba(255, 255, 255, 1); }
+}
 @media (prefers-reduced-motion: reduce) {
-  .calling-card.frame-rare::after, .calling-card.frame-epic::after, .calling-card.frame-legendary::after,
-  .frame-swatch.frame-rare::after, .frame-swatch.frame-epic::after, .frame-swatch.frame-legendary::after,
-  .frame-legendary { animation: none; }
+  .calling-card[class*="frame-"]::after,
+  .frame-swatch::after,
+  .frame-legendary, .frame-voidwhisper, .frame-stormforged, .frame-celestial, .frame-brutosaur { animation: none; }
 }
 
 /* An outline sits outside every frame's own glow, so the turn marker reads on all five. */
@@ -1543,3 +1873,251 @@ body.is-shaking .shell { animation: outcome-shake 460ms linear; }
 .calling-card.is-dead .cc-art, .calling-card.is-dead { filter: grayscale(0.85); }
 @media (prefers-reduced-motion: reduce) { .outcome, .outcome * { animation: none !important; } body.is-shaking .shell { animation: none; } }
 body.has-outcome .stage > * { opacity: 0; }
+
+/* --- Layered Warcraft Crest Calling Cards (11 SVG/CSS heraldic banners) --- */
+.cc-banner-art {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.cc-banner-art::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(125deg, rgba(255, 255, 255, 0.04) 0 2px, transparent 2px 14px),
+    radial-gradient(circle at 82% 50%, color-mix(in srgb, var(--accent, #d9a441) 36%, transparent) 0%, transparent 62%);
+}
+.cc-banner-sigil {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 68px;
+  height: 68px;
+  color: var(--accent, #f6d26e);
+  opacity: 0.72;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 0 12px color-mix(in srgb, var(--accent, #f6d26e) 65%, transparent)) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.85));
+}
+.cc-banner-sigil .ico {
+  width: 100%;
+  height: 100%;
+}
+
+/* --- 32 Metallic Engraved RPG Medallion Emblems --- */
+.emb-crest {
+  width: 100%;
+  height: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  color: var(--crest, #f5d061);
+  background: radial-gradient(circle at 32% 24%, #3c342b 0%, #171411 76%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -2px 5px rgba(0, 0, 0, 0.75);
+}
+.emb-crest::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--crest, #f5d061) 52%, transparent);
+  pointer-events: none;
+}
+.emb-crest .ico {
+  width: 64%;
+  height: 64%;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 6px color-mix(in srgb, var(--crest, #f5d061) 48%, transparent));
+}
+.acct-emblem .emb-crest::before { inset: 1.5px; border-width: 1px; }
+.acct-emblem .emb-crest .ico { width: 70%; height: 70%; }
+
+.emb-crest.metal-gold      { background: radial-gradient(circle at 30% 24%, #6a4d18 0%, #312108 58%, #160f04 100%); }
+.emb-crest.metal-silver    { background: radial-gradient(circle at 30% 24%, #57606c 0%, #2a3038 58%, #13161a 100%); }
+.emb-crest.metal-obsidian  { background: radial-gradient(circle at 30% 24%, #383230 0%, #1b1716 58%, #0a0909 100%); }
+.emb-crest.metal-fel       { background: radial-gradient(circle at 30% 24%, #1d4d2a 0%, #0e2a17 58%, #06140a 100%); }
+.emb-crest.metal-void      { background: radial-gradient(circle at 30% 24%, #3e1d63 0%, #1f0e38 58%, #0c0519 100%); }
+.emb-crest.metal-frost     { background: radial-gradient(circle at 30% 24%, #1c4d70 0%, #0d2a42 58%, #051320 100%); }
+.emb-crest.metal-crimson   { background: radial-gradient(circle at 30% 24%, #631b24 0%, #330c12 58%, #160407 100%); }
+.emb-crest.metal-celestial { background: radial-gradient(circle at 30% 24%, #253478 0%, #111842 55%, #070a20 100%); box-shadow: inset 0 0 10px rgba(125, 211, 252, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.35); }
+
+/* --- Cosmetic-Only Gold Shop & Prestige Vendor --- */
+.lobby-foot { flex-wrap: wrap; gap: 6px; }
+
+.shop-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(120deg, var(--gold-soft) 0%, var(--surface-2) 100%);
+  border: 1px solid var(--gold);
+}
+.shop-balance {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--gold);
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  white-space: nowrap;
+}
+.shop-locked-note {
+  padding: 8px 10px;
+  border-radius: 7px;
+  background: var(--danger-soft);
+  border: 1px solid var(--danger);
+  color: var(--danger);
+  font-size: 12px;
+  font-weight: 600;
+}
+.shop-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.shop-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+.shop-card.is-vendor {
+  border-color: color-mix(in srgb, var(--rarity-epic) 55%, var(--border));
+}
+.shop-card.is-owned {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+}
+.shop-preview {
+  width: 60px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  position: relative;
+}
+.shop-preview-frame {
+  padding: 2px;
+  background: transparent;
+}
+.shop-preview-frame .frame-swatch {
+  height: 36px;
+  margin: 0;
+}
+.shop-preview-card {
+  border: 1.5px solid var(--border-strong);
+  background: #161310;
+  isolation: isolate;
+}
+.shop-preview-card .cc-banner-sigil {
+  width: 34px;
+  height: 34px;
+  right: 6px;
+}
+.shop-preview-emb .grid-emb {
+  width: 44px;
+  height: 44px;
+}
+.shop-preview-title {
+  width: 60px;
+  height: 44px;
+  padding: 3px 4px;
+  background: #161310;
+  border: 1px solid var(--border-strong);
+  font-family: var(--font-display);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+  overflow: hidden;
+}
+.shop-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.shop-name-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 13px;
+  line-height: 1.25;
+}
+.shop-name-row .title-rarity-pill {
+  margin-left: 0;
+}
+.shop-meta-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.shop-kind-tag {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+.shop-req-pill {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--danger-soft);
+  border: 1px solid color-mix(in srgb, var(--danger) 55%, transparent);
+  color: var(--danger);
+}
+.shop-req-pill.is-met {
+  background: var(--success-soft);
+  border-color: color-mix(in srgb, var(--success) 55%, transparent);
+  color: var(--success);
+}
+.shop-action {
+  flex-shrink: 0;
+}
+.shop-price-btn {
+  padding: 6px 10px;
+  border-radius: 7px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text-muted);
+}
+.shop-price-btn.can-buy {
+  border-color: var(--cta-border);
+  background: var(--cta-bg);
+  color: var(--cta-text);
+}
+.shop-price-btn.can-buy:hover {
+  background: var(--cta-hover);
+}
+.shop-price-btn:disabled {
+  opacity: 0.56;
+  cursor: not-allowed;
+}
+
