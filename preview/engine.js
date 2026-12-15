@@ -235,11 +235,11 @@
   const shuffled = (list, rand) => { const a = list.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   // Three offers. Once a build has started, one always connects to it. With a full hand on the
   // harder tiers, one offer upgrades a perk you already hold.
-  function draftOffers(perks, { rand = Math.random, forged = [], forgeChance = 0, upgrades = false } = {}) {
+  function draftOffers(perks, { rand = Math.random, forged = [], forgeChance = 0, upgrades = false, slots = SLOTS } = {}) {
     const pool = shuffled(Object.keys(PERKS).filter((id) => !perks.includes(id)), rand);
     const picks = [];
     const plain = perks.filter((id) => !forged.includes(id));
-    if (upgrades && perks.length >= SLOTS && plain.length) picks.push({ id: shuffled(plain, rand)[0], forged: true, upgrade: true });
+    if (upgrades && perks.length >= slots && plain.length) picks.push({ id: shuffled(plain, rand)[0], forged: true, upgrade: true });
     const linked = perks.length ? pool.find((id) => { const s = synergyOf(perks, id); return s.setBonus || s.duos.length; }) : null;
     const push = (id) => picks.push({ id, forged: rand() < forgeChance, upgrade: false });
     if (linked) push(linked);
@@ -287,12 +287,21 @@
     c.gold.push({ playerId: p.id, amount });
   }
   // Charging adds a use to a random active perk, used-up ones first.
+  // If no active perk can be charged, it instead adds a +2 ward (up to +6) to your next ceiling.
   function charge(c, p, count = 1, except = null) {
     for (let i = 0; i < count; i++) {
       const open = activesOf(p, except).filter((id) => usesLeft(p, id) < MAX_USES);
       const empty = open.filter((id) => usesLeft(p, id) <= 0);
       const list = empty.length ? empty : open;
-      if (!list.length) return;
+      if (!list.length) {
+        const before = p.fx.ward || 0;
+        const after = Math.min(6, before + 2);
+        if (after > before) {
+          p.fx.ward = after;
+          c.ev.push(`${p.name} gains +${after - before} ceiling on their next roll.`);
+        }
+        continue;
+      }
       const id = list[c.rng(list.length) - 1];
       setUses(p, id, usesLeft(p, id) + 1);
       c.ev.push(`${p.name} charges ${PERKS[id].name}.`);
@@ -339,6 +348,7 @@
       if (has(c, p, 'kings')) max += rank(p, 'kings');
       if (p.fx.rejuv > 0) { max += duo(c, p, 'overgrowth') ? 5 : 3; if (spend) p.fx.rejuv -= 1; }
       if (p.fx.cauter > 0) { max += 6; if (spend) p.fx.cauter = 0; }
+      if (p.fx.ward > 0) { max += p.fx.ward; if (spend) p.fx.ward = 0; }
       if (has(c, p, 'frost_armor')) max = Math.max(max, rank(p, 'frost_armor'));
       if (max <= 3 && test('last_stand')) {
         max = 15;
@@ -383,6 +393,7 @@
       out.push({ good: true, text: `+${bonus} for ${p.fx.rejuv}` });
     }
     if (p.fx.cauter > 0) out.push({ good: true, text: '+6 ceiling' });
+    if (p.fx.ward > 0) out.push({ good: true, text: `+${p.fx.ward} ceiling` });
     return out;
   }
 

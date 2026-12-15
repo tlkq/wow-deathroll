@@ -6,6 +6,7 @@
   } = window.DR_CATALOG;
   const ENGINE = window.DR_ENGINE;
   const { PERKS, SCHOOLS, DUOS, SLOTS, TIERS } = ENGINE;
+  const PVP_SLOTS = 3;
   const TIER_IDS = Object.keys(TIERS);
   const ICONS = window.DR_ICONS;
   const icon = (key, cls = '') => `<svg class="ico ${cls}" viewBox="0 0 512 512" aria-hidden="true">${ICONS[key] || ICONS.dice}</svg>`;
@@ -264,7 +265,9 @@
   resetRoundFlags();
 
   let room = null, mqtt = null, bc = null, rollFrame = null, botTimer = null, joinRetryTimer = null;
+  let pendingChoices = {};
   const seenMsgs = new Set();
+  const slotsFor = (r = room) => (r && r.slots) ? r.slots : (ui.mode === 'gauntlet' ? SLOTS : PVP_SLOTS);
 
   const activeAccount = () => (ui.activeAcctKey && accounts[ui.activeAcctKey]) ? accounts[ui.activeAcctKey] : null;
   const setActiveAccount = (key) => {
@@ -612,7 +615,7 @@
   function castActivePerk(me, pid) {
     closePerkTooltip();
     if (ui.mode === 'online' && !ui.isHost) {
-      if (pid === 'loaded_bone' || pid === 'far_sight') useActivePerk(me.id, pid);
+      if (pid === 'loaded_bone' || pid === 'far_sight') sendPacket('perk_choice_req', { perkId: pid });
       else { recordActivePerkCast(me.id, pid); sendPacket('perk_use', { id: ui.myPeerId, perkId: pid }); }
     } else {
       useActivePerk(me.id, pid);
@@ -769,7 +772,8 @@
     const startMax = cleanInt(o.startMax, 2, MAX_WAGER * 10, 1000);
     return {
       code: sanitizeCode(r.code), hostId, ruleset: r.ruleset === 'classic' ? 'classic' : 'perks',
-      wager: cleanInt(r.wager, 1, MAX_WAGER, 100), mult: r.mult === 1 ? 1 : 10, perTurn: cleanInt(r.perTurn, 1, 5, 2), players,
+      wager: cleanInt(r.wager, 1, MAX_WAGER, 100), mult: r.mult === 1 ? 1 : 10,
+      perTurn: cleanInt(r.perTurn, 1, 5, 2), slots: cleanInt(r.slots, 3, SLOTS, PVP_SLOTS), players,
       round: {
         id: cleanId(o.id), isDouble: o.isDouble === true,
         active: o.active === true, finished: o.finished === true, startMax,
@@ -788,9 +792,12 @@
   function makeInitialRoom(code, hostPlayer, ruleset) {
     ui.roundId = newRoundId();
     ui.lastRollSeq = 0; // a new room counts its rolls from zero
+    pendingChoices = {};
     resetRoundFlags();
     return {
-      code, hostId: hostPlayer.id, ruleset, wager: 100, mult: 10, perTurn: ui.mode === 'gauntlet' ? ENGINE.PER_TURN : 2,
+      code, hostId: hostPlayer.id, ruleset, wager: 100, mult: 10,
+      perTurn: ui.mode === 'gauntlet' ? ENGINE.PER_TURN : 2,
+      slots: ui.mode === 'gauntlet' ? SLOTS : PVP_SLOTS,
       players: [hostPlayer],
       round: {
         id: ui.roundId, isDouble: false,
@@ -807,6 +814,7 @@
 
   function closeTransport() {
     clearInterval(joinRetryTimer); joinRetryTimer = null; clearTimeout(botTimer);
+    pendingChoices = {};
     if (mqtt) { mqtt.close(); mqtt = null; }
     if (bc) { bc.close(); bc = null; }
   }
@@ -909,6 +917,7 @@
   function startNewRound(wagerOverride = null, announce = true, isDouble = false) {
     if (!room) return;
     clearTimeout(botTimer);
+    pendingChoices = {};
     ui.roundId = newRoundId();
     resetRoundFlags();
     const asked = Math.max(1, Math.floor(wagerOverride !== null ? wagerOverride : room.wager));
@@ -976,6 +985,21 @@
     if (!el.modalLoaded.open) el.modalLoaded.showModal();
   }
 
+  function showChoiceDialog(perkId, max, dice, onSelect) {
+    const verdict = (v) => v === 1 ? 'Death!' : v <= 3 ? 'Aggressive' : 'Safe';
+    if (perkId === 'loaded_bone') {
+      offerChoice('Loaded Bone Die', 'Pick the roll that counts. High keeps the round going, low puts the next player in trouble.',
+        dice.map((v, i) => ({ top: `Die ${i + 1} (1–${formatNum(max)})`, big: formatNum(v), sub: verdict(v), idx: i, v })),
+        (o) => onSelect(o.idx, o.v));
+    } else {
+      const peek = dice[0];
+      offerChoice('Far Sight', `You see a ${formatNum(peek)} coming (1–${formatNum(max)}). Keep it or roll again.`, [
+        { top: 'Keep it', big: formatNum(peek), sub: verdict(peek), idx: 0, v: peek },
+        { top: 'Roll again', big: '?', sub: `1–${formatNum(max)}`, idx: -1, v: 0 }
+      ], (o) => onSelect(o.idx, o.v));
+    }
+  }
+
   function useActivePerk(actorId, perkId) {
     if (!room || room.round.finished || room.players.length < 2) return;
     const actor = room.players[room.round.turnIndex];
@@ -983,22 +1007,11 @@
 
     if (perkId === 'loaded_bone' || perkId === 'far_sight') {
       const { max, dice } = ENGINE.choiceDice(room, perkId, secureRandomInt);
-      const lockIn = (value) => {
+      showChoiceDialog(perkId, max, dice, (idx, v) => {
         recordActivePerkCast(actor.id, perkId);
-        if (ui.mode === 'online' && !ui.isHost) sendPacket('perk_use', { id: ui.myPeerId, perkId, chosenValue: value });
-        else commit(ENGINE.castWithChoice(room, actor.id, perkId, value, secureRandomInt));
-      };
-      const verdict = (v) => v === 1 ? 'Death!' : v <= 3 ? 'Aggressive' : 'Safe';
-      if (perkId === 'loaded_bone') {
-        offerChoice('Loaded Bone Die', 'Pick the roll that counts. High keeps the round going, low puts the next player in trouble.',
-          dice.map((v, i) => ({ top: `Die ${i + 1} (1–${formatNum(max)})`, big: formatNum(v), sub: verdict(v), v })), (o) => lockIn(o.v));
-      } else {
-        const peek = dice[0];
-        offerChoice('Far Sight', `You see a ${formatNum(peek)} coming (1–${formatNum(max)}). Keep it or roll again.`, [
-          { top: 'Keep it', big: formatNum(peek), sub: verdict(peek), v: peek },
-          { top: 'Roll again', big: '?', sub: `1–${formatNum(max)}`, v: 0 }
-        ], (o) => lockIn(o.v || secureRandomInt(max)));
-      }
+        const finalVal = (perkId === 'far_sight' && idx === -1) ? secureRandomInt(max) : v;
+        commit(ENGINE.castWithChoice(room, actor.id, perkId, finalVal, secureRandomInt));
+      });
       return;
     }
 
@@ -1022,6 +1035,19 @@
       }
       return;
     }
+    if (msg.kind === 'perk_choice') {
+      if (ui.isHost || !room || msg.from !== room.hostId) return;
+      const { to, perkId, max, dice } = msg.payload || {};
+      if (to !== ui.myPeerId || (perkId !== 'loaded_bone' && perkId !== 'far_sight')) return;
+      if (!Array.isArray(dice) || !dice.length || !Number.isFinite(max)) return;
+      const cleanMax = cleanInt(max, 2, MAX_WAGER * 10, 100);
+      const cleanDice = dice.slice(0, 3).map((d) => cleanInt(d, 1, cleanMax, 1));
+      showChoiceDialog(perkId, cleanMax, cleanDice, (pickIndex) => {
+        recordActivePerkCast(ui.myPeerId, perkId);
+        sendPacket('perk_use', { id: ui.myPeerId, perkId, pickIndex });
+      });
+      return;
+    }
     if (msg.kind === 'chat') {
       const raw = msg.payload || {};
       const p = { name: cleanText(raw.name, 18), cls: raw.cls, text: cleanText(raw.text, 240), emote: raw.emote === true };
@@ -1037,7 +1063,7 @@
         existing.name = p.name; existing.cls = p.cls; existing.title = p.title;
         existing.emblem = p.emblem; existing.card = p.card; existing.frame = p.frame;
         existing.playtester = p.playtester; existing.creator = p.creator; existing.bank = p.bank;
-        if (p.perks.length && !room.round.active) existing.perks = p.perks;
+        if (p.perks.length && !room.round.active) existing.perks = p.perks.slice(0, slotsFor(room));
       } else if (room.players.length < MAX_PLAYERS && msg.kind === 'join') {
         room.players.push({ ...p, net: 0, perks: [], spentPerks: [], forged: [], extra: [], fx: {} });
         appendLog('system', `${styledName(p)} joined (${room.players.length}/${MAX_PLAYERS}).`);
@@ -1055,6 +1081,7 @@
     if (msg.kind === 'perk_pick') {
       const p = room.players.find((x) => x.id === msg.from);
       const { perkId, replaceIndex } = msg.payload || {};
+      const maxSlots = slotsFor(room);
       if (!room.round.draftedIds) room.round.draftedIds = [];
       if (room.round.active && !room.round.finished) return;
       if (!p || room.round.draftedIds.includes(p.id)) return;
@@ -1065,7 +1092,7 @@
           p.spentPerks = (p.spentPerks || []).filter((id) => id !== oldId);
           appendLog('perk', `${styledName(p)} swapped ${PERKS[oldId].name} for ${PERKS[perkId].name}.`);
         } else {
-          if (p.perks.length >= SLOTS) p.perks.shift();
+          if (p.perks.length >= maxSlots) p.perks.shift();
           p.perks.push(perkId);
           appendLog('perk', `${styledName(p)} drafted ${PERKS[perkId].name}.`);
         }
@@ -1074,13 +1101,33 @@
       }
       return;
     }
+    if (msg.kind === 'perk_choice_req') {
+      const { perkId } = msg.payload || {};
+      const actor = room.players[room.round.turnIndex];
+      if (!actor || actor.id !== msg.from) return;
+      if (perkId !== 'loaded_bone' && perkId !== 'far_sight') return;
+      if (!ENGINE.perksOf(actor).includes(perkId) || !perkAvailability(actor, perkId).usable) return;
+      const cur = pendingChoices[msg.from];
+      const reuse = cur && cur.roundId === room.round.id && cur.rollSeq === room.round.rollSeq && cur.perkId === perkId;
+      const offer = reuse ? cur : { roundId: room.round.id, rollSeq: room.round.rollSeq, perkId, ...ENGINE.choiceDice(room, perkId, secureRandomInt) };
+      pendingChoices[msg.from] = offer;
+      sendPacket('perk_choice', { to: msg.from, perkId, max: offer.max, dice: offer.dice });
+      return;
+    }
     if (msg.kind === 'perk_use') {
-      const { perkId, chosenValue } = msg.payload || {};
+      const { perkId, pickIndex } = msg.payload || {};
       const actor = room.players[room.round.turnIndex];
       if (!actor || actor.id !== msg.from) return;
       if (!has(PERKS, perkId) || !ENGINE.perksOf(actor).includes(perkId)) return;
       if (perkId === 'loaded_bone' || perkId === 'far_sight') {
-        if (Number.isFinite(chosenValue)) commit(ENGINE.castWithChoice(room, actor.id, perkId, Math.max(1, Math.round(chosenValue)), secureRandomInt));
+        const saved = pendingChoices[msg.from];
+        if (!saved || saved.roundId !== room.round.id || saved.rollSeq !== room.round.rollSeq || saved.perkId !== perkId) return;
+        let value = null;
+        if (perkId === 'far_sight' && pickIndex === -1) value = secureRandomInt(saved.max);
+        else if (Number.isInteger(pickIndex) && pickIndex >= 0 && pickIndex < saved.dice.length) value = saved.dice[pickIndex];
+        if (value === null) return;
+        delete pendingChoices[msg.from];
+        commit(ENGINE.castWithChoice(room, actor.id, perkId, value, secureRandomInt));
       } else useActivePerk(msg.from, perkId);
       return;
     }
@@ -1089,6 +1136,7 @@
       const idx = room.players.findIndex((x) => x.id === msg.from);
       if (idx !== -1 && msg.from !== ui.myPeerId) {
         const [rem] = room.players.splice(idx, 1);
+        delete pendingChoices[msg.from];
         appendLog('system', `${styledName(rem)} left the table.`);
         if (room.round.turnIndex >= room.players.length) room.round.turnIndex = 0;
         broadcastState(); renderTable();
@@ -1314,6 +1362,7 @@
       return;
     }
     if (!me.forged) me.forged = [];
+    const maxSlots = slotsFor(room);
     let msg;
     if (pick.upgrade) msg = `${me.name}'s ${PERKS[pid].name} is now Titanforged.`;
     else if (Number.isInteger(replaceIndex) && replaceIndex >= 0 && replaceIndex < me.perks.length) {
@@ -1323,7 +1372,7 @@
       me.forged = me.forged.filter((id) => id !== oldId);
       msg = `${me.name} swapped ${PERKS[oldId].name} for ${PERKS[pid].name}.`;
     } else {
-      if (me.perks.length >= SLOTS) me.forged = me.forged.filter((id) => id !== me.perks[0]), me.perks.shift();
+      if (me.perks.length >= maxSlots) me.forged = me.forged.filter((id) => id !== me.perks[0]), me.perks.shift();
       me.perks.push(pid);
       msg = `${me.name} drafted ${pick.forged ? 'a Titanforged ' : ''}${PERKS[pid].name}.`;
     }
@@ -1356,7 +1405,7 @@
   function synergyHtml(perks, id) {
     const s = ENGINE.synergyOf(perks, id);
     const lines = s.duos.map((d) => `<div class="draft-link">${comboTag(d)} with ${escapeHtml(PERKS[d.perks.find((x) => x !== id)].name)}: ${escapeHtml(d.desc)}</div>`);
-    if (s.setBonus && perks.length < SLOTS) lines.push(`<div class="draft-link">${schoolTag(s.school, ` ${s.count}`)} ${escapeHtml(s.setBonus)}</div>`);
+    if (s.setBonus && perks.length < slotsFor(room)) lines.push(`<div class="draft-link">${schoolTag(s.school, ` ${s.count}`)} ${escapeHtml(s.setBonus)}</div>`);
     return lines.join('');
   }
   const draftCardHtml = (id, forged, attrs, extra, foot) => `
@@ -1372,11 +1421,12 @@
       </button>`;
 
   function renderDraftChoicesView(me, picks) {
-    const full = me.perks.length >= SLOTS;
+    const maxSlots = slotsFor(room);
+    const full = me.perks.length >= maxSlots;
     el.draftTitle.textContent = `${ui.mode === 'local' ? `${me.name}: ` : ''}${full ? 'Swap a Perk' : 'Draft a Perk'}`;
     el.draftSub.textContent = full
-      ? `You hold ${SLOTS} perks. Pick one to swap in, or skip.`
-      : `Pick 1 of 3 (${me.perks.length} of ${SLOTS} slots filled).${ui.mode === 'gauntlet' && ui.pendingDrafts > 1 ? ' You get another draft after this.' : ''}`;
+      ? `You hold ${maxSlots} perks. Pick one to swap in, or skip.`
+      : `Pick 1 of 3 (${me.perks.length} of ${maxSlots} slots filled).${ui.mode === 'gauntlet' && ui.pendingDrafts > 1 ? ' You get another draft after this.' : ''}`;
     el.btnRerollDraft.hidden = false;
     const acct = activeAccount();
     el.btnRerollDraft.disabled = Boolean(ui.draftOffer && ui.draftOffer.rerolled) || !acct || acct.gold < REROLL_COST;
@@ -1388,7 +1438,7 @@
       kindText(x.id, x.forged))).join('');
     el.draftChoices.querySelectorAll('.draft-card').forEach((card) => card.addEventListener('click', () => {
       const pick = picks[Number(card.dataset.pick)];
-      if (me.perks.length >= SLOTS && !pick.upgrade) renderSwapSlotView(me, pick);
+      if (me.perks.length >= maxSlots && !pick.upgrade) renderSwapSlotView(me, pick);
       else applyDraftSelection(me, pick, null);
     }));
   }
@@ -1411,7 +1461,7 @@
 
   function newOffer(me) {
     const tier = ui.mode === 'gauntlet' ? TIERS[ui.gauntletRun.tier] : TIERS.normal;
-    return ENGINE.draftOffers(me.perks, { rand: rand01, forged: me.forged || [], forgeChance: tier.forgeOffer, upgrades: tier.forgeOffer > 0 && ui.gauntletStage >= 4 });
+    return ENGINE.draftOffers(me.perks, { rand: rand01, forged: me.forged || [], forgeChance: tier.forgeOffer, upgrades: tier.forgeOffer > 0 && ui.gauntletStage >= 4, slots: slotsFor(room) });
   }
   function rerollDraft() {
     const acct = activeAccount(), me = getMySeat();
@@ -1537,12 +1587,13 @@
 
     const me = getMySeat();
     const r = room.round;
+    const maxSlots = slotsFor(room);
     if (ui.mode === 'gauntlet' && r.active) ui.pendingDrafts = 0;
     const alreadyDrafted = me && (r.draftedIds || []).includes(me.id);
     const canDraftOrSwap = me && !ui.animating && (ui.mode === 'gauntlet' ? ui.pendingDrafts > 0 && !r.active : (!r.active || r.finished) && !alreadyDrafted);
     el.btnDraftPerk.hidden = !canDraftOrSwap;
     if (canDraftOrSwap) {
-      el.btnDraftPerk.textContent = `${ui.mode === 'local' ? `${me.name}: ` : ''}${me.perks.length >= SLOTS ? 'Swap Perk' : `+ Draft (${me.perks.length}/${SLOTS})`}`;
+      el.btnDraftPerk.textContent = `${ui.mode === 'local' ? `${me.name}: ` : ''}${me.perks.length >= maxSlots ? 'Swap Perk' : `+ Draft (${me.perks.length}/${maxSlots})`}`;
     }
 
     const held = me ? ENGINE.perksOf(me) : [];
@@ -1557,7 +1608,7 @@
           ? '<span class="purist-pill">Purist Run · 0 perks taken (beat Stage 5 for No Perks Needed)</span>'
           : '<span class="muted-xs" style="align-self:center">0 perks drafted this run</span>';
       } else if (canDraftOrSwap) {
-        el.perksList.innerHTML = '<span class="muted-xs" style="align-self:center">Tap <strong>+ Draft</strong> to pick a perk (5 slots)</span>';
+        el.perksList.innerHTML = `<span class="muted-xs" style="align-self:center">Tap <strong>+ Draft</strong> to pick a perk (${maxSlots} slots)</span>`;
       } else {
         el.perksList.innerHTML = '<span class="muted-xs" style="align-self:center">No perks equipped this round</span>';
       }
@@ -1568,7 +1619,8 @@
 
     el.perksList.innerHTML = '';
     el.perksList.classList.add('is-grid');
-    el.perksList.classList.toggle('is-overflow', held.length > SLOTS);
+    el.perksList.style.setProperty('--slots', String(maxSlots));
+    el.perksList.classList.toggle('is-overflow', held.length > maxSlots);
     held.forEach((pid) => {
       const p = PERKS[pid]; if (!p) return;
       const { usable, label } = perkAvailability(me, pid);
@@ -2411,6 +2463,13 @@
     if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
     e.preventDefault();
     if (!el.btnRoll.hidden && !el.btnRoll.disabled) triggerRoll();
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!ui.activeTooltip) return;
+    if (el.perkTooltip.contains(e.target) || el.perksList.contains(e.target) || el.buildLine.contains(e.target)) return;
+    if (e.target.closest && e.target.closest('[data-seat-perks]')) return;
+    closePerkTooltip();
   });
 
   window.addEventListener('beforeunload', () => { if (ui.mode === 'online' && ui.roomCode) sendPacket('leave', { id: ui.myPeerId }); });

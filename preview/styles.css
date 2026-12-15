@@ -1460,7 +1460,7 @@ button, input, select { font: inherit; color: inherit; }
 .draft-card .draft-desc { color: var(--text); font-size: 13px; }
 .draft-card .draft-type { color: var(--text-muted); }
 .draft-link { font-size: 12px; line-height: 1.6; padding: 5px 8px; border-radius: 6px; color: var(--text); background: var(--gold-soft); }
-.perks-scroll.is-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; overflow: visible; }
+.perks-scroll.is-grid { display: grid; grid-template-columns: repeat(var(--slots, 5), minmax(0, 1fr)); gap: 5px; overflow: visible; }
 .perks-scroll.is-grid.is-overflow { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 5px; padding-bottom: 2px; scrollbar-width: thin; }
 .perks-scroll.is-grid.is-overflow > * { flex: 0 0 68px; }
 .perks-scroll.is-grid .perk-chip-group { display: block; position: relative; min-width: 0; }
