@@ -6,14 +6,22 @@
   } = window.DR_CATALOG;
 
   const MAX_PLAYERS = 3;
-  const TOPIC_PREFIX = 'ag-wow-deathroll/v3';
+  // /preview/ runs this same file with its own rooms, accounts, and sandbox tools.
+  const IS_PREVIEW = window.location.pathname.includes('/preview/');
+  const TOPIC_PREFIX = IS_PREVIEW ? 'ag-wow-deathroll/preview-v2' : 'ag-wow-deathroll/v3';
   const BROKERS = [
     'wss://broker.emqx.io:8084/mqtt',
     'wss://broker.hivemq.com:8884/mqtt'
   ];
-  const ACCOUNTS_KEY = 'wow_deathroll_accounts_v1';
-  const PREVIEW_ACCOUNTS_KEY = 'wow_deathroll_preview_accounts_v1';
-  const SESSION_ACCT_KEY = 'wow_deathroll_active_acct';
+  const ACCOUNTS_KEY = IS_PREVIEW ? 'wow_deathroll_preview_accounts_v1' : 'wow_deathroll_accounts_v1';
+  const SESSION_ACCT_KEY = IS_PREVIEW ? 'wow_deathroll_preview_active_acct' : 'wow_deathroll_active_acct';
+  const HOSTED_ROOM_KEY = IS_PREVIEW ? 'wow_dr3_preview_hosted' : 'wow_dr3_hosted';
+  const ACCOUNT_SCHEMA = 2;
+  const MIN_WAGER_LIMIT = 100; // a broke player can always sit at a 100g table
+  const MAX_WAGER = 1000000;
+  // Salted SHA-256 of the private claim code. Never commit the code itself.
+  const CLAIM_SALT = 'wow-deathroll-founder-v1:';
+  const CLAIM_HASHES = { 'cf6eaa0e94bc6224e68fa05f2dd235eeeabc30ce24da8835668446c2a541215e': 'playtester' };
   const PREFS_KEY = 'wow_deathroll_prefs_v1';
   const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
@@ -160,27 +168,26 @@
     a.achievements = a.achievements || [];
     a.seenPerks = Array.from(new Set(a.seenPerks || []));
     a.perksCast = a.perksCast || 0;
+    a.playtester = a.playtester === true;
     return a;
   }
 
   function loadAccounts() {
     try {
-      let raw = JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || 'null');
-      if (!raw || Object.keys(raw).length === 0) {
-        const migrated = JSON.parse(localStorage.getItem(PREVIEW_ACCOUNTS_KEY) || '{}');
-        if (migrated && Object.keys(migrated).length > 0) {
-          raw = migrated;
-          localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(raw));
-        } else {
-          raw = {};
-        }
-      }
+      const raw = JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || '{}') || {};
       Object.keys(raw).forEach((k) => { raw[k] = normalizeAccount(raw[k]); });
       return raw;
     } catch { return {}; }
   }
   let accounts = loadAccounts();
-  const saveAccounts = () => { try { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts)); } catch {} };
+  // Writes only this tab's character, so a second tab signed in as someone else isn't overwritten.
+  const saveAccounts = (key = ui.activeAcctKey) => {
+    try {
+      const stored = JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || '{}') || {};
+      if (key && accounts[key]) stored[key] = accounts[key];
+      localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(stored));
+    } catch {}
+  };
 
   function simpleHash(str) {
     let h = 2166136261;
@@ -204,7 +211,9 @@
       unlockedCards: [...STARTER_CARDS],
       unlockedFrames: ['common'],
       achievements: [],
-      seenPerks: []
+      seenPerks: [],
+      playtester: false,
+      schema: ACCOUNT_SCHEMA
     });
   }
 
@@ -222,7 +231,8 @@
     perkQuery: '',
     activeTooltip: null, // null | { kind: 'perk', perkId } | { kind: 'seat', seatId }
     selectedStarterEmblem: 'die', selectedStarterCard: 'goldshire',
-    gauntletStage: 0, isDoubleRound: false,
+    gauntletStage: 0, roundId: null,
+    pendingClaim: null,
     roundFlags: {}
   };
   sessionStorage.setItem('wow_dr3_pid', ui.myPeerId);
@@ -250,6 +260,8 @@
 
   // --- DOM ---
   const $ = (id) => document.getElementById(id);
+  const has = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
+  const newRoundId = () => 'r_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const el = {
     topbar: document.querySelector('.topbar'),
     roomPill: $('room-pill'), connDot: $('conn-dot'), roomCodeBadge: $('room-code-badge'), copyTag: $('copy-tag'),
@@ -335,8 +347,9 @@
     const color = classColor(opts.cls, true);
     const titleObj = TITLES.find((t) => t.id === (opts.title || 'none')) || TITLES[0];
     const hasTitle = !opts.rawName && titleObj.id !== 'none';
+    const frame = FRAMES.some((f) => f.id === opts.frame) ? opts.frame : 'common';
     const stateClasses = [
-      'calling-card', `frame-${opts.frame || 'common'}`,
+      'calling-card', `frame-${frame}`,
       opts.isTurn ? 'is-turn' : '', opts.isDead ? 'is-dead' : '', opts.isWin ? 'is-winner' : ''
     ].filter(Boolean).join(' ');
 
@@ -345,9 +358,12 @@
       <div class="cc-bg" aria-hidden="true"><img src="${card.img}" alt="" loading="lazy" decoding="async" /></div>
       <div class="cc-scrim" aria-hidden="true"></div>
       <div class="cc-left">
-        <span class="cc-emblem frame-${opts.frame || 'common'}"><img src="${emb.img}" alt="" loading="lazy" decoding="async" /></span>
+        <span class="cc-emblem frame-${frame}"><img src="${emb.img}" alt="" loading="lazy" decoding="async" /></span>
         <div class="cc-info">
-          <div class="cc-name" style="color:${color}">${escapeHtml(opts.name)}${opts.isMe ? ' (You)' : ''}</div>
+          <div class="cc-name-row">
+            <div class="cc-name" style="color:${color}">${escapeHtml(opts.name)}${opts.isMe ? ' (You)' : ''}</div>
+            ${opts.playtester ? '<span class="cc-playtester" title="1-of-1 Playtester badge">Playtester</span>' : ''}
+          </div>
           ${hasTitle ? `<div class="cc-title title-${titleObj.rarity}">${escapeHtml(titleObj.label)}</div>` : ''}
           <div class="cc-sub mono-num">${escapeHtml(opts.subtitle || '')}</div>
         </div>
@@ -362,21 +378,22 @@
   }
 
   // --- Achievements & Progression ---
-  function showAchievementToast(ach) {
+  function showToast(kicker, title, detail) {
     playFanfare();
     const node = document.createElement('div');
     node.className = 'ach-toast';
     node.innerHTML = `
       <div class="ach-toast-icon" aria-hidden="true">🏆</div>
       <div>
-        <div class="ach-toast-kicker">Achievement · +${ach.pts} pts</div>
-        <div class="ach-toast-title">${escapeHtml(ach.name)}</div>
-        <div class="ach-toast-reward">${escapeHtml(ach.reward)}</div>
+        <div class="ach-toast-kicker">${escapeHtml(kicker)}</div>
+        <div class="ach-toast-title">${escapeHtml(title)}</div>
+        <div class="ach-toast-reward">${escapeHtml(detail)}</div>
       </div>
     `;
     el.toastStack.appendChild(node);
     setTimeout(() => node.remove(), 4200);
   }
+  const showAchievementToast = (ach) => showToast(`Achievement · +${ach.pts} pts`, ach.name, ach.reward);
 
   function checkMetaUnlocks(acct) {
     if (acct.achievements.length >= 15) {
@@ -390,18 +407,89 @@
     }
   }
 
+  function grantUnlocks(acct, unlocks = {}) {
+    const add = (list, ids = []) => ids.forEach((x) => { if (!list.includes(x)) list.push(x); });
+    add(acct.unlockedTitles, unlocks.titles);
+    add(acct.unlockedEmblems, unlocks.emblems);
+    add(acct.unlockedCards, unlocks.cards);
+    add(acct.unlockedFrames, unlocks.frames);
+  }
+
+  function grantAchievement(acct, ach) {
+    if (!acct.achievements.includes(ach.id)) acct.achievements.push(ach.id);
+    grantUnlocks(acct, ach.unlocks);
+  }
+
+  function grantLevelTitles(acct) {
+    if (acct.level >= 3) grantUnlocks(acct, { titles: ['highlord'] });
+    if (acct.level >= 5) grantUnlocks(acct, { titles: ['herald'] });
+  }
+
+  // One-time cleanup for live accounts that used the old "Unlock All" test button.
+  // Anything the account's own win/cast counters prove was earned is granted back.
+  function migrateAccount(acct) {
+    if (acct.schema === ACCOUNT_SCHEMA) return false;
+    acct.schema = ACCOUNT_SCHEMA;
+    const original = ACHIEVEMENTS.filter((a) => a.id !== 'no_perks');
+    if (IS_PREVIEW || !original.every((a) => acct.achievements.includes(a.id))) return false;
+
+    const fresh = createAccountRecord(acct.name, acct.cls, '', 'die', 'goldshire');
+    ['achievements', 'unlockedTitles', 'unlockedEmblems', 'unlockedCards', 'unlockedFrames', 'seenPerks', 'level', 'xp']
+      .forEach((k) => { acct[k] = fresh[k]; });
+    acct.xp = (acct.wins || 0) * 45 + (acct.losses || 0) * 20;
+    while (acct.xp >= acct.level * 100) { acct.xp -= acct.level * 100; acct.level += 1; }
+    grantLevelTitles(acct);
+
+    const best = acct.bestStreak || 0;
+    const earned = {
+      first_blood: acct.wins >= 1, gladiator_wins: acct.wins >= 5, warlord_wins: acct.wins >= 10,
+      lucky_streak: best >= 2, hat_trick: best >= 3, scarab_streak: best >= 5,
+      tavern_regular: acct.roundsPlayed >= 5, spellweaver: acct.perksCast >= 3, master_perks: acct.perksCast >= 10
+    };
+    const byId = (id) => ACHIEVEMENTS.find((a) => a.id === id);
+    Object.keys(earned).filter((id) => earned[id]).forEach((id) => grantAchievement(acct, byId(id)));
+    if (acct.achievements.length >= 5) grantAchievement(acct, byId('collector'));
+    checkMetaUnlocks(acct);
+
+    if (!acct.unlockedTitles.includes(acct.equippedTitle)) acct.equippedTitle = 'none';
+    if (!acct.unlockedEmblems.includes(acct.equippedEmblem)) acct.equippedEmblem = 'die';
+    if (!acct.unlockedCards.includes(acct.equippedCard)) acct.equippedCard = 'goldshire';
+    if (!acct.unlockedFrames.includes(acct.equippedFrame)) acct.equippedFrame = 'common';
+    return true;
+  }
+
+  // --- Private Claim Code (1-of-1 Playtester badge) ---
+  async function claimCode(rawCode) {
+    const acct = activeAccount();
+    const code = String(rawCode || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (!acct || !code) return { ok: false, message: 'Enter a code first.' };
+    if (!window.crypto || !crypto.subtle) return { ok: false, message: 'Codes only work over https.' };
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(CLAIM_SALT + code));
+    const hex = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+    if (!has(CLAIM_HASHES, hex)) return { ok: false, message: 'That code isn\'t valid.' };
+    if (acct.playtester) return { ok: true, message: 'This character already has the Playtester badge.' };
+    acct.playtester = true;
+    grantUnlocks(acct, { titles: ['playtester'], emblems: ['playtester'], cards: ['playtester'] });
+    acct.equippedTitle = 'playtester'; acct.equippedEmblem = 'playtester'; acct.equippedCard = 'playtester';
+    saveAccounts(); syncProfileToRoom(); renderTopbarAccount();
+    showToast('1-of-1 unlocked', 'Playtester', 'Badge · Title: the Playtester · Calling Card · Emblem');
+    return { ok: true, message: 'Playtester badge claimed.' };
+  }
+
+  async function runPendingClaim() {
+    if (!ui.pendingClaim || !activeAccount()) return;
+    const code = ui.pendingClaim; ui.pendingClaim = null;
+    const res = await claimCode(code);
+    if (!res.ok) showToast('Claim link', 'Code not accepted', res.message);
+  }
+
   function unlockAchievement(id) {
     const acct = activeAccount();
     if (!acct || acct.achievements.includes(id)) return false;
     const ach = ACHIEVEMENTS.find((a) => a.id === id);
     if (!ach) return false;
-    acct.achievements.push(id);
-    if (ach.unlocks) {
-      (ach.unlocks.titles || []).forEach((t) => { if (!acct.unlockedTitles.includes(t)) acct.unlockedTitles.push(t); });
-      (ach.unlocks.emblems || []).forEach((e) => { if (!acct.unlockedEmblems.includes(e)) acct.unlockedEmblems.push(e); });
-      (ach.unlocks.cards || []).forEach((c) => { if (!acct.unlockedCards.includes(c)) acct.unlockedCards.push(c); });
-      (ach.unlocks.frames || []).forEach((f) => { if (!acct.unlockedFrames.includes(f)) acct.unlockedFrames.push(f); });
-    }
+    grantAchievement(acct, ach);
+    if (ach.gold) acct.gold += ach.gold;
     if (acct.achievements.length >= 5 && id !== 'collector') unlockAchievement('collector');
     checkMetaUnlocks(acct);
     saveAccounts();
@@ -416,9 +504,8 @@
     while (acct.xp >= acct.level * 100) {
       acct.xp -= acct.level * 100;
       acct.level += 1;
-      if (acct.level >= 3 && !acct.unlockedTitles.includes('highlord')) acct.unlockedTitles.push('highlord');
-      if (acct.level >= 5 && !acct.unlockedTitles.includes('herald')) acct.unlockedTitles.push('herald');
     }
+    grantLevelTitles(acct);
     saveAccounts(); renderTopbarAccount();
   }
 
@@ -433,7 +520,7 @@
     if (!el.viewLobby.hidden) {
       renderCallingCard(el.lobbyCallingCard, {
         name: acct.name, cls: acct.cls, title: acct.equippedTitle, emblem: acct.equippedEmblem,
-        card: acct.equippedCard, frame: acct.equippedFrame,
+        card: acct.equippedCard, frame: acct.equippedFrame, playtester: acct.playtester,
         subtitle: `Lv ${acct.level} ${WOW_CLASSES[acct.cls].label} · ${formatGold(acct.gold)} · ${achievementPoints(acct)} pts`
       });
     }
@@ -445,8 +532,8 @@
     return {
       id: idOverride || ui.myPeerId,
       name: acct.name, cls: acct.cls, title: acct.equippedTitle,
-      emblem: acct.equippedEmblem, card: acct.equippedCard, frame: acct.equippedFrame,
-      net: 0, perks: [], spentPerks: []
+      emblem: acct.equippedEmblem, card: acct.equippedCard, frame: acct.equippedFrame, playtester: acct.playtester,
+      bank: acct.gold, net: 0, perks: [], spentPerks: []
     };
   }
 
@@ -512,7 +599,7 @@
             <span class="perk-tag ${p.kind === 'active' ? 'perk-tag-active' : 'perk-tag-passive'}">${escapeHtml(typeMeta)}</span>
           </div>
           <div class="perk-tip-actions-head">
-            <button type="button" class="perk-tip-link" data-tip-index>All 32 ›</button>
+            <button type="button" class="perk-tip-link" data-tip-index>All perks ›</button>
             <button type="button" class="perk-tip-close" data-tip-close aria-label="Close tooltip">✕</button>
           </div>
         </div>
@@ -545,7 +632,7 @@
         <div class="perk-tip-head">
           <div class="perk-tip-title"><strong>${escapeHtml(seat.name)}'s Perks (${seat.perks.length}/3)</strong></div>
           <div class="perk-tip-actions-head">
-            <button type="button" class="perk-tip-link" data-tip-index>All 32 ›</button>
+            <button type="button" class="perk-tip-link" data-tip-index>All perks ›</button>
             <button type="button" class="perk-tip-close" data-tip-close aria-label="Close tooltip">✕</button>
           </div>
         </div>
@@ -559,11 +646,81 @@
     if (idxBtn) idxBtn.addEventListener('click', () => { closePerkTooltip(); openProfile('perks'); });
   }
 
+  // --- Sanitize Remote Data (rooms run over a public relay, so never trust a packet) ---
+  const cleanInt = (v, min, max, fallback) => Number.isFinite(v) ? Math.max(min, Math.min(max, Math.round(v))) : fallback;
+  const cleanText = (v, max) => String(v === undefined || v === null ? '' : v).slice(0, max);
+  const cleanId = (v) => (typeof v === 'string' && /^[A-Za-z0-9_-]{1,48}$/.test(v)) ? v : null;
+  const cleanPerks = (list, max = 3) => Array.isArray(list)
+    ? Array.from(new Set(list.filter((id) => typeof id === 'string' && has(PERKS, id)))).slice(0, max) : [];
+
+  function cleanPlayer(p) {
+    const id = p && cleanId(p.id);
+    if (!id) return null;
+    return {
+      id,
+      name: cleanText(p.name, 18).trim() || 'Stranger',
+      cls: has(WOW_CLASSES, p.cls) ? p.cls : 'warrior',
+      title: TITLES.some((t) => t.id === p.title) ? p.title : 'none',
+      emblem: has(EMBLEMS, p.emblem) ? p.emblem : 'die',
+      card: has(CALLING_CARDS, p.card) ? p.card : 'goldshire',
+      frame: FRAMES.some((f) => f.id === p.frame) ? p.frame : 'common',
+      playtester: p.playtester === true,
+      bank: cleanInt(p.bank, 0, 1e12, null),
+      net: cleanInt(p.net, -1e12, 1e12, 0),
+      perks: cleanPerks(p.perks),
+      spentPerks: cleanPerks(p.spentPerks, 32)
+    };
+  }
+
+  function cleanLastRoll(lr) {
+    const playerId = lr && cleanId(lr.playerId);
+    if (!playerId) return null;
+    const list = (v) => Array.isArray(v) ? v.slice(0, 12) : [];
+    return {
+      seq: cleanInt(lr.seq, 0, 1e9, 0), playerId,
+      name: cleanText(lr.name, 18), cls: has(WOW_CLASSES, lr.cls) ? lr.cls : 'warrior',
+      value: cleanInt(lr.value, 1, 1e8, 1), max: cleanInt(lr.max, 1, 1e8, 1),
+      nonRoll: lr.nonRoll === true, savedByPerk: lr.savedByPerk === true, isOpeningRoll: lr.isOpeningRoll === true,
+      perkEvent: lr.perkEvent ? cleanText(lr.perkEvent, 600) : null,
+      goldPayouts: list(lr.goldPayouts).filter((g) => g && cleanId(g.playerId)).map((g) => ({ playerId: g.playerId, amount: cleanInt(g.amount, 0, 150, 0) })),
+      achTriggers: list(lr.achTriggers).filter((t) => t && cleanId(t.playerId) && ['grit_thorns', 'blessed_roll'].includes(t.id)).map((t) => ({ playerId: t.playerId, id: t.id }))
+    };
+  }
+
+  function cleanRoom(r) {
+    if (!r || !r.round || !Array.isArray(r.players)) return null;
+    const players = r.players.slice(0, MAX_PLAYERS).map(cleanPlayer).filter(Boolean);
+    const hostId = cleanId(r.hostId);
+    if (!players.length || !hostId) return null;
+    const o = r.round;
+    const ids = (v) => Array.isArray(v) ? v.filter(cleanId).slice(0, MAX_PLAYERS) : [];
+    const startMax = cleanInt(o.startMax, 2, MAX_WAGER * 10, 1000);
+    return {
+      code: sanitizeCode(r.code), hostId, ruleset: r.ruleset === 'classic' ? 'classic' : 'perks',
+      wager: cleanInt(r.wager, 1, MAX_WAGER, 100), mult: r.mult === 1 ? 1 : 10, players,
+      round: {
+        id: cleanId(o.id), isDouble: o.isDouble === true,
+        active: o.active === true, finished: o.finished === true, startMax,
+        currentMax: cleanInt(o.currentMax, 1, startMax, startMax),
+        potBonusMult: o.potBonusMult === 2 ? 2 : o.potBonusMult === 1.5 ? 1.5 : 1,
+        direction: o.direction === -1 ? -1 : 1, rollCount: cleanInt(o.rollCount, 0, 1e6, 0),
+        silencedBy: cleanId(o.silencedBy), mortalArmed: o.mortalArmed === true, aggressiveBy: cleanId(o.aggressiveBy),
+        heroismIds: ids(o.heroismIds), turnIndex: cleanInt(o.turnIndex, 0, players.length - 1, 0),
+        rollSeq: cleanInt(o.rollSeq, 0, 1e9, 0), lastRoll: cleanLastRoll(o.lastRoll),
+        loserId: cleanId(o.loserId), winnerIds: ids(o.winnerIds)
+      }
+    };
+  }
+
   function makeInitialRoom(code, hostPlayer, ruleset) {
+    ui.roundId = newRoundId();
+    ui.lastRollSeq = 0; // a new room counts its rolls from zero
+    resetRoundFlags();
     return {
       code, hostId: hostPlayer.id, ruleset, wager: 100, mult: 10,
       players: [hostPlayer],
       round: {
+        id: ui.roundId, isDouble: false,
         active: false, finished: false, startMax: 1000, currentMax: 1000,
         potBonusMult: 1, direction: 1, rollCount: 0,
         silencedBy: null, mortalArmed: false, aggressiveBy: null, heroismIds: [],
@@ -592,7 +749,27 @@
     }
   }
 
-  function broadcastState() { if (room && ui.mode === 'online' && ui.isHost) sendPacket('state', room, true); }
+  function broadcastState() {
+    if (!room || ui.mode !== 'online' || !ui.isHost) return;
+    // Keep a copy so the host can refresh without killing the table.
+    try { sessionStorage.setItem(HOSTED_ROOM_KEY, JSON.stringify({ acct: ui.activeAcctKey, brokerIdx: ui.brokerIdx, room })); } catch {}
+    sendPacket('state', room, true);
+  }
+  const forgetHostedRoom = () => sessionStorage.removeItem(HOSTED_ROOM_KEY);
+
+  function resumeHostedRoom(code) {
+    let saved; try { saved = JSON.parse(sessionStorage.getItem(HOSTED_ROOM_KEY) || 'null'); } catch { return false; }
+    const restored = saved && cleanRoom(saved.room);
+    if (!restored || restored.code !== code || restored.hostId !== ui.myPeerId || saved.acct !== ui.activeAcctKey || !activeAccount()) return false;
+    room = restored; ui.mode = 'online'; ui.roomCode = code; ui.isHost = true; ui.inviteCode = null;
+    ui.ruleset = room.ruleset; ui.roundId = room.round.id;
+    showTableView();
+    ui.lastRollSeq = room.round.rollSeq;
+    if (room.round.finished) recordMatchOutcome(room, ui.myPeerId);
+    appendLog('system', `Table ${code} restored.`);
+    connectOnline(code, true, saved.brokerIdx || 0); renderTable();
+    return true;
+  }
 
   function connectOnline(code, asHost, preferredBroker = 0) {
     closeTransport();
@@ -609,7 +786,7 @@
     };
 
     if (typeof BroadcastChannel !== 'undefined') {
-      bc = new BroadcastChannel(`wow-deathroll-v3-${code}`);
+      bc = new BroadcastChannel(`${IS_PREVIEW ? 'wow-deathroll-preview2' : 'wow-deathroll-v3'}-${code}`);
       bc.onmessage = (ev) => { if (ev.data && ev.data.msg) handleInbound(ev.data.topic, ev.data.msg, true); };
     }
 
@@ -645,6 +822,17 @@
     return Math.round(base * (room.round.potBonusMult || 1));
   }
 
+  // Highest wager every seat can actually cover (a loser pays each winner).
+  function wagerLimit() {
+    if (!room || ui.mode === 'gauntlet') return MAX_WAGER;
+    const acct = activeAccount();
+    const banks = ui.mode === 'local' ? [acct ? acct.gold : 0] : room.players.map((p) => p.bank).filter(Number.isFinite);
+    if (!banks.length) return MAX_WAGER;
+    const payouts = Math.max(1, room.players.length - 1);
+    return Math.min(MAX_WAGER, Math.max(MIN_WAGER_LIMIT, Math.floor(Math.min(...banks) / payouts)));
+  }
+  const roundLocked = () => ui.animating || (room.round.active && !room.round.finished);
+
   function advanceTurnIndex(curIdx, dir, len) {
     return (curIdx + (dir || 1) + len) % len;
   }
@@ -652,12 +840,15 @@
   function startNewRound(wagerOverride = null, announce = true, isDouble = false) {
     if (!room) return;
     clearTimeout(botTimer);
-    ui.isDoubleRound = isDouble;
+    ui.roundId = newRoundId();
     resetRoundFlags();
-    if (wagerOverride !== null) room.wager = Math.max(1, Math.min(1000000, Math.floor(wagerOverride)));
+    const asked = Math.max(1, Math.floor(wagerOverride !== null ? wagerOverride : room.wager));
+    room.wager = Math.min(asked, wagerLimit());
+    if (room.wager < asked) appendLog('system', `Wager capped at ${formatGold(room.wager)} — the most everyone at the table can cover.`);
     const startMax = Math.max(2, room.wager * room.mult);
     room.players.forEach((p) => { p.spentPerks = []; });
     room.round = {
+      id: ui.roundId, isDouble,
       active: false, finished: false, startMax, currentMax: startMax,
       potBonusMult: 1, direction: 1, rollCount: 0,
       silencedBy: null, mortalArmed: false, aggressiveBy: null, heroismIds: [],
@@ -849,11 +1040,13 @@
       const loserLoss = unitStake * winners.length;
       const refund = (!silenced && room.ruleset === 'perks' && actor.perks.includes('soulstone')) ? Math.round(loserLoss * 0.35) : 0;
       actor.net -= (loserLoss - refund);
+      if (Number.isFinite(actor.bank)) actor.bank = Math.max(0, actor.bank - (loserLoss - refund));
       winners.forEach((w) => {
         const tax = (room.ruleset === 'perks' && w.perks.includes('goblin_tax')) ? Math.round(unitStake * 0.2) : 0;
         const bril = (room.ruleset === 'perks' && room.round.rollCount >= 8 && w.perks.includes('arcane_bril')) ? Math.round(unitStake * 0.3) : 0;
         const hero = ((room.round.heroismIds || []).includes(w.id)) ? Math.round(unitStake * 0.4) : 0;
         w.net += unitStake + tax + bril + hero;
+        if (Number.isFinite(w.bank)) w.bank += unitStake + tax + bril + hero;
       });
     } else {
       room.round.currentMax = value;
@@ -1018,10 +1211,13 @@
 
   function onRemoteMessage(msg) {
     if (msg.kind === 'state') {
-      const incoming = msg.payload;
-      if (!incoming || incoming.code !== ui.roomCode) return;
-      if (!ui.isHost) {
+      if (ui.isHost) return;
+      const incoming = cleanRoom(msg.payload);
+      if (!incoming || incoming.code !== ui.roomCode || msg.from !== (room ? room.hostId : incoming.hostId)) return;
+      {
         const prev = room; room = incoming;
+        // Arriving mid-game: show the table as it stands instead of replaying (and re-paying) the last roll.
+        if (!prev) { ui.roundId = room.round.id; resetRoundFlags(); ui.lastRollSeq = room.round.rollSeq; }
         if (!prev && !room.players.some((p) => p.id === ui.myPeerId) && room.players.length < MAX_PLAYERS) {
           sendPacket('join', myPlayerDescriptor());
         }
@@ -1030,30 +1226,39 @@
       return;
     }
     if (msg.kind === 'chat') {
-      const p = msg.payload;
-      if (p && p.text) appendLog(p.emote ? 'emote' : 'say', p.emote ? `${styledName(p)} ${escapeHtml(p.text)}` : `${styledName(p)}: ${escapeHtml(p.text)}`);
+      const raw = msg.payload || {};
+      const p = { name: cleanText(raw.name, 18), cls: raw.cls, text: cleanText(raw.text, 240), emote: raw.emote === true };
+      if (p.text) appendLog(p.emote ? 'emote' : 'say', p.emote ? `${styledName(p)} ${escapeHtml(p.text)}` : `${styledName(p)}: ${escapeHtml(p.text)}`);
       return;
     }
     if (!ui.isHost || !room) return;
 
     if (msg.kind === 'join' || msg.kind === 'profile_sync') {
-      const p = msg.payload; if (!p || !p.id) return;
+      const p = cleanPlayer(msg.payload); if (!p || p.id !== msg.from) return;
       const existing = room.players.find((x) => x.id === p.id);
       if (existing) {
         existing.name = p.name; existing.cls = p.cls; existing.title = p.title;
         existing.emblem = p.emblem; existing.card = p.card; existing.frame = p.frame;
-        if (Array.isArray(p.perks) && p.perks.length) existing.perks = p.perks.slice(0, 3);
+        existing.playtester = p.playtester; existing.bank = p.bank;
+        if (p.perks.length) existing.perks = p.perks;
       } else if (room.players.length < MAX_PLAYERS && msg.kind === 'join') {
         room.players.push({ ...p, net: 0, perks: [], spentPerks: [] });
         appendLog('system', `${styledName(p)} joined (${room.players.length}/${MAX_PLAYERS}).`);
+        if (!room.round.active && room.wager > wagerLimit()) { startNewRound(null, false); return; }
       }
       broadcastState(); renderTable();
+      return;
+    }
+    if (msg.kind === 'bank') {
+      const p = room.players.find((x) => x.id === msg.from);
+      const bank = cleanInt(msg.payload && msg.payload.gold, 0, 1e12, null);
+      if (p && bank !== null && p.bank !== bank) { p.bank = bank; broadcastState(); renderControlsOnly(); }
       return;
     }
     if (msg.kind === 'perk_pick') {
       const p = room.players.find((x) => x.id === msg.from);
       const { perkId, replaceIndex } = msg.payload || {};
-      if (p && PERKS[perkId] && !p.perks.includes(perkId)) {
+      if (p && has(PERKS, perkId) && !p.perks.includes(perkId)) {
         if (Number.isInteger(replaceIndex) && replaceIndex >= 0 && replaceIndex < p.perks.length) {
           const oldId = p.perks[replaceIndex];
           p.perks[replaceIndex] = perkId;
@@ -1113,6 +1318,11 @@
   }
 
   function applyStateUpdate(snapshot) {
+    if (snapshot.round.id && snapshot.round.id !== ui.roundId) {
+      flushRoll(); // settle the previous round before its flags are cleared
+      ui.roundId = snapshot.round.id;
+      resetRoundFlags();
+    }
     const lr = snapshot.round.lastRoll;
     if (lr && lr.seq > ui.lastRollSeq) {
       ui.lastRollSeq = lr.seq;
@@ -1130,15 +1340,22 @@
     }
   }
 
-  function animateRoll(lr, snapshot) {
-    cancelAnimationFrame(rollFrame);
-    ui.animating = true; renderControlsOnly();
+  let pendingRoll = null, rollFallback = null;
+  // Finish any roll still animating right now, so its result is never dropped.
+  function flushRoll() { if (pendingRoll) pendingRoll(); }
+
+  function animateRoll(lr, liveRoom) {
+    flushRoll();
+    const snapshot = JSON.parse(JSON.stringify(liveRoom)); // the host mutates its room in place
+    ui.animating = true; pendingRoll = finish; renderControlsOnly();
     const duration = lr.max <= 10 ? 440 : 280;
     const start = performance.now(); let lastTick = 0;
     el.rollNumber.classList.remove('is-dead', 'is-clutch', 'is-impact');
     el.rollNumber.classList.add('is-rolling');
 
     function finish() {
+      if (pendingRoll !== finish) return;
+      pendingRoll = null; cancelAnimationFrame(rollFrame); clearTimeout(rollFallback);
       ui.animating = false;
       el.rollNumber.classList.remove('is-rolling'); el.rollNumber.classList.add('is-impact');
       setTimeout(() => el.rollNumber.classList.remove('is-impact'), 140);
@@ -1179,11 +1396,16 @@
       else finish();
     }
     rollFrame = requestAnimationFrame(step);
+    rollFallback = setTimeout(finish, duration + 700); // animation frames pause in background tabs
   }
 
   function recordMatchOutcome(snapshot, myId) {
     const acct = activeAccount(); if (!acct) return;
     const meSeated = snapshot.players.find((p) => p.id === myId); if (!meSeated) return;
+    if (snapshot.round.id) {
+      if (acct.lastRoundId === snapshot.round.id) return;
+      acct.lastRoundId = snapshot.round.id;
+    }
     acct.roundsPlayed += 1;
     const won = snapshot.round.winnerIds.includes(myId);
     const unitStake = Math.round(snapshot.wager * (snapshot.round.potBonusMult || 1));
@@ -1218,9 +1440,13 @@
       if (ui.roundFlags.usedBloodlust) unlockAchievement('blood_win');
       if (ui.roundFlags.usedFarSight) unlockAchievement('far_seeker');
       if (ui.roundFlags.usedOpener) unlockAchievement('openers_edge');
-      if (ui.isDoubleRound || (ui.mode === 'gauntlet' && ui.gauntletStage >= 2)) unlockAchievement('tavern_legend');
+      if (snapshot.round.isDouble || (ui.mode === 'gauntlet' && ui.gauntletStage >= 2)) unlockAchievement('tavern_legend');
       if (ui.mode === 'gauntlet' && ui.gauntletStage >= 3 && !acct.unlockedTitles.includes('kingslayer')) acct.unlockedTitles.push('kingslayer');
-      if (ui.mode === 'gauntlet' && ui.gauntletStage === GAUNTLET_BOSSES.length - 1) unlockAchievement('gauntlet_king');
+      if (ui.mode === 'gauntlet' && ui.gauntletStage === GAUNTLET_BOSSES.length - 1) {
+        unlockAchievement('gauntlet_king');
+        // Perks carry between stages and can't be dropped, so an empty hand means none were drafted all run.
+        if (meSeated.perks.length === 0) unlockAchievement('no_perks');
+      }
     } else {
       const totalLoss = unitStake * (snapshot.players.length - 1);
       const refund = (snapshot.ruleset === 'perks' && meSeated.perks.includes('soulstone')) ? Math.round(totalLoss * 0.35) : 0;
@@ -1232,6 +1458,12 @@
     if (acct.roundsPlayed >= 5) unlockAchievement('tavern_regular');
     checkMetaUnlocks(acct);
     saveAccounts(); renderTopbarAccount();
+    if (ui.mode === 'online' && room) {
+      if (ui.isHost) { const seat = getMySeat(); if (seat) { seat.bank = acct.gold; broadcastState(); } }
+      else sendPacket('bank', { gold: acct.gold });
+      // Two tabs in one browser save this result at the same instant; save again a beat apart so neither is lost.
+      setTimeout(saveAccounts, ui.isHost ? 250 : 600, ui.activeAcctKey);
+    }
   }
 
   function scheduleBotIfNeeded() {
@@ -1273,6 +1505,9 @@
     broadcastState(); renderTable();
   }
 
+  // The opening draft pays nothing, or starting and leaving runs would print gold.
+  const skipBonusActive = () => ui.mode === 'gauntlet' && ui.gauntletStage > 0;
+
   function renderDraftChoicesView(me, picks) {
     const full = me.perks.length >= 3;
     el.draftTitle.textContent = full ? 'Swap a Roguelike Perk' : 'Draft a Roguelike Perk';
@@ -1280,7 +1515,7 @@
       ? 'You hold 3/3 perks — pick a boon to choose which slot to replace, or skip.'
       : `Choose 1 of 3 boons (${me.perks.length}/3 slots filled), or skip.`;
     el.btnDraftBack.hidden = true;
-    el.btnSkipDraft.textContent = ui.mode === 'gauntlet' ? 'Skip (+50g)' : 'Skip Draft';
+    el.btnSkipDraft.textContent = skipBonusActive() ? 'Skip (+50g)' : 'Skip Draft';
 
     el.draftChoices.innerHTML = picks.map((p) => `
       <button type="button" class="draft-card frame-${p.rarity}" data-perk="${p.id}">
@@ -1395,7 +1630,7 @@
 
       renderCallingCard(cardEl, {
         name: p.name, cls: p.cls, title: p.title || 'none', rawName: Boolean(p.isBot),
-        emblem: p.emblem || 'die', card: p.card || 'goldshire', frame: p.frame || 'common',
+        emblem: p.emblem || 'die', card: p.card || 'goldshire', frame: p.frame || 'common', playtester: p.playtester,
         subtitle, isMe: p.id === myId, isTurn, isDead, isWin, tagHtml, perkIcons,
         seatId: p.perks && p.perks.length ? p.id : null
       });
@@ -1438,7 +1673,9 @@
     }
 
     if (!me || me.perks.length === 0) {
-      el.perksList.innerHTML = `<span class="muted-xs" style="align-self:center">Tap <strong>+ Draft</strong> to pick a roguelike perk (3 slots)</span>`;
+      el.perksList.innerHTML = ui.mode === 'gauntlet'
+        ? '<span class="muted-xs" style="align-self:center">No perks drafted this run</span>'
+        : '<span class="muted-xs" style="align-self:center">Tap <strong>+ Draft</strong> to pick a roguelike perk (3 slots)</span>';
       if (ui.activeTooltip && ui.activeTooltip.kind === 'perk') closePerkTooltip();
       else renderPerkTooltip();
       return;
@@ -1492,17 +1729,19 @@
     if (!room) return;
     const r = room.round;
     const isGauntlet = ui.mode === 'gauntlet';
-    const canEdit = !isGauntlet && (ui.mode === 'local' || ui.isHost) && (!r.active || r.finished);
+    const canEdit = !isGauntlet && (ui.mode === 'local' || ui.isHost) && !roundLocked();
+    const over = r.finished && !ui.animating; // hold the rematch buttons until the last roll lands
+    const limit = canEdit ? wagerLimit() : MAX_WAGER;
 
     el.summaryText.textContent = isGauntlet
-      ? `Stage ${ui.gauntletStage + 1}/5 · ${formatGold(room.wager)} · Perks`
+      ? `Stage ${ui.gauntletStage + 1}/5 · ${formatGold(room.wager)} · ${room.players[0].perks.length ? 'Perks' : 'No perks'}`
       : `${formatGold(room.wager)} · ${room.mult}× · ${room.ruleset === 'perks' ? 'Perks ON' : 'Classic'}`;
 
     el.btnToggleWager.hidden = isGauntlet || !canEdit;
     if (!canEdit || isGauntlet) { el.wagerDrawer.hidden = true; el.btnToggleWager.setAttribute('aria-expanded', 'false'); }
 
     el.inputWager.value = room.wager; el.inputWager.disabled = !canEdit;
-    el.wagerChips.forEach((c) => { c.disabled = !canEdit; c.classList.toggle('is-active', Number(c.dataset.wager) === room.wager); });
+    el.wagerChips.forEach((c) => { c.disabled = !canEdit || Number(c.dataset.wager) > limit; c.classList.toggle('is-active', Number(c.dataset.wager) === room.wager); });
     el.btnRulesetToggle.disabled = !canEdit;
     el.btnRulesetToggle.textContent = room.ruleset === 'perks' ? 'Perks: ON' : 'Perks: OFF';
     el.btnRulesetToggle.classList.toggle('is-active', room.ruleset === 'perks');
@@ -1510,21 +1749,21 @@
     el.btnMult.textContent = `Start: ${room.mult}×`;
     el.btnLocalSeats.hidden = ui.mode !== 'local';
     if (ui.mode === 'local') {
-      el.btnLocalSeats.disabled = r.active && !r.finished;
+      el.btnLocalSeats.disabled = roundLocked();
       el.btnLocalSeats.textContent = room.players.length === 2 ? '2P · +3rd' : '3P · -1';
     }
 
-    el.btnRoll.hidden = r.finished;
-    el.postRoundActions.hidden = !r.finished;
+    el.btnRoll.hidden = over;
+    el.postRoundActions.hidden = !over;
 
-    if (!r.finished) {
+    if (!over) {
       if (room.players.length < 2) {
         el.btnRoll.disabled = true; el.btnRollLabel.textContent = 'Waiting for 2nd player…'; el.btnRollHint.hidden = true;
       } else {
         const actor = room.players[r.turnIndex];
         const isMyTurn = ui.mode === 'local' || (ui.mode === 'gauntlet' && !actor.isBot) || (ui.mode === 'online' && actor.id === ui.myPeerId);
         el.btnRoll.disabled = ui.animating || !isMyTurn;
-        el.btnRollLabel.textContent = isMyTurn ? `/roll ${r.currentMax}` : `${actor.name} rolling…`;
+        el.btnRollLabel.textContent = r.finished ? 'Rolling…' : isMyTurn ? `/roll ${r.currentMax}` : `${actor.name} rolling…`;
         el.btnRollHint.hidden = !isMyTurn;
       }
     } else if (isGauntlet) {
@@ -1535,9 +1774,9 @@
       el.rematchWager.textContent = won && more ? `Stage ${ui.gauntletStage + 2}/5` : 'Stage 1/5';
     } else {
       const canHostNext = ui.mode === 'local' || ui.isHost;
-      el.btnDouble.hidden = false; el.btnRematch.disabled = !canHostNext; el.btnDouble.disabled = !canHostNext;
+      el.btnDouble.hidden = false; el.btnRematch.disabled = !canHostNext; el.btnDouble.disabled = !canHostNext || room.wager * 2 > wagerLimit();
       el.rematchText.textContent = 'Rematch';
-      el.rematchWager.textContent = formatGold(room.wager);
+      el.rematchWager.textContent = formatGold(canHostNext ? Math.min(room.wager, wagerLimit()) : room.wager);
       el.doubleWager.textContent = formatGold(room.wager * 2);
     }
   }
@@ -1567,8 +1806,8 @@
       const winners = room.players.filter((p) => r.winnerIds.includes(p.id));
       el.turnBanner.textContent = `${loser ? loser.name : 'Player'} rolled 1 — Death`;
       el.rollSubline.textContent = winners.length > 1
-        ? `${loser.name} pays ${formatGold(Math.round(room.wager * r.potBonusMult))} each (${formatGold(pot)} pot)`
-        : `${winners[0].name} wins ${formatGold(pot)}`;
+        ? `${loser ? loser.name : 'Player'} pays ${formatGold(Math.round(room.wager * r.potBonusMult))} each (${formatGold(pot)} pot)`
+        : `${winners[0] ? winners[0].name : 'Winner'} wins ${formatGold(pot)}`;
     } else if (room.players.length < 2) {
       el.rollNumber.textContent = formatNum(r.currentMax);
       el.turnBanner.textContent = 'Waiting for 1–2 players';
@@ -1620,7 +1859,7 @@
     const acct = activeAccount(); if (!acct) return;
     renderCallingCard(el.modalCallingCard, {
       name: acct.name, cls: acct.cls, title: acct.equippedTitle, emblem: acct.equippedEmblem,
-      card: acct.equippedCard, frame: acct.equippedFrame,
+      card: acct.equippedCard, frame: acct.equippedFrame, playtester: acct.playtester,
       subtitle: `Lv ${acct.level} ${WOW_CLASSES[acct.cls].label} · ${formatGold(acct.gold)}`
     });
     const xpNeeded = acct.level * 100;
@@ -1812,33 +2051,70 @@
         }).join('')}</div>`;
       wireFilterButtons();
     } else {
-      el.profileTabBody.innerHTML = `
-        <p class="mode-desc">Sandbox tools — unlock all 32 calling cards, 32 emblems, 32 titles, and 32 achievements to test loadouts instantly.</p>
+      renderAccountTab(acct);
+    }
+  }
+
+  function renderAccountTab(acct) {
+    el.profileTabBody.innerHTML = `
+      <section class="acct-section">
+        <span class="field-label">Redeem Code</span>
+        <form id="redeem-form" class="redeem-row" autocomplete="off">
+          <input id="redeem-input" class="perk-search" type="text" maxlength="40" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Enter code" aria-label="Code" />
+          <button type="submit" class="cta-sm-btn">Redeem</button>
+        </form>
+        <p id="redeem-msg" class="muted-xs" role="status">${acct.playtester ? 'This character holds the 1-of-1 Playtester badge.' : ''}</p>
+      </section>
+      <section class="acct-section">
+        <span class="field-label">Reset Account</span>
+        <p class="mode-desc">Clears ${escapeHtml(acct.name)}'s gold, level, record, and unlocks. Name, class, and PIN stay.${acct.playtester ? ' You can redeem your Playtester code again afterwards.' : ''}</p>
+        <button type="button" class="ghost-btn" id="acct-reset">Reset Account</button>
+      </section>
+      ${IS_PREVIEW ? `
+      <section class="acct-section">
+        <span class="field-label">Preview Sandbox</span>
         <div class="sandbox-grid">
           <button type="button" class="secondary-btn" id="sb-gold">+1,000g &amp; +100 XP</button>
-          <button type="button" class="secondary-btn" id="sb-unlock-all">Unlock All 32 Cards, Emblems &amp; Titles</button>
+          <button type="button" class="secondary-btn" id="sb-unlock-all">Unlock All (except Playtester)</button>
           <button type="button" class="secondary-btn" id="sb-toast">Test Achievement Toast</button>
-          <button type="button" class="ghost-btn" id="sb-reset">Reset Account</button>
-        </div>`;
-      $('sb-gold').addEventListener('click', () => { acct.gold += 1000; grantXp(100); saveAccounts(); renderProfileModal(); });
-      $('sb-unlock-all').addEventListener('click', () => {
-        acct.unlockedCards = Object.keys(CALLING_CARDS);
-        acct.unlockedTitles = TITLES.map((t) => t.id);
-        acct.unlockedEmblems = Object.keys(EMBLEMS);
-        acct.unlockedFrames = FRAMES.map((f) => f.id);
-        acct.seenPerks = Object.keys(PERKS);
-        ACHIEVEMENTS.forEach((a) => { if (!acct.achievements.includes(a.id)) acct.achievements.push(a.id); });
-        acct.level = Math.max(acct.level, 5);
-        saveAccounts(); renderProfileModal(); renderTopbarAccount();
-        showAchievementToast({ name: 'Grand Collector', pts: achievementPoints(acct), reward: 'All 32 cards, 32 emblems & 32 titles unlocked!' });
-      });
-      $('sb-toast').addEventListener('click', () => showAchievementToast(ACHIEVEMENTS.find((a) => !acct.achievements.includes(a.id)) || ACHIEVEMENTS[0]));
-      $('sb-reset').addEventListener('click', () => {
-        accounts[ui.activeAcctKey] = createAccountRecord(acct.name, acct.cls, '', 'die', 'goldshire');
-        accounts[ui.activeAcctKey].pinHash = acct.pinHash;
-        saveAccounts(); syncProfileToRoom(); renderProfileModal(); renderTopbarAccount();
-      });
-    }
+        </div>
+      </section>` : ''}`;
+
+    $('redeem-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const res = await claimCode($('redeem-input').value);
+      if (res.ok) renderProfileModal();
+      const msg = $('redeem-msg');
+      if (msg) { msg.textContent = res.message; msg.className = res.ok ? 'muted-xs' : 'form-error'; }
+    });
+
+    const resetBtn = $('acct-reset');
+    let armed = false;
+    resetBtn.addEventListener('click', () => {
+      if (!armed) {
+        armed = true; resetBtn.textContent = 'Tap again to erase progress'; resetBtn.classList.add('is-danger');
+        setTimeout(() => { armed = false; resetBtn.textContent = 'Reset Account'; resetBtn.classList.remove('is-danger'); }, 4000);
+        return;
+      }
+      const fresh = createAccountRecord(acct.name, acct.cls, '', 'die', 'goldshire');
+      fresh.pinHash = acct.pinHash; fresh.lastRoundId = acct.lastRoundId;
+      accounts[ui.activeAcctKey] = fresh;
+      saveAccounts(); syncProfileToRoom(); renderProfileModal(); renderTopbarAccount();
+    });
+
+    if (!IS_PREVIEW) return;
+    $('sb-gold').addEventListener('click', () => { acct.gold += 1000; grantXp(100); saveAccounts(); renderProfileModal(); });
+    $('sb-unlock-all').addEventListener('click', () => {
+      const open = (list) => list.filter((x) => !x.exclusive).map((x) => x.id);
+      const withIds = (obj) => Object.entries(obj).map(([id, x]) => ({ ...x, id }));
+      grantUnlocks(acct, { cards: open(withIds(CALLING_CARDS)), emblems: open(withIds(EMBLEMS)), titles: open(TITLES), frames: FRAMES.map((f) => f.id) });
+      acct.seenPerks = Object.keys(PERKS);
+      ACHIEVEMENTS.forEach((a) => grantAchievement(acct, a));
+      acct.level = Math.max(acct.level, 5);
+      saveAccounts(); renderProfileModal(); renderTopbarAccount();
+      showToast('Preview sandbox', 'Everything unlocked', 'All cards, emblems, titles & achievements except Playtester');
+    });
+    $('sb-toast').addEventListener('click', () => showAchievementToast(ACHIEVEMENTS.find((a) => !acct.achievements.includes(a.id)) || ACHIEVEMENTS[0]));
   }
 
   function syncProfileToRoom() {
@@ -1847,7 +2123,7 @@
     const me = getMySeat();
     if (me) {
       me.name = acct.name; me.title = acct.equippedTitle; me.emblem = acct.equippedEmblem;
-      me.card = acct.equippedCard; me.frame = acct.equippedFrame;
+      me.card = acct.equippedCard; me.frame = acct.equippedFrame; me.playtester = acct.playtester;
       if (ui.mode === 'online') {
         if (ui.isHost) broadcastState();
         else sendPacket('profile_sync', { ...myPlayerDescriptor(), perks: me.perks });
@@ -1879,18 +2155,23 @@
       const cardBox = document.createElement('div');
       renderCallingCard(cardBox, {
         name: a.name, cls: a.cls, title: a.equippedTitle, emblem: a.equippedEmblem,
-        card: a.equippedCard, frame: a.equippedFrame,
+        card: a.equippedCard, frame: a.equippedFrame, playtester: a.playtester,
         subtitle: `Lv ${a.level} · ${formatGold(a.gold)} · ${a.achievements.length}/${ACHIEVEMENTS.length} ach`,
-        tagHtml: `<span class="cc-pill">Sign in</span>`
+        tagHtml: `<span class="cc-pill">${a.pinHash ? 'Enter PIN' : 'Sign in'}</span>`
       });
       btn.appendChild(cardBox);
-      btn.addEventListener('click', () => { setActiveAccount(key); showLobbyView(); });
+      btn.addEventListener('click', () => {
+        if (!a.pinHash) { setActiveAccount(key); showLobbyView(); return; }
+        el.tabSignin.click();
+        el.signinName.value = a.name; el.signinPin.value = ''; el.signinError.hidden = true;
+        el.signinPin.focus();
+      });
       el.savedAccountsList.appendChild(btn);
     });
   }
 
   function showAuthView() {
-    closeTransport(); room = null; ui.roomCode = null;
+    flushRoll(); closeTransport(); forgetHostedRoom(); room = null; ui.roomCode = null;
     el.viewLobby.hidden = true; el.viewTable.hidden = true; el.viewAuth.hidden = false;
     el.inviteAuthNote.hidden = !ui.inviteCode;
     if (ui.inviteCode) el.inviteAuthCode.textContent = ui.inviteCode;
@@ -1899,7 +2180,7 @@
 
   function showLobbyView() {
     const acct = activeAccount(); if (!acct) { showAuthView(); return; }
-    closeTransport(); room = null; ui.roomCode = null; ui.isHost = false;
+    flushRoll(); closeTransport(); forgetHostedRoom(); room = null; ui.roomCode = null; ui.isHost = false;
     el.viewAuth.hidden = true; el.viewTable.hidden = true; el.viewLobby.hidden = false;
     renderTopbarAccount(); renderTopbarRoom();
     const hasInvite = Boolean(ui.inviteCode);
@@ -1908,6 +2189,7 @@
     el.lobbyDefaultActions.hidden = hasInvite;
     if (hasInvite) { el.inviteLobbyCode.textContent = ui.inviteCode; el.btnJoinInvite.textContent = `Join Table ${ui.inviteCode}`; }
     else syncUrl(null);
+    runPendingClaim();
   }
 
   function showTableView() {
@@ -2024,7 +2306,7 @@
     if (accounts[key]) { el.signupError.textContent = 'That character exists. Use Sign In.'; el.signupError.hidden = false; return; }
     el.signupError.hidden = true;
     accounts[key] = createAccountRecord(name, el.signupClass.value, el.signupPin.value, ui.selectedStarterEmblem, ui.selectedStarterCard);
-    saveAccounts(); setActiveAccount(key);
+    saveAccounts(key); setActiveAccount(key);
     el.signupName.value = ''; el.signupPin.value = '';
     showLobbyView();
   });
@@ -2065,28 +2347,28 @@
   });
 
   el.wagerChips.forEach((c) => c.addEventListener('click', () => {
-    if (!room || ui.mode === 'gauntlet' || (room.round.active && !room.round.finished)) return;
+    if (!room || ui.mode === 'gauntlet' || roundLocked()) return;
     if (ui.mode === 'online' && !ui.isHost) return;
     startNewRound(Number(c.dataset.wager), false);
   }));
   el.inputWager.addEventListener('change', () => {
-    if (!room || ui.mode === 'gauntlet' || (room.round.active && !room.round.finished)) return;
+    if (!room || ui.mode === 'gauntlet' || roundLocked()) return;
     if (ui.mode === 'online' && !ui.isHost) return;
     startNewRound(Number(el.inputWager.value) || 100, false);
   });
   el.btnRulesetToggle.addEventListener('click', () => {
-    if (!room || ui.mode === 'gauntlet' || (room.round.active && !room.round.finished)) return;
+    if (!room || ui.mode === 'gauntlet' || roundLocked()) return;
     if (ui.mode === 'online' && !ui.isHost) return;
     room.ruleset = room.ruleset === 'perks' ? 'classic' : 'perks';
     broadcastState(); renderTable();
   });
   el.btnMult.addEventListener('click', () => {
-    if (!room || ui.mode === 'gauntlet' || (room.round.active && !room.round.finished)) return;
+    if (!room || ui.mode === 'gauntlet' || roundLocked()) return;
     if (ui.mode === 'online' && !ui.isHost) return;
     room.mult = room.mult === 10 ? 1 : 10; startNewRound(null, false);
   });
   el.btnLocalSeats.addEventListener('click', () => {
-    if (!room || ui.mode !== 'local' || (room.round.active && !room.round.finished)) return;
+    if (!room || ui.mode !== 'local' || roundLocked()) return;
     if (room.players.length === 2) room.players.push({ id: 'local_3', name: 'Valeera', cls: 'rogue', title: 'bold', emblem: 'axe', card: 'scarlet', frame: 'uncommon', net: 0, perks: [], spentPerks: [] });
     else room.players.pop();
     startNewRound(null, false);
@@ -2100,7 +2382,7 @@
   });
   el.btnSkipDraft.addEventListener('click', () => {
     el.modalDraft.close();
-    if (ui.mode === 'gauntlet' && el.btnDraftBack.hidden) {
+    if (skipBonusActive() && el.btnDraftBack.hidden) {
       const acct = activeAccount();
       if (acct) { acct.gold += 50; saveAccounts(); renderTopbarAccount(); }
       appendLog('system', 'Skipped perk draft (+50g bonus).');
@@ -2109,7 +2391,7 @@
   });
   el.btnRoll.addEventListener('click', triggerRoll);
   el.btnRematch.addEventListener('click', () => {
-    if (!room) return;
+    if (!room || !room.round.finished || ui.animating) return;
     if (ui.mode === 'gauntlet') {
       const won = room.round.winnerIds.includes('hero');
       if (won && ui.gauntletStage < GAUNTLET_BOSSES.length - 1) startGauntletRun(ui.gauntletStage + 1, room.players[0].perks);
@@ -2119,7 +2401,10 @@
     if (ui.mode === 'online' && !ui.isHost) return;
     startNewRound(null, true, false);
   });
-  el.btnDouble.addEventListener('click', () => { if (room && (ui.mode === 'local' || ui.isHost)) startNewRound(room.wager * 2, true, true); });
+  el.btnDouble.addEventListener('click', () => {
+    if (!room || !room.round.finished || ui.animating || !(ui.mode === 'local' || ui.isHost)) return;
+    if (room.wager * 2 <= wagerLimit()) startNewRound(room.wager * 2, true, true);
+  });
 
   el.chatForm.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -2176,6 +2461,16 @@
   const params = new URLSearchParams(window.location.search);
   const invited = sanitizeCode(params.get('code'));
   if (invited.length >= 3) { ui.inviteCode = invited; ui.inviteBroker = Number(params.get('b')) || 0; }
-  if (activeAccount()) showLobbyView();
+  const claim = /^#claim=(.+)$/i.exec(window.location.hash);
+  if (claim) {
+    try { ui.pendingClaim = decodeURIComponent(claim[1]); } catch { ui.pendingClaim = claim[1]; }
+    history.replaceState(null, '', window.location.pathname + window.location.search); // keep the code out of the address bar
+  }
+
+  const cleanedUp = Object.keys(accounts).filter((key) => { const reset = migrateAccount(accounts[key]); saveAccounts(key); return reset; });
+  if (cleanedUp.length) showToast('Account update', 'Test unlocks removed', 'Everything your record shows you earned was kept.');
+
+  if (ui.inviteCode && resumeHostedRoom(ui.inviteCode)) runPendingClaim();
+  else if (activeAccount()) showLobbyView();
   else showAuthView();
 })();

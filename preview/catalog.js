@@ -1,4 +1,4 @@
-// Azeroth Tavern — 32 Painted Calling Cards, 32 Metallic RPG Emblems, 32 Prestige Titles, 32 Achievements & 32 Balanced Perks
+// Azeroth Tavern — 33 Painted Calling Cards, 33 Metallic RPG Emblems, 34 Prestige Titles, 33 Achievements & 32 Balanced Perks
 window.DR_CATALOG = (() => {
   'use strict';
 
@@ -19,7 +19,7 @@ window.DR_CATALOG = (() => {
     deathknight: { label: 'Death Knight', color: '#F5566F', light: '#A81730' }
   };
 
-  // 32 Painted CoD-Style Horizontal Calling Cards (6 Starters + 26 Unlockables)
+  // 32 Painted CoD-Style Horizontal Calling Cards (6 Starters + 26 Unlockables + 1-of-1 Playtester)
   const CALLING_CARDS = {
     goldshire:     { id: 'goldshire',     name: 'Goldshire Hearth',    rarity: 'common',    starter: true,  hint: 'Starter calling card',            img: cardImg('goldshire') },
     ironforge:     { id: 'ironforge',     name: 'Ironforge Anvil',     rarity: 'common',    starter: true,  hint: 'Starter calling card',            img: cardImg('ironforge') },
@@ -52,10 +52,11 @@ window.DR_CATALOG = (() => {
     icecrown:      { id: 'icecrown',      name: 'Icecrown Citadel',    rarity: 'legendary', starter: false, hint: 'Unlock: Gauntlet Conqueror',      img: cardImg('icecrown') },
     goblinvault:   { id: 'goblinvault',   name: 'Goblin Vault',        rarity: 'legendary', starter: false, hint: 'Unlock: High Stakes (1,000g+)',   img: cardImg('goblinvault') },
     sulfuras:      { id: 'sulfuras',      name: 'Sulfuras Forged',     rarity: 'legendary', starter: false, hint: 'Unlock: Tavern Legend',           img: cardImg('sulfuras') },
-    eclipse:       { id: 'eclipse',       name: 'Azeroth Eclipse',     rarity: 'legendary', starter: false, hint: 'Unlock: Grand Collector (15 Ach)',img: cardImg('eclipse') }
+    eclipse:       { id: 'eclipse',       name: 'Azeroth Eclipse',     rarity: 'legendary', starter: false, hint: 'Unlock: Grand Collector (15 Ach)',img: cardImg('eclipse') },
+    playtester:    { id: 'playtester',    name: 'Playtester\'s Die',   rarity: 'legendary', starter: false, exclusive: true, hint: '1-of-1 · Private claim code', img: cardImg('playtester') }
   };
 
-  // 32 Painted Metallic Warcraft-Style RPG Emblems (8 Starters + 24 Unlockables)
+  // 32 Painted Metallic Warcraft-Style RPG Emblems (8 Starters + 24 Unlockables + 1-of-1 Playtester)
   const EMBLEMS = {
     die:       { name: 'Tavern Die',     starter: true,  img: embImg('die') },
     axe:       { name: 'Battleaxe',      starter: true,  img: embImg('axe') },
@@ -88,10 +89,11 @@ window.DR_CATALOG = (() => {
     owl:       { name: 'Arcane Owl',     starter: false, hint: 'Spellweaver',         img: embImg('owl') },
     scarab:    { name: 'Qiraji Scarab',  starter: false, hint: 'Hat Trick',           img: embImg('scarab') },
     idol:      { name: 'Cursed Idol',    starter: false, hint: 'Trickster',           img: embImg('idol') },
-    flame:     { name: 'Ragnaros Flame', starter: false, hint: 'Grand Collector',     img: embImg('flame') }
+    flame:     { name: 'Ragnaros Flame', starter: false, hint: 'Grand Collector',     img: embImg('flame') },
+    playtester: { name: 'Prismatic Die',  starter: false, exclusive: true, hint: '1-of-1 · Private claim code', img: embImg('playtester') }
   };
 
-  // 32 Prestige WoW-Style Name Titles with Rarity Styling & Banner Labels
+  // 34 Prestige WoW-Style Name Titles with Rarity Styling & Banner Labels
   const TITLES = [
     { id: 'none',       label: 'No Title',                 rarity: 'common',    format: (n) => n,                                    starter: true,  hint: 'Default' },
     { id: 'bold',       label: 'the Bold',                 rarity: 'uncommon',  format: (n) => `${n} the Bold`,                      starter: false, hint: 'First Blood' },
@@ -124,7 +126,9 @@ window.DR_CATALOG = (() => {
     { id: 'legend',     label: 'the Light of Dawn',        rarity: 'legendary', format: (n) => `${n}, the Light of Dawn`,            starter: false, hint: 'Tavern Legend' },
     { id: 'herald',     label: 'Herald of the Titans',     rarity: 'legendary', format: (n) => `${n}, Herald of the Titans`,         starter: false, hint: 'Reach Level 5' },
     { id: 'scarablord', label: 'Scarab Lord',              rarity: 'legendary', format: (n) => `Scarab Lord ${n}`,                   starter: false, hint: '5-win streak' },
-    { id: 'immortal',   label: 'Death\'s Demise',          rarity: 'legendary', format: (n) => `${n}, Death's Demise`,               starter: false, hint: 'Grand Collector (15 achievements)' }
+    { id: 'immortal',   label: 'Death\'s Demise',          rarity: 'legendary', format: (n) => `${n}, Death's Demise`,               starter: false, hint: 'Grand Collector (15 achievements)' },
+    { id: 'purist',     label: 'the Purist',               rarity: 'legendary', format: (n) => `${n} the Purist`,                    starter: false, hint: 'No Perks Needed' },
+    { id: 'playtester', label: 'the Playtester',           rarity: 'legendary', format: (n) => `${n} the Playtester`,                starter: false, exclusive: true, hint: '1-of-1 · Private claim code' }
   ];
 
   const FRAMES = [
@@ -171,7 +175,7 @@ window.DR_CATALOG = (() => {
     last_stand:    { id: 'last_stand',    name: 'Last Stand',         rarity: 'legendary', kind: 'passive', icon: '🦁', desc: 'Once/round: if your turn starts at ceiling 2, raise it to 3 (33% vs 50%).' }
   };
 
-  // 32 Achievements
+  // 33 Achievements
   const ACHIEVEMENTS = [
     { id: 'first_blood',      name: 'First Blood',        pts: 15, desc: 'Win your first deathroll.',                            reward: 'Title: the Bold · Scarlet Card · Lion · Emerald Frame', unlocks: { titles: ['bold'], cards: ['scarlet'], emblems: ['lion'], frames: ['uncommon'] } },
     { id: 'roguelike_victor', name: 'Roguelike Victor',   pts: 15, desc: 'Win a round with Roguelike Perks enabled.',            reward: 'Title: the Tactician',                                  unlocks: { titles: ['tactician'] } },
@@ -204,7 +208,8 @@ window.DR_CATALOG = (() => {
     { id: 'blessed_roll',     name: 'Blessed Roll',       pts: 20, desc: 'Trigger Shadowstep or Vampiric Embrace.',              reward: 'Shattrath & Zul\'Gurub Cards · Sunwell Sigil',          unlocks: { cards: ['shattrath', 'zulgurub'], emblems: ['sun'] } },
     { id: 'collector',        name: 'Tavern Collector',   pts: 30, desc: 'Unlock 5 other achievements.',                         reward: 'Title: Loremaster · Molten Core Card · Phoenix',        unlocks: { titles: ['loremaster'], cards: ['molten'], emblems: ['phoenix'] } },
     { id: 'tavern_legend',    name: 'Tavern Legend',      pts: 50, desc: 'Win Double or Nothing, or clear Gauntlet Stage 3+.',   reward: 'Title: the Light of Dawn · Sulfuras Card & Gold Frame', unlocks: { titles: ['legend'], cards: ['sulfuras'], frames: ['legendary'] } },
-    { id: 'gauntlet_king',    name: 'Gauntlet Conqueror', pts: 60, desc: 'Defeat The Lich King (Solo Gauntlet Stage 5).',        reward: 'Title: Bane of the Fallen King · Icecrown · Runeblade', unlocks: { titles: ['marshal'], cards: ['icecrown'], emblems: ['frost'] } }
+    { id: 'gauntlet_king',    name: 'Gauntlet Conqueror', pts: 60, desc: 'Defeat The Lich King (Solo Gauntlet Stage 5).',        reward: 'Title: Bane of the Fallen King · Icecrown · Runeblade', unlocks: { titles: ['marshal'], cards: ['icecrown'], emblems: ['frost'] } },
+    { id: 'no_perks',         name: 'No Perks Needed',    pts: 75, desc: 'Defeat all 5 Solo Gauntlet bosses without drafting a single perk.', reward: 'Title: the Purist · 2,500g', gold: 2500, unlocks: { titles: ['purist'] } }
   ];
 
   const GAUNTLET_BOSSES = [
