@@ -180,7 +180,7 @@
     a.unlockedTitles = Array.from(new Set(['none', ...(a.unlockedTitles || [])]));
     a.unlockedFrames = Array.from(new Set(['common', ...(a.unlockedFrames || [])]));
     a.achievements = a.achievements || [];
-    a.seenPerks = Array.from(new Set(a.seenPerks || []));
+    a.seenPerks = Array.from(new Set((a.seenPerks || []).filter((id) => Boolean(PERKS[id]))));
     a.perksCast = a.perksCast || 0;
     a.playtester = a.playtester === true;
     a.creator = a.creator === true;

@@ -2,13 +2,20 @@
   'use strict';
 
   const {
-    WOW_CLASSES, CALLING_CARDS, EMBLEMS, TITLES, FRAMES, ACHIEVEMENTS, PERKS, GAUNTLET_BOSSES
+    WOW_CLASSES, CALLING_CARDS, EMBLEMS, TITLES, FRAMES, ACHIEVEMENTS
   } = window.DR_CATALOG;
+  const ENGINE = window.DR_ENGINE;
+  const { PERKS, SCHOOLS, DUOS, SLOTS, TIERS } = ENGINE;
+  const PVP_SLOTS = 3;
+  const TIER_IDS = Object.keys(TIERS);
+  const ICONS = window.DR_ICONS;
+  const icon = (key, cls = '') => `<svg class="ico ${cls}" viewBox="0 0 512 512" aria-hidden="true">${ICONS[key] || ICONS.dice}</svg>`;
+  const perkIcon = (id, cls = '') => `<span class="perk-ico ${cls}" style="--school:${SCHOOLS[PERKS[id].school].color}">${icon(id)}</span>`;
 
   const MAX_PLAYERS = 3;
   // /preview/ runs this same file with its own rooms, accounts, and sandbox tools.
   const IS_PREVIEW = window.location.pathname.includes('/preview/');
-  const TOPIC_PREFIX = IS_PREVIEW ? 'ag-wow-deathroll/preview-v2' : 'ag-wow-deathroll/v3';
+  const TOPIC_PREFIX = IS_PREVIEW ? 'ag-wow-deathroll/preview-v4' : 'ag-wow-deathroll/v4';
   const BROKERS = [
     'wss://broker.emqx.io:8084/mqtt',
     'wss://broker.hivemq.com:8884/mqtt'
@@ -19,9 +26,16 @@
   const ACCOUNT_SCHEMA = 2;
   const MIN_WAGER_LIMIT = 100; // a broke player can always sit at a 100g table
   const MAX_WAGER = 1000000;
-  // Salted SHA-256 of the private claim code. Never commit the code itself.
+  // Salted SHA-256 of the private claim codes. Never commit the codes themselves.
   const CLAIM_SALT = 'wow-deathroll-founder-v1:';
-  const CLAIM_HASHES = { 'cf6eaa0e94bc6224e68fa05f2dd235eeeabc30ce24da8835668446c2a541215e': 'playtester' };
+  const CLAIM_HASHES = {
+    'cf6eaa0e94bc6224e68fa05f2dd235eeeabc30ce24da8835668446c2a541215e': 'playtester',
+    '1c46cad7b8274ea43d82ec9a0d1a4da7a793a00447d5e2d8ceb6120a82a0b7e7': 'creator'
+  };
+  const CLAIM_REWARDS = {
+    playtester: { name: 'Playtester', unlocks: { titles: ['playtester'], emblems: ['playtester'], cards: ['playtester'] }, detail: 'Badge · Title: the Playtester · Calling Card · Emblem' },
+    creator: { name: 'Creator', unlocks: { titles: ['creator'], emblems: ['creator'] }, detail: '<DEV> badge · Title: Titan Architect · Titan Forge Emblem' }
+  };
   const PREFS_KEY = 'wow_deathroll_prefs_v1';
   const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
@@ -153,8 +167,8 @@
 
   // --- Accounts & Prefs ---
   function loadPrefs() {
-    try { return { soundOn: true, theme: null, defaultRule: 'perks', ...JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') }; }
-    catch { return { soundOn: true, theme: null, defaultRule: 'perks' }; }
+    try { return { soundOn: true, theme: null, defaultRule: 'perks', tier: 'normal', ...JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') }; }
+    catch { return { soundOn: true, theme: null, defaultRule: 'perks', tier: 'normal' }; }
   }
   const prefs = loadPrefs();
   const savePrefs = () => { try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch {} };
@@ -166,9 +180,11 @@
     a.unlockedTitles = Array.from(new Set(['none', ...(a.unlockedTitles || [])]));
     a.unlockedFrames = Array.from(new Set(['common', ...(a.unlockedFrames || [])]));
     a.achievements = a.achievements || [];
-    a.seenPerks = Array.from(new Set(a.seenPerks || []));
+    a.seenPerks = Array.from(new Set((a.seenPerks || []).filter((id) => Boolean(PERKS[id]))));
     a.perksCast = a.perksCast || 0;
     a.playtester = a.playtester === true;
+    a.creator = a.creator === true;
+    a.tiersCleared = Number.isInteger(a.tiersCleared) ? a.tiersCleared : (a.achievements.includes('gauntlet_king') ? 1 : 0);
     return a;
   }
 
@@ -213,6 +229,7 @@
       achievements: [],
       seenPerks: [],
       playtester: false,
+      creator: false,
       schema: ACCOUNT_SCHEMA
     });
   }
@@ -227,12 +244,13 @@
     animating: false, lastRollSeq: 0,
     activeProfileTab: 'cards',
     collectionFilter: 'all', // 'all' | 'unlocked'
-    perkFilter: 'all', // 'all' | 'table' | 'active' | 'passive'
+    perkFilter: 'all', // 'all' | 'table' | 'combos' | a school id
     perkQuery: '',
     activeTooltip: null, // null | { kind: 'perk', perkId } | { kind: 'seat', seatId }
     selectedStarterEmblem: 'die', selectedStarterCard: 'goldshire',
-    gauntletStage: 0, roundId: null,
+    gauntletStage: 0, gauntletRun: null, pendingDrafts: 0, draftOffer: null, roundId: null,
     pendingClaim: null,
+    localDrafts: {}, // same-screen drafts taken since the last round
     roundFlags: {}
   };
   sessionStorage.setItem('wow_dr3_pid', ui.myPeerId);
@@ -247,7 +265,9 @@
   resetRoundFlags();
 
   let room = null, mqtt = null, bc = null, rollFrame = null, botTimer = null, joinRetryTimer = null;
+  let pendingChoices = {};
   const seenMsgs = new Set();
+  const slotsFor = (r = room) => (r && r.slots) ? r.slots : (ui.mode === 'gauntlet' ? SLOTS : PVP_SLOTS);
 
   const activeAccount = () => (ui.activeAcctKey && accounts[ui.activeAcctKey]) ? accounts[ui.activeAcctKey] : null;
   const setActiveAccount = (key) => {
@@ -282,11 +302,11 @@
     btnJoinInvite: $('btn-join-invite'), btnCancelInvite: $('btn-cancel-invite'),
     rulePerks: $('rule-perks'), ruleClassic: $('rule-classic'),
     btnCreateRoom: $('btn-create-room'), joinForm: $('join-form'), inputJoinCode: $('input-join-code'),
-    btnStartGauntlet: $('btn-start-gauntlet'), btnPlayLocal: $('btn-play-local'), btnLobbyIndex: $('btn-lobby-index'), btnSwitchAccount: $('btn-switch-account'),
+    btnStartGauntlet: $('btn-start-gauntlet'), tierPicker: $('tier-picker'), tierBlurb: $('tier-blurb'), btnPlayLocal: $('btn-play-local'), btnLobbyIndex: $('btn-lobby-index'), btnSwitchAccount: $('btn-switch-account'),
     summaryText: $('summary-text'), connLabel: $('conn-label'), btnTableIndex: $('btn-table-index'), btnToggleWager: $('btn-toggle-wager'),
     wagerDrawer: $('wager-drawer'), wagerControls: $('wager-controls'), wagerChips: document.querySelectorAll('.chip[data-wager]'),
     inputWager: $('input-wager'), btnRulesetToggle: $('btn-ruleset-toggle'), btnMult: $('btn-mult'), btnLocalSeats: $('btn-local-seats'),
-    seatsRow: $('seats-row'), perkCallout: $('perk-callout'), perkTooltip: $('perk-tooltip'), perksTray: $('perks-tray'), perksList: $('perks-list'), btnDraftPerk: $('btn-draft-perk'),
+    seatsRow: $('seats-row'), perkCallout: $('perk-callout'), perkTooltip: $('perk-tooltip'), perksTray: $('perks-tray'), buildLine: $('build-line'), perksList: $('perks-list'), btnDraftPerk: $('btn-draft-perk'),
     stage: $('roll-stage'), rangeReadout: $('range-readout'), oddsReadout: $('odds-readout'), potReadout: $('pot-readout'),
     turnBanner: $('turn-banner'), rollNumber: $('roll-number'), rollSubline: $('roll-subline'),
     decayFill: $('decay-fill'), rollsCount: $('rolls-count'), startMaxLabel: $('start-max-label'),
@@ -298,7 +318,7 @@
     profileXpFill: $('profile-xp-fill'), profileStatsMini: $('profile-stats-mini'), profileTabBody: $('profile-tab-body'),
     profileTabs: document.querySelectorAll('.modal-tab'), btnCloseProfile: $('btn-close-profile'), btnDoneProfile: $('btn-done-profile'), btnSignout: $('btn-signout'),
     modalDraft: $('modal-draft'), draftTitle: $('draft-title'), draftSub: $('draft-sub'), draftChoices: $('draft-choices'),
-    btnCloseDraft: $('btn-close-draft'), btnDraftBack: $('btn-draft-back'), btnSkipDraft: $('btn-skip-draft'),
+    btnCloseDraft: $('btn-close-draft'), btnDraftBack: $('btn-draft-back'), btnSkipDraft: $('btn-skip-draft'), btnRerollDraft: $('btn-reroll-draft'),
     modalLoaded: $('modal-loaded'), loadedTitle: $('loaded-title'), loadedDesc: $('loaded-desc'), loadedOptions: $('loaded-options'),
     toastStack: $('toast-stack')
   };
@@ -312,6 +332,7 @@
   const formatNum = (n) => Number(n).toLocaleString();
   const styledName = (p) => `<strong style="color:${classColor(p.cls, true)}">${escapeHtml(p.name)}</strong>`;
 
+  const rand01 = () => (secureRandomInt(1e6) - 1) / 1e6;
   function secureRandomInt(max) {
     const limit = Math.floor(0x100000000 / max) * max;
     const buf = new Uint32Array(1); let v;
@@ -362,10 +383,14 @@
         <div class="cc-info">
           <div class="cc-name-row">
             <div class="cc-name" style="color:${color}">${escapeHtml(opts.name)}${opts.isMe ? ' (You)' : ''}</div>
-            ${opts.playtester ? '<span class="cc-playtester" title="1-of-1 Playtester badge">Playtester</span>' : ''}
+            ${opts.creator ? '<span class="cc-dev" title="Creator of Deathroll">&lt;DEV&gt;</span>' : ''}
+            ${opts.playtester ? `<span class="cc-playtester" title="1-of-1 Playtester badge">${opts.creator ? 'PT' : 'Playtester'}</span>` : ''}
           </div>
           ${hasTitle ? `<div class="cc-title title-${titleObj.rarity}">${escapeHtml(titleObj.label)}</div>` : ''}
-          <div class="cc-sub mono-num">${escapeHtml(opts.subtitle || '')}</div>
+          <div class="cc-sub-row">
+            <div class="cc-sub mono-num">${escapeHtml(opts.subtitle || '')}</div>
+            ${opts.notesHtml || ''}
+          </div>
         </div>
       </div>
       <div class="cc-right">
@@ -383,7 +408,7 @@
     const node = document.createElement('div');
     node.className = 'ach-toast';
     node.innerHTML = `
-      <div class="ach-toast-icon" aria-hidden="true">🏆</div>
+      <div class="ach-toast-icon" aria-hidden="true">${icon('trophy')}</div>
       <div>
         <div class="ach-toast-kicker">${escapeHtml(kicker)}</div>
         <div class="ach-toast-title">${escapeHtml(title)}</div>
@@ -430,7 +455,7 @@
   function migrateAccount(acct) {
     if (acct.schema === ACCOUNT_SCHEMA) return false;
     acct.schema = ACCOUNT_SCHEMA;
-    const original = ACHIEVEMENTS.filter((a) => a.id !== 'no_perks');
+    const original = ACHIEVEMENTS.filter((a) => !a.later);
     if (IS_PREVIEW || !original.every((a) => acct.achievements.includes(a.id))) return false;
 
     const fresh = createAccountRecord(acct.name, acct.cls, '', 'die', 'goldshire');
@@ -458,7 +483,7 @@
     return true;
   }
 
-  // --- Private Claim Code (1-of-1 Playtester badge) ---
+  // --- Private Claim Code (1-of-1 Playtester and Creator sets) ---
   async function claimCode(rawCode) {
     const acct = activeAccount();
     const code = String(rawCode || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -467,13 +492,16 @@
     const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(CLAIM_SALT + code));
     const hex = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
     if (!has(CLAIM_HASHES, hex)) return { ok: false, message: 'That code isn\'t valid.' };
-    if (acct.playtester) return { ok: true, message: 'This character already has the Playtester badge.' };
-    acct.playtester = true;
-    grantUnlocks(acct, { titles: ['playtester'], emblems: ['playtester'], cards: ['playtester'] });
-    acct.equippedTitle = 'playtester'; acct.equippedEmblem = 'playtester'; acct.equippedCard = 'playtester';
+    const kind = CLAIM_HASHES[hex], reward = CLAIM_REWARDS[kind];
+    if (acct[kind]) return { ok: true, message: `This character already has the ${reward.name} set.` };
+    acct[kind] = true;
+    grantUnlocks(acct, reward.unlocks);
+    acct.equippedTitle = reward.unlocks.titles[0];
+    acct.equippedEmblem = reward.unlocks.emblems[0];
+    if (reward.unlocks.cards) acct.equippedCard = reward.unlocks.cards[0];
     saveAccounts(); syncProfileToRoom(); renderTopbarAccount();
-    showToast('1-of-1 unlocked', 'Playtester', 'Badge · Title: the Playtester · Calling Card · Emblem');
-    return { ok: true, message: 'Playtester badge claimed.' };
+    showToast('1-of-1 unlocked', reward.name, reward.detail);
+    return { ok: true, message: `${reward.name} set claimed.` };
   }
 
   async function runPendingClaim() {
@@ -520,7 +548,7 @@
     if (!el.viewLobby.hidden) {
       renderCallingCard(el.lobbyCallingCard, {
         name: acct.name, cls: acct.cls, title: acct.equippedTitle, emblem: acct.equippedEmblem,
-        card: acct.equippedCard, frame: acct.equippedFrame, playtester: acct.playtester,
+        card: acct.equippedCard, frame: acct.equippedFrame, playtester: acct.playtester, creator: acct.creator,
         subtitle: `Lv ${acct.level} ${WOW_CLASSES[acct.cls].label} · ${formatGold(acct.gold)} · ${achievementPoints(acct)} pts`
       });
     }
@@ -532,7 +560,7 @@
     return {
       id: idOverride || ui.myPeerId,
       name: acct.name, cls: acct.cls, title: acct.equippedTitle,
-      emblem: acct.equippedEmblem, card: acct.equippedCard, frame: acct.equippedFrame, playtester: acct.playtester,
+      emblem: acct.equippedEmblem, card: acct.equippedCard, frame: acct.equippedFrame, playtester: acct.playtester, creator: acct.creator,
       bank: acct.gold, net: 0, perks: [], spentPerks: []
     };
   }
@@ -555,6 +583,27 @@
     }
   }
 
+  // --- Build helpers: schools and combos ---
+  const schoolTag = (id, extra = '') => `<span class="school-tag" style="--school:${SCHOOLS[id].color}">${icon('s_' + id)}${escapeHtml(SCHOOLS[id].name)}${extra}</span>`;
+  const comboTag = (d) => `<span class="combo-tag">${icon('combo')}${escapeHtml(d.name)}</span>`;
+  const forgedTag = '<span class="forged-tag">Titanforged</span>';
+  const isForged = (seat, id) => (seat.forged || []).includes(id);
+  const kindText = (id, forged) => {
+    const p = PERKS[id], uses = p.n[forged ? 1 : 0];
+    return p.kind === 'passive' ? 'Passive' : `Active, ${uses} ${uses === 1 ? 'use' : 'uses'}`;
+  };
+  function buildRowsHtml(perks) {
+    const row = (head, desc) => `<div class="perk-tip-seat-row"><div class="perk-tip-seat-row-head">${head}</div><div class="muted-xs">${escapeHtml(desc)}</div></div>`;
+    return ENGINE.bonusesFor(perks).map((b) => row(schoolTag(b.school, ` ${b.count}`), SCHOOLS[b.school].two + (b.count >= 4 ? ` ${SCHOOLS[b.school].four}` : ''))).join('')
+      + ENGINE.duosFor(perks).map((d) => row(comboTag(d), d.desc)).join('');
+  }
+  // Soft breaks so long names wrap cleanly in the five small tiles.
+  const tileName = (name) => escapeHtml(name).replace(/Shadowstep|Counterspell|Reincarnation|Retribution|Rejuvenation|Combustion|Brilliance/g, (w) => ({ Shadowstep: 'Shadow&shy;step', Counterspell: 'Counter&shy;spell', Reincarnation: 'Reincar&shy;nation', Retribution: 'Retri&shy;bution', Rejuvenation: 'Rejuve&shy;nation', Combustion: 'Combus&shy;tion', Brilliance: 'Brilli&shy;ance' }[w]));
+  const notesHtml = (seat) => {
+    const list = ENGINE.notes(room, seat);
+    return list.length ? `<span class="note-row">${list.map((n) => `<span class="note ${n.good ? 'is-good' : 'is-bad'}">${escapeHtml(n.text)}</span>`).join('')}</span>` : '';
+  };
+
   function closePerkTooltip() {
     if (!ui.activeTooltip) return;
     ui.activeTooltip = null;
@@ -566,7 +615,7 @@
   function castActivePerk(me, pid) {
     closePerkTooltip();
     if (ui.mode === 'online' && !ui.isHost) {
-      if (pid === 'loaded_bone' || pid === 'far_sight') useActivePerk(me.id, pid);
+      if (pid === 'loaded_bone' || pid === 'far_sight') sendPacket('perk_choice_req', { perkId: pid });
       else { recordActivePerkCast(me.id, pid); sendPacket('perk_use', { id: ui.myPeerId, perkId: pid }); }
     } else {
       useActivePerk(me.id, pid);
@@ -584,57 +633,69 @@
     if (tip.kind === 'perk') {
       const me = getMySeat();
       const p = PERKS[tip.perkId];
-      if (!me || !p || !me.perks.includes(p.id)) { closePerkTooltip(); return; }
+      if (!me || !p || !ENGINE.perksOf(me).includes(p.id)) { closePerkTooltip(); return; }
       const { usable, label } = perkAvailability(me, p.id);
-      const typeMeta = p.kind === 'active' ? `Active · ${p.uses || 1}×/round` : 'Passive';
-      const statusText = usable
-        ? 'Ready to cast on your turn'
-        : p.kind === 'passive' ? 'Passive — triggers automatically' : `Unavailable · ${label}`;
+      const forged = isForged(me, p.id);
+      const statusText = usable ? 'Ready to use' : p.kind === 'passive' ? (label === 'Used' ? 'Used up this round' : 'Works on its own')
+        : label === 'Used' ? 'Used up this round' : label === 'Ready' || /^x/.test(label) ? 'Use it on your turn' : label;
 
       el.perkTooltip.innerHTML = `
         <div class="perk-tip-head">
           <div class="perk-tip-title">
-            <strong>${p.icon} ${escapeHtml(p.name)}</strong>
-            <span class="perk-tag" style="color:var(--rarity-${p.rarity})">${escapeHtml(p.rarity)}</span>
-            <span class="perk-tag ${p.kind === 'active' ? 'perk-tag-active' : 'perk-tag-passive'}">${escapeHtml(typeMeta)}</span>
+            ${perkIcon(p.id)}<strong>${escapeHtml(p.name)}</strong>
+            ${schoolTag(p.school)}${forged ? forgedTag : ''}
+            <span class="perk-tag ${p.kind === 'active' ? 'perk-tag-active' : 'perk-tag-passive'}">${kindText(p.id, forged)}</span>
           </div>
           <div class="perk-tip-actions-head">
-            <button type="button" class="perk-tip-link" data-tip-index>All perks ›</button>
+            <button type="button" class="perk-tip-link" data-tip-index>All 64 ›</button>
             <button type="button" class="perk-tip-close" data-tip-close aria-label="Close tooltip">✕</button>
           </div>
         </div>
-        <p class="perk-tip-desc">${escapeHtml(p.desc)}</p>
+        <p class="perk-tip-desc">${escapeHtml(ENGINE.describe(p.id, forged))}</p>
         <div class="perk-tip-foot">
           <span class="perk-tip-status">${escapeHtml(statusText)}</span>
-          ${usable ? `<button type="button" class="perk-tip-cast-btn" data-tip-cast="${p.id}">Cast ${escapeHtml(p.name)}</button>` : ''}
+          ${usable ? `<button type="button" class="perk-tip-cast-btn" data-tip-cast="${p.id}">Use ${escapeHtml(p.name)}</button>` : ''}
         </div>`;
       el.perkTooltip.hidden = false;
       const castBtn = el.perkTooltip.querySelector('[data-tip-cast]');
       if (castBtn) castBtn.addEventListener('click', () => castActivePerk(me, p.id));
     } else if (tip.kind === 'seat') {
       const seat = room.players.find((pl) => pl.id === tip.seatId);
-      if (!seat || !seat.perks || seat.perks.length === 0) { closePerkTooltip(); return; }
-      const rows = seat.perks.map((pid) => {
+      const held = seat ? ENGINE.perksOf(seat) : [];
+      if (!held.length) { closePerkTooltip(); return; }
+      const rows = held.map((pid) => {
         const p = PERKS[pid];
         if (!p) return '';
-        const spent = (seat.spentPerks || []).includes(pid);
-        const typeLabel = p.kind === 'active' ? (spent ? 'Used' : `Active · ${p.uses || 1}×`) : 'Passive';
+        const forged = isForged(seat, pid);
+        const left = ENGINE.usesLeft(seat, pid);
+        const typeLabel = p.kind === 'passive' ? 'Passive' : left <= 0 ? 'Used' : `${left} ${left === 1 ? 'use' : 'uses'} left`;
         return `
           <div class="perk-tip-seat-row">
             <div class="perk-tip-seat-row-head">
-              <strong>${p.icon} ${escapeHtml(p.name)}</strong>
+              ${perkIcon(pid)}<strong>${escapeHtml(p.name)}</strong>${forged ? forgedTag : ''}
               <span class="perk-tag ${p.kind === 'active' ? 'perk-tag-active' : 'perk-tag-passive'}">${escapeHtml(typeLabel)}</span>
             </div>
-            <div class="muted-xs">${escapeHtml(p.desc)}</div>
+            <div class="muted-xs">${escapeHtml(ENGINE.describe(pid, forged))}</div>
           </div>`;
       }).join('');
       el.perkTooltip.innerHTML = `
         <div class="perk-tip-head">
-          <div class="perk-tip-title"><strong>${escapeHtml(seat.name)}'s Perks (${seat.perks.length}/3)</strong></div>
+          <div class="perk-tip-title"><strong>${escapeHtml(seat.name)}'s perks</strong></div>
           <div class="perk-tip-actions-head">
-            <button type="button" class="perk-tip-link" data-tip-index>All perks ›</button>
+            <button type="button" class="perk-tip-link" data-tip-index>All 64 ›</button>
             <button type="button" class="perk-tip-close" data-tip-close aria-label="Close tooltip">✕</button>
           </div>
+        </div>
+        <div class="perk-tip-list">${rows}${buildRowsHtml(held)}</div>`;
+      el.perkTooltip.hidden = false;
+    } else if (tip.kind === 'build') {
+      const me = getMySeat();
+      const rows = me ? buildRowsHtml(ENGINE.perksOf(me)) : '';
+      if (!rows) { closePerkTooltip(); return; }
+      el.perkTooltip.innerHTML = `
+        <div class="perk-tip-head">
+          <div class="perk-tip-title"><strong>Your build</strong></div>
+          <div class="perk-tip-actions-head"><button type="button" class="perk-tip-close" data-tip-close aria-label="Close">✕</button></div>
         </div>
         <div class="perk-tip-list">${rows}</div>`;
       el.perkTooltip.hidden = false;
@@ -650,8 +711,19 @@
   const cleanInt = (v, min, max, fallback) => Number.isFinite(v) ? Math.max(min, Math.min(max, Math.round(v))) : fallback;
   const cleanText = (v, max) => String(v === undefined || v === null ? '' : v).slice(0, max);
   const cleanId = (v) => (typeof v === 'string' && /^[A-Za-z0-9_-]{1,48}$/.test(v)) ? v : null;
-  const cleanPerks = (list, max = 3) => Array.isArray(list)
+  const cleanPerks = (list, max = SLOTS) => Array.isArray(list)
     ? Array.from(new Set(list.filter((id) => typeof id === 'string' && has(PERKS, id)))).slice(0, max) : [];
+
+  // Per-round counters: plain small numbers under plain keys, nothing else.
+  function cleanCounters(v) {
+    const out = {};
+    if (v && typeof v === 'object') {
+      Object.keys(v).slice(0, 160).forEach((k) => {
+        if (/^[a-z][a-zA-Z0-9_]{0,30}$/.test(k) && k !== 'constructor') out[k] = cleanInt(v[k], 0, 999, 0);
+      });
+    }
+    return out;
+  }
 
   function cleanPlayer(p) {
     const id = p && cleanId(p.id);
@@ -664,11 +736,14 @@
       emblem: has(EMBLEMS, p.emblem) ? p.emblem : 'die',
       card: has(CALLING_CARDS, p.card) ? p.card : 'goldshire',
       frame: FRAMES.some((f) => f.id === p.frame) ? p.frame : 'common',
-      playtester: p.playtester === true,
+      playtester: p.playtester === true, creator: p.creator === true,
       bank: cleanInt(p.bank, 0, 1e12, null),
       net: cleanInt(p.net, -1e12, 1e12, 0),
       perks: cleanPerks(p.perks),
-      spentPerks: cleanPerks(p.spentPerks, 32)
+      forged: cleanPerks(p.forged, 64),
+      extra: cleanPerks(p.extra, 64),
+      spentPerks: cleanPerks(p.spentPerks, 64),
+      fx: cleanCounters(p.fx)
     };
   }
 
@@ -680,9 +755,9 @@
       seq: cleanInt(lr.seq, 0, 1e9, 0), playerId,
       name: cleanText(lr.name, 18), cls: has(WOW_CLASSES, lr.cls) ? lr.cls : 'warrior',
       value: cleanInt(lr.value, 1, 1e8, 1), max: cleanInt(lr.max, 1, 1e8, 1),
-      nonRoll: lr.nonRoll === true, savedByPerk: lr.savedByPerk === true, isOpeningRoll: lr.isOpeningRoll === true,
-      perkEvent: lr.perkEvent ? cleanText(lr.perkEvent, 600) : null,
-      goldPayouts: list(lr.goldPayouts).filter((g) => g && cleanId(g.playerId)).map((g) => ({ playerId: g.playerId, amount: cleanInt(g.amount, 0, 150, 0) })),
+      nonRoll: lr.nonRoll === true, dead: lr.dead === true, savedByPerk: lr.savedByPerk === true, isOpeningRoll: lr.isOpeningRoll === true,
+      perkEvent: lr.perkEvent ? cleanText(lr.perkEvent, 1200) : null,
+      goldPayouts: list(lr.goldPayouts).filter((g) => g && cleanId(g.playerId)).map((g) => ({ playerId: g.playerId, amount: cleanInt(g.amount, 0, 1000, 0) })),
       achTriggers: list(lr.achTriggers).filter((t) => t && cleanId(t.playerId) && ['grit_thorns', 'blessed_roll'].includes(t.id)).map((t) => ({ playerId: t.playerId, id: t.id }))
     };
   }
@@ -697,15 +772,17 @@
     const startMax = cleanInt(o.startMax, 2, MAX_WAGER * 10, 1000);
     return {
       code: sanitizeCode(r.code), hostId, ruleset: r.ruleset === 'classic' ? 'classic' : 'perks',
-      wager: cleanInt(r.wager, 1, MAX_WAGER, 100), mult: r.mult === 1 ? 1 : 10, players,
+      wager: cleanInt(r.wager, 1, MAX_WAGER, 100), mult: r.mult === 1 ? 1 : 10,
+      perTurn: cleanInt(r.perTurn, 1, 5, 2), slots: cleanInt(r.slots, 3, SLOTS, PVP_SLOTS), players,
       round: {
         id: cleanId(o.id), isDouble: o.isDouble === true,
         active: o.active === true, finished: o.finished === true, startMax,
         currentMax: cleanInt(o.currentMax, 1, startMax, startMax),
         potBonusMult: o.potBonusMult === 2 ? 2 : o.potBonusMult === 1.5 ? 1.5 : 1,
-        direction: o.direction === -1 ? -1 : 1, rollCount: cleanInt(o.rollCount, 0, 1e6, 0),
-        silencedBy: cleanId(o.silencedBy), mortalArmed: o.mortalArmed === true, aggressiveBy: cleanId(o.aggressiveBy),
-        heroismIds: ids(o.heroismIds), turnIndex: cleanInt(o.turnIndex, 0, players.length - 1, 0),
+        rollCount: cleanInt(o.rollCount, 0, 1e6, 0),
+        begun: o.begun === true, prevMax: cleanInt(o.prevMax, 0, startMax, 0),
+        doom: cleanInt(o.doom, 0, 1e6, 0), doomDeep: o.doomDeep === true, lastCast: typeof o.lastCast === 'string' && has(PERKS, o.lastCast) ? o.lastCast : null,
+        heroismIds: ids(o.heroismIds), draftedIds: ids(o.draftedIds), turnIndex: cleanInt(o.turnIndex, 0, players.length - 1, 0),
         rollSeq: cleanInt(o.rollSeq, 0, 1e9, 0), lastRoll: cleanLastRoll(o.lastRoll),
         loserId: cleanId(o.loserId), winnerIds: ids(o.winnerIds)
       }
@@ -715,15 +792,18 @@
   function makeInitialRoom(code, hostPlayer, ruleset) {
     ui.roundId = newRoundId();
     ui.lastRollSeq = 0; // a new room counts its rolls from zero
+    pendingChoices = {};
     resetRoundFlags();
     return {
       code, hostId: hostPlayer.id, ruleset, wager: 100, mult: 10,
+      perTurn: ui.mode === 'gauntlet' ? ENGINE.PER_TURN : 2,
+      slots: ui.mode === 'gauntlet' ? SLOTS : PVP_SLOTS,
       players: [hostPlayer],
       round: {
         id: ui.roundId, isDouble: false,
         active: false, finished: false, startMax: 1000, currentMax: 1000,
-        potBonusMult: 1, direction: 1, rollCount: 0,
-        silencedBy: null, mortalArmed: false, aggressiveBy: null, heroismIds: [],
+        potBonusMult: 1, rollCount: 0,
+        begun: false, prevMax: 0, doom: 0, doomDeep: false, lastCast: null, heroismIds: [], draftedIds: [],
         turnIndex: 0, rollSeq: 0, lastRoll: null, loserId: null, winnerIds: []
       }
     };
@@ -734,6 +814,7 @@
 
   function closeTransport() {
     clearInterval(joinRetryTimer); joinRetryTimer = null; clearTimeout(botTimer);
+    pendingChoices = {};
     if (mqtt) { mqtt.close(); mqtt = null; }
     if (bc) { bc.close(); bc = null; }
   }
@@ -786,7 +867,7 @@
     };
 
     if (typeof BroadcastChannel !== 'undefined') {
-      bc = new BroadcastChannel(`${IS_PREVIEW ? 'wow-deathroll-preview2' : 'wow-deathroll-v3'}-${code}`);
+      bc = new BroadcastChannel(`${IS_PREVIEW ? 'wow-deathroll-preview4' : 'wow-deathroll-v4'}-${code}`);
       bc.onmessage = (ev) => { if (ev.data && ev.data.msg) handleInbound(ev.data.topic, ev.data.msg, true); };
     }
 
@@ -815,7 +896,7 @@
     }
   }
 
-  // --- Authoritative Round & 32-Perk Balanced Engine ---
+  // --- Rounds (the rules themselves live in engine.js) ---
   function computePot() {
     if (!room) return 0;
     const base = room.players.length >= 3 ? room.wager * (room.players.length - 1) : room.wager;
@@ -833,55 +914,32 @@
   }
   const roundLocked = () => ui.animating || (room.round.active && !room.round.finished);
 
-  function advanceTurnIndex(curIdx, dir, len) {
-    return (curIdx + (dir || 1) + len) % len;
-  }
-
   function startNewRound(wagerOverride = null, announce = true, isDouble = false) {
     if (!room) return;
     clearTimeout(botTimer);
+    pendingChoices = {};
     ui.roundId = newRoundId();
     resetRoundFlags();
     const asked = Math.max(1, Math.floor(wagerOverride !== null ? wagerOverride : room.wager));
     room.wager = Math.min(asked, wagerLimit());
     if (room.wager < asked) appendLog('system', `Wager capped at ${formatGold(room.wager)} — the most everyone at the table can cover.`);
     const startMax = Math.max(2, room.wager * room.mult);
-    room.players.forEach((p) => { p.spentPerks = []; });
+    room.players.forEach(ENGINE.resetPlayer);
+    ui.localDrafts = {};
     room.round = {
       id: ui.roundId, isDouble,
       active: false, finished: false, startMax, currentMax: startMax,
-      potBonusMult: 1, direction: 1, rollCount: 0,
-      silencedBy: null, mortalArmed: false, aggressiveBy: null, heroismIds: [],
+      potBonusMult: 1, rollCount: 0,
+      begun: false, prevMax: 0, doom: 0, doomDeep: false, lastCast: null, heroismIds: [], draftedIds: [],
       turnIndex: 0, rollSeq: room.round.rollSeq, lastRoll: null, loserId: null, winnerIds: []
     };
     if (announce) appendLog('system', `New round — ${formatGold(room.wager)} wager (Pot ${formatGold(computePot())}), start 1–${formatNum(startMax)}.`);
     broadcastState(); renderTable();
   }
 
-  function hasUnusedPerk(player, perkId) {
-    return room && room.ruleset === 'perks' && player.perks.includes(perkId) && !player.spentPerks.includes(perkId);
-  }
-
   function perkAvailability(player, perkId) {
-    if (!room || !player || room.ruleset !== 'perks') return { usable: false, label: '' };
-    const p = PERKS[perkId];
-    if (!p) return { usable: false, label: '' };
-    const spent = (player.spentPerks || []).includes(perkId);
-    if (spent) return { usable: false, label: 'Used' };
-    if (p.kind !== 'active') return { usable: false, label: 'Passive' };
-
-    const r = room.round;
-    const isMyTurn = !r.finished && room.players.length >= 2 && room.players[r.turnIndex]?.id === player.id && !ui.animating;
-    if (!isMyTurn) return { usable: false, label: 'Active' };
-
-    if (perkId === 'ice_block' && r.currentMax < 4) return { usable: false, label: '4+ only' };
-    if (perkId === 'lay_on_hands' && r.currentMax > 20) return { usable: false, label: '≤20 only' };
-    if (perkId === 'bloodlust' && (r.potBonusMult || 1) >= 2) return { usable: false, label: 'Max 2×' };
-    if (perkId === 'innervate' && (player.spentPerks || []).length === 0) return { usable: false, label: 'No spent' };
-    if ((perkId === 'pw_shield' || perkId === 'cursed_idol') && r.currentMax >= r.startMax) return { usable: false, label: 'At max' };
-    if (perkId === 'blink' && r.currentMax <= 3) return { usable: false, label: 'At min' };
-    if (perkId === 'death_grip' && r.currentMax <= 4) return { usable: false, label: 'At min' };
-    return { usable: true, label: 'Cast' };
+    const a = ENGINE.availability(room, player, perkId);
+    return a.usable && ui.animating ? { usable: false, label: a.label } : a;
   }
 
   function recordActivePerkCast(actorId, perkId) {
@@ -900,313 +958,65 @@
     if (perkId === 'lay_on_hands' || perkId === 'pw_shield') ui.roundFlags.usedEmergency = true;
     if (perkId === 'bloodlust') ui.roundFlags.usedBloodlust = true;
     if (perkId === 'far_sight') ui.roundFlags.usedFarSight = true;
-    if (perkId === 'blink' && room && room.round.rollCount === 0) ui.roundFlags.usedOpener = true;
+    if (room && room.round.rollCount === 0) ui.roundFlags.usedOpener = true;
   }
 
-  function resolveRollForActor(actorId, forcedValue = null, viaPerk = null, safeRoll = false) {
-    if (!room || room.round.finished || room.players.length < 2) return;
-    const actor = room.players[room.round.turnIndex];
-    if (!actor || actor.id !== actorId) return;
-
-    const silenced = Boolean(room.round.silencedBy && room.round.silencedBy !== actor.id);
-    const mortalArmed = Boolean(room.round.mortalArmed);
-    const aggressiveAgainstMe = Boolean(room.round.aggressiveBy && room.round.aggressiveBy !== actor.id);
-    const isOpeningRoll = (room.round.rollCount || 0) === 0;
-
-    if (silenced) room.round.silencedBy = null;
-    room.round.mortalArmed = false;
-    if (aggressiveAgainstMe) room.round.aggressiveBy = null;
-    if (mortalArmed) room.round.aggressiveBy = actor.id;
-
-    let currentMax = room.round.currentMax;
-    const events = [];
-    const goldPayouts = [];
-    const achTriggers = [];
-
-    if (viaPerk) events.push(`${actor.name} cast ${PERKS[viaPerk].name}!`);
-    if (silenced) events.push(`Counterspell silenced ${actor.name}'s passives!`);
-
-    // Pre-roll passive cushions (unless silenced)
-    if (!silenced && room.ruleset === 'perks') {
-      if (currentMax === 2 && hasUnusedPerk(actor, 'last_stand')) {
-        actor.spentPerks.push('last_stand');
-        currentMax = 3;
-        events.push(`🦁 Last Stand raised ceiling 2 → 3!`);
-        achTriggers.push({ playerId: actor.id, id: 'grit_thorns' });
-      }
-      if (aggressiveAgainstMe && hasUnusedPerk(actor, 'frost_armor')) {
-        actor.spentPerks.push('frost_armor');
-        currentMax = Math.min(room.round.startMax, currentMax + 2);
-        events.push(`🧊 Frost Armor cushioned ceiling to ${formatNum(currentMax)}!`);
-      }
-      if (isOpeningRoll && actor.perks.includes('battle_shout')) {
-        actor.net += 20;
-        goldPayouts.push({ playerId: actor.id, amount: 20 });
-        events.push(`📣 Battle Shout tip: +20g!`);
-      }
-    }
-
-    let value;
-    if (forcedValue !== null) {
-      value = Math.max(1, Math.min(currentMax, forcedValue));
-    } else if (safeRoll && currentMax >= 4) {
-      value = secureRandomInt(currentMax - 1) + 1;
-    } else if (!silenced && currentMax > 50 && hasUnusedPerk(actor, 'windfury')) {
-      actor.spentPerks.push('windfury');
-      const r1 = secureRandomInt(currentMax), r2 = secureRandomInt(currentMax);
-      value = Math.min(r1, r2);
-      events.push(`🌪 Windfury rolled ${formatNum(r1)} & ${formatNum(r2)} → kept ${formatNum(value)}!`);
-    } else {
-      value = secureRandomInt(currentMax);
-    }
-
-    // Passive death-save perks (checked sequentially so stacked saves never waste or fail silently)
-    let savedByPerk = false;
-    if (!silenced && value === 1) {
-      if (hasUnusedPerk(actor, 'cheat_death') && currentMax >= 10) {
-        actor.spentPerks.push('cheat_death');
-        value = 4;
-        savedByPerk = true;
-        events.push(`💀 Cheat Death deflected an early 1 → survived at 4!`);
-      } else if (hasUnusedPerk(actor, 'divine_shield')) {
-        actor.spentPerks.push('divine_shield');
-        value = Math.min(currentMax, 3);
-        savedByPerk = true;
-        events.push(`🛡 Divine Shield absorbed a 1 → survived at ${value}!`);
-      } else if (hasUnusedPerk(actor, 'reincarnation')) {
-        actor.spentPerks.push('reincarnation');
-        const ankhMax = Math.min(room.round.startMax, Math.max(2, currentMax + 2));
-        value = ankhMax <= 2 ? 2 : (secureRandomInt(ankhMax - 1) + 1);
-        savedByPerk = true;
-        events.push(`⚡ Reincarnation! Ankh revived ${actor.name} at ${formatNum(value)} (2–${formatNum(ankhMax)})!`);
-      }
-    }
-
-    // Post-roll modifiers (if survived)
-    if (value > 1) {
-      if (mortalArmed && value > 2) {
-        value = Math.max(2, value - 2);
-        events.push(`🩸 Mortal Strike shaved ceiling to ${value}!`);
-      }
-      if (!silenced && room.ruleset === 'perks') {
-        if (value > 2 && currentMax <= 15 && actor.perks.includes('execute')) {
-          value = Math.max(2, value - 1);
-          events.push(`⚔ Execute shaved ceiling to ${value}!`);
-        }
-        if (currentMax <= 5 && actor.perks.includes('thorns')) {
-          actor.net += 40;
-          goldPayouts.push({ playerId: actor.id, amount: 40 });
-          achTriggers.push({ playerId: actor.id, id: 'grit_thorns' });
-          events.push(`🌹 Thorns grit bonus: +40g!`);
-        }
-        if (value < 20 && value % 2 === 0 && actor.perks.includes('shadowstep')) {
-          actor.net += 35;
-          goldPayouts.push({ playerId: actor.id, amount: 35 });
-          achTriggers.push({ playerId: actor.id, id: 'blessed_roll' });
-          events.push(`🌑 Shadowstep bounty: +35g!`);
-        }
-        if (value < 15 && value % 2 === 1 && actor.perks.includes('vampiric')) {
-          actor.net += 25;
-          goldPayouts.push({ playerId: actor.id, amount: 25 });
-          achTriggers.push({ playerId: actor.id, id: 'blessed_roll' });
-          events.push(`🦇 Vampiric Embrace: +25g!`);
-        }
-        if ((value === 2 || value === 3) && actor.perks.includes('heroism')) {
-          if (!room.round.heroismIds) room.round.heroismIds = [];
-          if (!room.round.heroismIds.includes(actor.id)) room.round.heroismIds.push(actor.id);
-          events.push(`📯 Heroism empowered (+40% win bonus)!`);
-        }
-      }
-    }
-
-    const seq = room.round.rollSeq + 1;
-    room.round.active = true;
-    room.round.rollSeq = seq;
-    room.round.rollCount = (room.round.rollCount || 0) + 1;
-    room.round.lastRoll = {
-      seq, playerId: actor.id, name: actor.name, cls: actor.cls,
-      value, max: currentMax, savedByPerk, isOpeningRoll,
-      perkEvent: events.length ? events.join(' ') : null,
-      goldPayouts, achTriggers
-    };
-
-    if (value === 1) {
-      room.round.currentMax = 1;
-      room.round.finished = true;
-      room.round.loserId = actor.id;
-      const winners = room.players.filter((p) => p.id !== actor.id);
-      room.round.winnerIds = winners.map((w) => w.id);
-      const unitStake = Math.round(room.wager * (room.round.potBonusMult || 1));
-      const loserLoss = unitStake * winners.length;
-      const refund = (!silenced && room.ruleset === 'perks' && actor.perks.includes('soulstone')) ? Math.round(loserLoss * 0.35) : 0;
-      actor.net -= (loserLoss - refund);
-      if (Number.isFinite(actor.bank)) actor.bank = Math.max(0, actor.bank - (loserLoss - refund));
-      winners.forEach((w) => {
-        const tax = (room.ruleset === 'perks' && w.perks.includes('goblin_tax')) ? Math.round(unitStake * 0.2) : 0;
-        const bril = (room.ruleset === 'perks' && room.round.rollCount >= 8 && w.perks.includes('arcane_bril')) ? Math.round(unitStake * 0.3) : 0;
-        const hero = ((room.round.heroismIds || []).includes(w.id)) ? Math.round(unitStake * 0.4) : 0;
-        w.net += unitStake + tax + bril + hero;
-        if (Number.isFinite(w.bank)) w.bank += unitStake + tax + bril + hero;
-      });
-    } else {
-      room.round.currentMax = value;
-      room.round.turnIndex = advanceTurnIndex(room.round.turnIndex, room.round.direction, room.players.length);
-    }
-
+  // Share whatever the engine just did, then animate it here.
+  function commit(result) {
+    if (!result) return;
     broadcastState();
     applyStateUpdate(room);
+  }
+  const rollForActor = (actorId) => commit(ENGINE.resolveRoll(room, actorId, { rng: secureRandomInt }));
+
+  function offerChoice(title, desc, options, onPick) {
+    el.loadedTitle.textContent = title;
+    el.loadedDesc.textContent = desc;
+    el.loadedOptions.innerHTML = options.map((o, i) => `
+      <button type="button" class="loaded-btn" data-i="${i}">
+        <span class="muted-xs">${escapeHtml(o.top)}</span>
+        <strong class="mono-num">${escapeHtml(o.big)}</strong>
+        <span class="muted-xs">${escapeHtml(o.sub)}</span>
+      </button>`).join('');
+    el.loadedOptions.querySelectorAll('.loaded-btn').forEach((btn) => btn.addEventListener('click', () => {
+      el.modalLoaded.close();
+      onPick(options[Number(btn.dataset.i)]);
+    }));
+    if (!el.modalLoaded.open) el.modalLoaded.showModal();
+  }
+
+  function showChoiceDialog(perkId, max, dice, onSelect) {
+    const verdict = (v) => v === 1 ? 'Death!' : v <= 3 ? 'Aggressive' : 'Safe';
+    if (perkId === 'loaded_bone') {
+      offerChoice('Loaded Bone Die', 'Pick the roll that counts. High keeps the round going, low puts the next player in trouble.',
+        dice.map((v, i) => ({ top: `Die ${i + 1} (1–${formatNum(max)})`, big: formatNum(v), sub: verdict(v), idx: i, v })),
+        (o) => onSelect(o.idx, o.v));
+    } else {
+      const peek = dice[0];
+      offerChoice('Far Sight', `You see a ${formatNum(peek)} coming (1–${formatNum(max)}). Keep it or roll again.`, [
+        { top: 'Keep it', big: formatNum(peek), sub: verdict(peek), idx: 0, v: peek },
+        { top: 'Roll again', big: '?', sub: `1–${formatNum(max)}`, idx: -1, v: 0 }
+      ], (o) => onSelect(o.idx, o.v));
+    }
   }
 
   function useActivePerk(actorId, perkId) {
     if (!room || room.round.finished || room.players.length < 2) return;
     const actor = room.players[room.round.turnIndex];
-    if (!actor || actor.id !== actorId || !hasUnusedPerk(actor, perkId)) return;
-    const avail = perkAvailability(actor, perkId);
-    if (!avail.usable) return;
+    if (!actor || actor.id !== actorId || !ENGINE.perksOf(actor).includes(perkId) || !perkAvailability(actor, perkId).usable) return;
 
-    const myId = ui.mode === 'gauntlet' ? 'hero' : ui.mode === 'local' ? 'local_1' : ui.myPeerId;
-
-    if (perkId === 'loaded_bone') {
-      const max = room.round.currentMax;
-      const a = secureRandomInt(max), b = secureRandomInt(max);
-      el.loadedTitle.textContent = 'Loaded Bone Die';
-      el.loadedDesc.textContent = 'Pick which die to lock in — high to stay safe, or low to pressure the table.';
-      el.loadedOptions.innerHTML = [a, b].map((v, i) => `
-        <button type="button" class="loaded-btn" data-val="${v}">
-          <span class="muted-xs">Die ${i + 1} (1–${formatNum(max)})</span>
-          <strong class="mono-num">${formatNum(v)}</strong>
-          <span class="muted-xs">${v === 1 ? 'Death!' : v <= 3 ? 'Aggressive' : 'Safe'}</span>
-        </button>`).join('');
-      el.loadedOptions.querySelectorAll('.loaded-btn').forEach((btn) => btn.addEventListener('click', () => {
-        const chosen = Number(btn.dataset.val);
-        el.modalLoaded.close();
-        recordActivePerkCast(actor.id, 'loaded_bone');
-        if (ui.mode === 'online' && !ui.isHost) {
-          sendPacket('perk_use', { id: ui.myPeerId, perkId: 'loaded_bone', chosenValue: chosen });
-        } else {
-          actor.spentPerks.push('loaded_bone');
-          resolveRollForActor(actor.id, chosen, 'loaded_bone');
-        }
-      }));
-      el.modalLoaded.showModal();
-      return;
-    }
-
-    if (perkId === 'far_sight') {
-      const max = room.round.currentMax;
-      const peek = secureRandomInt(max);
-      const fee = Math.max(5, Math.round(room.wager * 0.1));
-      el.loadedTitle.textContent = 'Far Sight Peek';
-      el.loadedDesc.textContent = `You foresee rolling ${formatNum(peek)} (1–${formatNum(max)}). Lock it in, or pay ${formatGold(fee)} to roll fresh.`;
-      el.loadedOptions.innerHTML = `
-        <button type="button" class="loaded-btn" data-action="lock">
-          <span class="muted-xs">Keep Vision</span>
-          <strong class="mono-num">${formatNum(peek)}</strong>
-          <span class="muted-xs">${peek === 1 ? 'Death!' : 'Lock In'}</span>
-        </button>
-        <button type="button" class="loaded-btn" data-action="reroll">
-          <span class="muted-xs">Reject Vision</span>
-          <strong class="mono-num">🎲</strong>
-          <span class="muted-xs">Roll Fresh (-${formatGold(fee)})</span>
-        </button>`;
-      el.loadedOptions.querySelectorAll('.loaded-btn').forEach((btn) => btn.addEventListener('click', () => {
-        const keep = btn.dataset.action === 'lock';
-        el.modalLoaded.close();
-        recordActivePerkCast(actor.id, 'far_sight');
-        if (!keep && actor.id === myId && activeAccount()) {
-          activeAccount().gold = Math.max(0, activeAccount().gold - fee);
-          saveAccounts(); renderTopbarAccount();
-        }
-        const finalVal = keep ? peek : secureRandomInt(max);
-        if (ui.mode === 'online' && !ui.isHost) {
-          sendPacket('perk_use', { id: ui.myPeerId, perkId: 'far_sight', chosenValue: finalVal });
-        } else {
-          actor.spentPerks.push('far_sight');
-          resolveRollForActor(actor.id, finalVal, 'far_sight');
-        }
-      }));
-      el.modalLoaded.showModal();
+    if (perkId === 'loaded_bone' || perkId === 'far_sight') {
+      const { max, dice } = ENGINE.choiceDice(room, perkId, secureRandomInt);
+      showChoiceDialog(perkId, max, dice, (idx, v) => {
+        recordActivePerkCast(actor.id, perkId);
+        const finalVal = (perkId === 'far_sight' && idx === -1) ? secureRandomInt(max) : v;
+        commit(ENGINE.castWithChoice(room, actor.id, perkId, finalVal, secureRandomInt));
+      });
       return;
     }
 
     recordActivePerkCast(actor.id, perkId);
-    actor.spentPerks.push(perkId);
-    room.round.active = true;
-
-    if (perkId === 'ice_block') {
-      resolveRollForActor(actor.id, null, 'ice_block', true);
-      return;
-    }
-
-    let note = '';
-    const goldPayouts = [];
-    if (perkId === 'vanish') {
-      if (room.round.currentMax <= 5) {
-        room.round.currentMax = Math.min(room.round.startMax, room.round.currentMax + 1);
-      }
-      room.round.turnIndex = advanceTurnIndex(room.round.turnIndex, room.round.direction, room.players.length);
-      note = `💨 ${actor.name} casts Vanish! Passed ceiling ${formatNum(room.round.currentMax)} to ${room.players[room.round.turnIndex].name}.`;
-    } else if (perkId === 'bloodlust') {
-      room.round.potBonusMult = Math.min(2, (room.round.potBonusMult || 1) + 0.5);
-      note = `🔥 ${actor.name} casts Bloodlust! Pot raised to ${formatGold(computePot())}!`;
-    } else if (perkId === 'blink') {
-      room.round.currentMax = Math.max(3, Math.ceil(room.round.currentMax / 2));
-      room.round.aggressiveBy = actor.id;
-      note = `✨ ${actor.name} casts Blink! Ceiling halved to ${formatNum(room.round.currentMax)}!`;
-    } else if (perkId === 'death_grip') {
-      room.round.currentMax = Math.max(4, Math.floor(room.round.currentMax * 0.8));
-      room.round.aggressiveBy = actor.id;
-      note = `⛓ ${actor.name} casts Death Grip! Ceiling pulled down to ${formatNum(room.round.currentMax)}.`;
-    } else if (perkId === 'pw_shield') {
-      room.round.currentMax = Math.min(room.round.startMax, room.round.currentMax + 3);
-      note = `🔆 ${actor.name} casts Power Word: Shield (+3 ceiling → ${formatNum(room.round.currentMax)}).`;
-    } else if (perkId === 'sap') {
-      if (room.players.length >= 3) {
-        room.round.direction = -(room.round.direction || 1);
-        note = `💫 ${actor.name} casts Sap! Turn order reversed!`;
-      } else {
-        room.round.currentMax = Math.min(room.round.startMax, room.round.currentMax + 1);
-        note = `💫 ${actor.name} casts Sap (+1 ceiling cushion → ${formatNum(room.round.currentMax)}).`;
-      }
-    } else if (perkId === 'mortal_strike') {
-      room.round.mortalArmed = true;
-      note = `🩸 ${actor.name} readies Mortal Strike (-2 extra off next safe roll)!`;
-    } else if (perkId === 'cursed_idol') {
-      room.round.currentMax = Math.min(room.round.startMax, Math.max(room.round.currentMax + 2, Math.ceil(room.round.currentMax * 1.5)));
-      note = `🗿 ${actor.name} invokes Cursed Idol! Ceiling raised to ${formatNum(room.round.currentMax)}.`;
-    } else if (perkId === 'polymorph') {
-      const low = Math.max(3, Math.floor(room.round.currentMax * 0.5));
-      const high = Math.min(room.round.startMax, Math.max(low + 1, Math.ceil(room.round.currentMax * 1.25)));
-      room.round.currentMax = low + secureRandomInt(high - low + 1) - 1;
-      note = `🐑 ${actor.name} casts Polymorph! Ceiling scrambled to ${formatNum(room.round.currentMax)}!`;
-    } else if (perkId === 'lay_on_hands') {
-      room.round.currentMax = Math.ceil((room.round.currentMax + room.round.startMax) / 2);
-      note = `🙏 ${actor.name} casts Lay on Hands! Ceiling restored to ${formatNum(room.round.currentMax)}!`;
-    } else if (perkId === 'counterspell') {
-      room.round.silencedBy = actor.id;
-      note = `🔮 ${actor.name} casts Counterspell! Opponent's next roll passives are silenced.`;
-    } else if (perkId === 'innervate') {
-      const others = actor.spentPerks.filter((id) => id !== 'innervate');
-      const restored = others.length ? others[0] : null;
-      actor.spentPerks = actor.spentPerks.filter((id) => id !== restored);
-      note = restored
-        ? `🌿 ${actor.name} casts Innervate! Refreshed ${PERKS[restored].name}.`
-        : `🌿 ${actor.name} casts Innervate.`;
-    } else if (perkId === 'pick_pocket') {
-      const stolen = Math.min(150, Math.max(10, Math.round(room.wager * 0.15)));
-      actor.net += stolen;
-      goldPayouts.push({ playerId: actor.id, amount: stolen });
-      note = `🗡 ${actor.name} casts Pick Pocket and siphons +${formatGold(stolen)}!`;
-    }
-
-    room.round.rollSeq += 1;
-    room.round.lastRoll = {
-      seq: room.round.rollSeq, playerId: actor.id, name: actor.name, cls: actor.cls,
-      value: room.round.currentMax, max: room.round.currentMax, nonRoll: true, perkEvent: note,
-      goldPayouts, achTriggers: []
-    };
-    broadcastState();
-    applyStateUpdate(room);
+    commit(ENGINE.castPerk(room, actor.id, perkId, { rng: secureRandomInt }));
   }
 
   function onRemoteMessage(msg) {
@@ -1225,6 +1035,19 @@
       }
       return;
     }
+    if (msg.kind === 'perk_choice') {
+      if (ui.isHost || !room || msg.from !== room.hostId) return;
+      const { to, perkId, max, dice } = msg.payload || {};
+      if (to !== ui.myPeerId || (perkId !== 'loaded_bone' && perkId !== 'far_sight')) return;
+      if (!Array.isArray(dice) || !dice.length || !Number.isFinite(max)) return;
+      const cleanMax = cleanInt(max, 2, MAX_WAGER * 10, 100);
+      const cleanDice = dice.slice(0, 3).map((d) => cleanInt(d, 1, cleanMax, 1));
+      showChoiceDialog(perkId, cleanMax, cleanDice, (pickIndex) => {
+        recordActivePerkCast(ui.myPeerId, perkId);
+        sendPacket('perk_use', { id: ui.myPeerId, perkId, pickIndex });
+      });
+      return;
+    }
     if (msg.kind === 'chat') {
       const raw = msg.payload || {};
       const p = { name: cleanText(raw.name, 18), cls: raw.cls, text: cleanText(raw.text, 240), emote: raw.emote === true };
@@ -1239,10 +1062,10 @@
       if (existing) {
         existing.name = p.name; existing.cls = p.cls; existing.title = p.title;
         existing.emblem = p.emblem; existing.card = p.card; existing.frame = p.frame;
-        existing.playtester = p.playtester; existing.bank = p.bank;
-        if (p.perks.length) existing.perks = p.perks;
+        existing.playtester = p.playtester; existing.creator = p.creator; existing.bank = p.bank;
+        if (p.perks.length && !room.round.active) existing.perks = p.perks.slice(0, slotsFor(room));
       } else if (room.players.length < MAX_PLAYERS && msg.kind === 'join') {
-        room.players.push({ ...p, net: 0, perks: [], spentPerks: [] });
+        room.players.push({ ...p, net: 0, perks: [], spentPerks: [], forged: [], extra: [], fx: {} });
         appendLog('system', `${styledName(p)} joined (${room.players.length}/${MAX_PLAYERS}).`);
         if (!room.round.active && room.wager > wagerLimit()) { startNewRound(null, false); return; }
       }
@@ -1258,38 +1081,62 @@
     if (msg.kind === 'perk_pick') {
       const p = room.players.find((x) => x.id === msg.from);
       const { perkId, replaceIndex } = msg.payload || {};
-      if (p && has(PERKS, perkId) && !p.perks.includes(perkId)) {
+      const maxSlots = slotsFor(room);
+      if (!room.round.draftedIds) room.round.draftedIds = [];
+      if (room.round.active && !room.round.finished) return;
+      if (!p || room.round.draftedIds.includes(p.id)) return;
+      if (has(PERKS, perkId) && !p.perks.includes(perkId)) {
         if (Number.isInteger(replaceIndex) && replaceIndex >= 0 && replaceIndex < p.perks.length) {
           const oldId = p.perks[replaceIndex];
           p.perks[replaceIndex] = perkId;
           p.spentPerks = (p.spentPerks || []).filter((id) => id !== oldId);
-          appendLog('perk', `${styledName(p)} swapped ${PERKS[oldId].name} → ${PERKS[perkId].icon} ${PERKS[perkId].name}.`);
+          appendLog('perk', `${styledName(p)} swapped ${PERKS[oldId].name} for ${PERKS[perkId].name}.`);
         } else {
-          if (p.perks.length >= 3) p.perks.shift();
+          if (p.perks.length >= maxSlots) p.perks.shift();
           p.perks.push(perkId);
-          appendLog('perk', `${styledName(p)} drafted ${PERKS[perkId].icon} ${PERKS[perkId].name}.`);
+          appendLog('perk', `${styledName(p)} drafted ${PERKS[perkId].name}.`);
         }
+        room.round.draftedIds.push(p.id);
         broadcastState(); renderTable();
       }
       return;
     }
-    if (msg.kind === 'perk_use') {
-      const { perkId, chosenValue } = msg.payload || {};
+    if (msg.kind === 'perk_choice_req') {
+      const { perkId } = msg.payload || {};
       const actor = room.players[room.round.turnIndex];
       if (!actor || actor.id !== msg.from) return;
-      if ((perkId === 'loaded_bone' || perkId === 'far_sight') && Number.isFinite(chosenValue) && hasUnusedPerk(actor, perkId)) {
-        actor.spentPerks.push(perkId);
-        resolveRollForActor(actor.id, Math.max(1, Math.min(room.round.currentMax, chosenValue)), perkId);
-      } else {
-        useActivePerk(msg.from, perkId);
-      }
+      if (perkId !== 'loaded_bone' && perkId !== 'far_sight') return;
+      if (!ENGINE.perksOf(actor).includes(perkId) || !perkAvailability(actor, perkId).usable) return;
+      const cur = pendingChoices[msg.from];
+      const reuse = cur && cur.roundId === room.round.id && cur.rollSeq === room.round.rollSeq && cur.perkId === perkId;
+      const offer = reuse ? cur : { roundId: room.round.id, rollSeq: room.round.rollSeq, perkId, ...ENGINE.choiceDice(room, perkId, secureRandomInt) };
+      pendingChoices[msg.from] = offer;
+      sendPacket('perk_choice', { to: msg.from, perkId, max: offer.max, dice: offer.dice });
       return;
     }
-    if (msg.kind === 'roll_req') { resolveRollForActor(msg.from); return; }
+    if (msg.kind === 'perk_use') {
+      const { perkId, pickIndex } = msg.payload || {};
+      const actor = room.players[room.round.turnIndex];
+      if (!actor || actor.id !== msg.from) return;
+      if (!has(PERKS, perkId) || !ENGINE.perksOf(actor).includes(perkId)) return;
+      if (perkId === 'loaded_bone' || perkId === 'far_sight') {
+        const saved = pendingChoices[msg.from];
+        if (!saved || saved.roundId !== room.round.id || saved.rollSeq !== room.round.rollSeq || saved.perkId !== perkId) return;
+        let value = null;
+        if (perkId === 'far_sight' && pickIndex === -1) value = secureRandomInt(saved.max);
+        else if (Number.isInteger(pickIndex) && pickIndex >= 0 && pickIndex < saved.dice.length) value = saved.dice[pickIndex];
+        if (value === null) return;
+        delete pendingChoices[msg.from];
+        commit(ENGINE.castWithChoice(room, actor.id, perkId, value, secureRandomInt));
+      } else useActivePerk(msg.from, perkId);
+      return;
+    }
+    if (msg.kind === 'roll_req') { rollForActor(msg.from); return; }
     if (msg.kind === 'leave') {
       const idx = room.players.findIndex((x) => x.id === msg.from);
       if (idx !== -1 && msg.from !== ui.myPeerId) {
         const [rem] = room.players.splice(idx, 1);
+        delete pendingChoices[msg.from];
         appendLog('system', `${styledName(rem)} left the table.`);
         if (room.round.turnIndex >= room.players.length) room.round.turnIndex = 0;
         broadcastState(); renderTable();
@@ -1311,9 +1158,6 @@
     if (lr.playerId === myId) {
       if (lr.max <= 5) ui.roundFlags.lowStart = true;
       if (lr.savedByPerk) ui.roundFlags.usedSavePerk = true;
-      if (lr.isOpeningRoll && lr.perkEvent && (lr.perkEvent.includes('Battle Shout') || lr.perkEvent.includes('Windfury'))) {
-        ui.roundFlags.usedOpener = true;
-      }
     }
   }
 
@@ -1331,6 +1175,7 @@
         applyClientRollSideEffects(lr);
         appendLog('perk', escapeHtml(lr.perkEvent));
         showPerkCallout(lr.perkEvent);
+        if (snapshot.round.finished) { playDeathToll(); recordMatchOutcome(snapshot, ui.mode === 'gauntlet' ? 'hero' : ui.mode === 'local' ? 'local_1' : ui.myPeerId); } // a perk ended the round
         renderTable(); scheduleBotIfNeeded();
       } else {
         animateRoll(lr, snapshot);
@@ -1344,12 +1189,23 @@
   // Finish any roll still animating right now, so its result is never dropped.
   function flushRoll() { if (pendingRoll) pendingRoll(); }
 
+  function rollDurationMs(max) {
+    if (max <= 2) return 1850;
+    if (max <= 5) return 1480;
+    if (max <= 10) return 1180;
+    if (max <= 20) return 900;
+    if (max <= 50) return 660;
+    if (max <= 250) return 460;
+    return 300;
+  }
+
   function animateRoll(lr, liveRoom) {
     flushRoll();
     const snapshot = JSON.parse(JSON.stringify(liveRoom)); // the host mutates its room in place
     ui.animating = true; pendingRoll = finish; renderControlsOnly();
-    const duration = lr.max <= 10 ? 440 : 280;
-    const start = performance.now(); let lastTick = 0;
+    const duration = rollDurationMs(lr.max);
+    const lowTension = lr.max <= 10;
+    const start = performance.now(); let lastTick = 0; let lastShown = null;
     el.rollNumber.classList.remove('is-dead', 'is-clutch', 'is-impact');
     el.rollNumber.classList.add('is-rolling');
 
@@ -1368,13 +1224,13 @@
       }
       const myId = ui.mode === 'gauntlet' ? 'hero' : ui.mode === 'local' ? 'local_1' : ui.myPeerId;
       const isMe = lr.playerId === myId;
-      const isDeath = lr.value === 1;
+      const isDeath = snapshot.round.finished;
       const isClutch = !isDeath && lr.value === 2 && lr.max >= 5;
 
       if (isDeath) {
         playDeathToll();
-        appendLog('death', `${styledName(lr)} rolls 1 (1-${formatNum(lr.max)})<span class="log-badge log-badge-dead">DEATH</span>`);
-        if (isMe && lr.max >= 20) unlockAchievement('curse_of_1');
+        appendLog('death', `${styledName(lr)} rolls ${formatNum(lr.value)} (1-${formatNum(lr.max)})<span class="log-badge log-badge-dead">DEATH</span>`);
+        if (isMe && lr.value === 1 && lr.max >= 20) unlockAchievement('curse_of_1');
         recordMatchOutcome(snapshot, myId);
       } else {
         playLock(isClutch);
@@ -1387,10 +1243,16 @@
 
     function step(now) {
       const t = Math.min(1, (now - start) / duration);
-      if (now - lastTick >= 28 + t * t * 65) {
+      const baseGap = lr.max <= 2 ? 75 : lr.max <= 5 ? 56 : lr.max <= 10 ? 44 : 28;
+      const slowSpan = lr.max <= 2 ? 320 : lr.max <= 5 ? 240 : lr.max <= 10 ? 175 : 70;
+      if (now - lastTick >= baseGap + Math.pow(t, 2.2) * slowSpan) {
         lastTick = now;
-        el.rollNumber.textContent = formatNum(secureRandomInt(lr.max));
-        playTick(360 + (1 - t) * 240);
+        let shown = secureRandomInt(lr.max);
+        if (lr.max >= 2 && shown === lastShown) shown = (shown % lr.max) + 1;
+        lastShown = shown;
+        el.rollNumber.textContent = formatNum(shown);
+        const pitch = lowTension ? (220 + (1 - t) * 200) : (360 + (1 - t) * 240);
+        playTick(pitch);
       }
       if (t < 1) rollFrame = requestAnimationFrame(step);
       else finish();
@@ -1409,17 +1271,16 @@
     acct.roundsPlayed += 1;
     const won = snapshot.round.winnerIds.includes(myId);
     const unitStake = Math.round(snapshot.wager * (snapshot.round.potBonusMult || 1));
-    const bonusXp = (snapshot.ruleset === 'perks' && meSeated.perks.includes('mark_wild')) ? 15 : 0;
+    const pay = ENGINE.payouts(snapshot, snapshot.players.find((p) => p.id === snapshot.round.loserId) || { id: snapshot.round.loserId, perks: [] });
 
     if (won) {
-      const tax = (snapshot.ruleset === 'perks' && meSeated.perks.includes('goblin_tax')) ? Math.round(unitStake * 0.2) : 0;
-      const heroBonus = ((snapshot.round.heroismIds || []).includes(myId)) ? Math.round(unitStake * 0.4) : 0;
-      const bril = (snapshot.ruleset === 'perks' && (snapshot.round.rollCount || 0) >= 8 && meSeated.perks.includes('arcane_bril')) ? Math.round(unitStake * 0.3) : 0;
-      acct.gold += unitStake + tax + heroBonus + bril;
+      const mine = pay.wins.find((w) => w.id === myId);
+      const winnings = mine ? mine.amount : unitStake;
+      acct.gold += winnings;
       acct.wins += 1; acct.winStreak += 1;
       if (acct.winStreak > acct.bestStreak) acct.bestStreak = acct.winStreak;
-      grantXp(45 + bonusXp);
-      appendLog('system', `${styledName(meSeated)} wins ${formatGold(unitStake + tax + heroBonus + bril)}!`);
+      grantXp(45);
+      appendLog('system', `${styledName(meSeated)} wins ${formatGold(winnings)}!`);
 
       unlockAchievement('first_blood');
       if (snapshot.ruleset === 'perks') unlockAchievement('roguelike_victor');
@@ -1442,18 +1303,27 @@
       if (ui.roundFlags.usedOpener) unlockAchievement('openers_edge');
       if (snapshot.round.isDouble || (ui.mode === 'gauntlet' && ui.gauntletStage >= 2)) unlockAchievement('tavern_legend');
       if (ui.mode === 'gauntlet' && ui.gauntletStage >= 3 && !acct.unlockedTitles.includes('kingslayer')) acct.unlockedTitles.push('kingslayer');
-      if (ui.mode === 'gauntlet' && ui.gauntletStage === GAUNTLET_BOSSES.length - 1) {
+      if (ui.mode === 'gauntlet' && ui.gauntletStage === 4) {
         unlockAchievement('gauntlet_king');
         // Perks carry between stages and can't be dropped, so an empty hand means none were drafted all run.
         if (meSeated.perks.length === 0) unlockAchievement('no_perks');
+        const cp = ui.gauntletRun && TIERS[ui.gauntletRun.tier] ? TIERS[ui.gauntletRun.tier].checkpoint : 0;
+        if (cp > 0 && runStages() > 5) {
+          ui.gauntletRun.lives += cp;
+          appendLog('system', `Checkpoint! The Spirit Healer grants +${cp} second chance for the endgame.`);
+          showPerkCallout(`Stage 5 cleared! +${cp} Spirit Healer second chance.`, 4500);
+        }
+      }
+      if (ui.mode === 'gauntlet' && ui.gauntletStage === runStages() - 1) {
+        const tier = ui.gauntletRun.tier;
+        acct.tiersCleared = Math.max(acct.tiersCleared || 0, TIER_IDS.indexOf(tier) + 1);
+        if (tier !== 'normal') unlockAchievement(`clear_${tier}`);
       }
     } else {
-      const totalLoss = unitStake * (snapshot.players.length - 1);
-      const refund = (snapshot.ruleset === 'perks' && meSeated.perks.includes('soulstone')) ? Math.round(totalLoss * 0.35) : 0;
-      acct.gold = Math.max(0, acct.gold - (totalLoss - refund));
+      acct.gold = Math.max(0, acct.gold - pay.loss);
       acct.losses += 1; acct.winStreak = 0;
-      grantXp(20 + bonusXp);
-      appendLog('system', `${styledName(meSeated)} pays ${formatGold(totalLoss - refund)}${refund ? ` (Soulstone saved ${formatGold(refund)})` : ''}.`);
+      grantXp(20);
+      appendLog('system', `${styledName(meSeated)} pays ${formatGold(pay.loss)}.`);
     }
     if (acct.roundsPlayed >= 5) unlockAchievement('tavern_regular');
     checkMetaUnlocks(acct);
@@ -1471,111 +1341,161 @@
     const actor = room.players[room.round.turnIndex];
     if (actor && actor.isBot) {
       clearTimeout(botTimer);
-      botTimer = setTimeout(() => resolveRollForActor(actor.id), room.round.currentMax <= 10 ? 700 : 480);
+      const justCast = room.round.lastRoll && room.round.lastRoll.nonRoll;
+      const delay = justCast ? 1100 : room.round.currentMax <= 5 ? 950 : room.round.currentMax <= 10 ? 780 : 520;
+      botTimer = setTimeout(() => commit(ENGINE.aiStep(room, secureRandomInt)), delay);
     }
   }
 
   // --- Perk Draft, Skip & Explicit Slot Swapping ---
   let pendingDraftPicks = [];
 
-  function applyDraftSelection(me, pid, replaceIndex = null) {
+  function applyDraftSelection(me, pick, replaceIndex = null) {
+    const pid = pick.id;
     el.modalDraft.close();
     closePerkTooltip();
     recordSeenPerk(pid);
+    ui.draftOffer = null;
+    ui.localDrafts[me.id] = (ui.localDrafts[me.id] || 0) + 1;
     if (ui.mode === 'online' && !ui.isHost) {
       sendPacket('perk_pick', { perkId: pid, replaceIndex });
       return;
     }
-    if (Number.isInteger(replaceIndex) && replaceIndex >= 0 && replaceIndex < me.perks.length) {
+    if (!me.forged) me.forged = [];
+    const maxSlots = slotsFor(room);
+    let msg;
+    if (pick.upgrade) msg = `${me.name}'s ${PERKS[pid].name} is now Titanforged.`;
+    else if (Number.isInteger(replaceIndex) && replaceIndex >= 0 && replaceIndex < me.perks.length) {
       const oldId = me.perks[replaceIndex];
       me.perks[replaceIndex] = pid;
       me.spentPerks = (me.spentPerks || []).filter((id) => id !== oldId);
-      playPerkCue();
-      const msg = `${me.name} swapped ${PERKS[oldId].name} → ${PERKS[pid].icon} ${PERKS[pid].name}.`;
-      appendLog('perk', escapeHtml(msg));
-      showPerkCallout(msg);
+      me.forged = me.forged.filter((id) => id !== oldId);
+      msg = `${me.name} swapped ${PERKS[oldId].name} for ${PERKS[pid].name}.`;
     } else {
-      if (me.perks.length >= 3) me.perks.shift();
+      if (me.perks.length >= maxSlots) me.forged = me.forged.filter((id) => id !== me.perks[0]), me.perks.shift();
       me.perks.push(pid);
-      playPerkCue();
-      const msg = `${me.name} drafted ${PERKS[pid].icon} ${PERKS[pid].name}.`;
-      appendLog('perk', escapeHtml(msg));
-      showPerkCallout(msg);
+      msg = `${me.name} drafted ${pick.forged ? 'a Titanforged ' : ''}${PERKS[pid].name}.`;
     }
+    if (pick.forged && !me.forged.includes(pid)) me.forged.push(pid);
+    if (ui.mode !== 'gauntlet') {
+      if (!room.round.draftedIds) room.round.draftedIds = [];
+      if (!room.round.draftedIds.includes(me.id)) room.round.draftedIds.push(me.id);
+    }
+    playPerkCue();
+    appendLog('perk', escapeHtml(msg));
+    showPerkCallout(msg);
     broadcastState(); renderTable();
+    finishDraft();
+  }
+
+  // Gauntlet runs open with two drafts in a row.
+  function finishDraft() {
+    if (ui.mode !== 'gauntlet' || ui.pendingDrafts <= 0) return;
+    ui.pendingDrafts -= 1;
+    ui.draftOffer = null;
+    if (ui.pendingDrafts > 0) openPerkDraft();
+    else renderTable();
   }
 
   // The opening draft pays nothing, or starting and leaving runs would print gold.
   const skipBonusActive = () => ui.mode === 'gauntlet' && ui.gauntletStage > 0;
 
+  const REROLL_COST = 50;
+  // What this pick would switch on with the perks already held.
+  function synergyHtml(perks, id) {
+    const s = ENGINE.synergyOf(perks, id);
+    const lines = s.duos.map((d) => `<div class="draft-link">${comboTag(d)} with ${escapeHtml(PERKS[d.perks.find((x) => x !== id)].name)}: ${escapeHtml(d.desc)}</div>`);
+    if (s.setBonus && perks.length < slotsFor(room)) lines.push(`<div class="draft-link">${schoolTag(s.school, ` ${s.count}`)} ${escapeHtml(s.setBonus)}</div>`);
+    return lines.join('');
+  }
+  const draftCardHtml = (id, forged, attrs, extra, foot) => `
+      <button type="button" class="draft-card ${forged ? 'is-forged' : ''}" style="--school:${SCHOOLS[PERKS[id].school].color}" ${attrs}>
+        ${perkIcon(id, 'is-large')}
+        <div class="draft-body">
+          <div class="draft-head"><span class="draft-name">${escapeHtml(PERKS[id].name)}</span>${schoolTag(PERKS[id].school)}</div>
+          ${forged ? forgedTag : ''}
+          <div class="draft-desc">${escapeHtml(ENGINE.describe(id, forged))}</div>
+          ${extra}
+          <div class="draft-type">${foot}</div>
+        </div>
+      </button>`;
+
   function renderDraftChoicesView(me, picks) {
-    const full = me.perks.length >= 3;
-    el.draftTitle.textContent = full ? 'Swap a Roguelike Perk' : 'Draft a Roguelike Perk';
+    const maxSlots = slotsFor(room);
+    const full = me.perks.length >= maxSlots;
+    el.draftTitle.textContent = `${ui.mode === 'local' ? `${me.name}: ` : ''}${full ? 'Swap a Perk' : 'Draft a Perk'}`;
     el.draftSub.textContent = full
-      ? 'You hold 3/3 perks — pick a boon to choose which slot to replace, or skip.'
-      : `Choose 1 of 3 boons (${me.perks.length}/3 slots filled), or skip.`;
+      ? `You hold ${maxSlots} perks. Pick one to swap in, or skip.`
+      : `Pick 1 of 3 (${me.perks.length} of ${maxSlots} slots filled).${ui.mode === 'gauntlet' && ui.pendingDrafts > 1 ? ' You get another draft after this.' : ''}`;
+    el.btnRerollDraft.hidden = false;
+    const acct = activeAccount();
+    el.btnRerollDraft.disabled = Boolean(ui.draftOffer && ui.draftOffer.rerolled) || !acct || acct.gold < REROLL_COST;
     el.btnDraftBack.hidden = true;
     el.btnSkipDraft.textContent = skipBonusActive() ? 'Skip (+50g)' : 'Skip Draft';
 
-    el.draftChoices.innerHTML = picks.map((p) => `
-      <button type="button" class="draft-card frame-${p.rarity}" data-perk="${p.id}">
-        <div class="draft-head">
-          <span class="draft-name">${p.icon} ${escapeHtml(p.name)}</span>
-          <span class="draft-rarity" style="color:var(--rarity-${p.rarity})">${p.rarity}</span>
-        </div>
-        <div class="draft-desc">${escapeHtml(p.desc)}</div>
-        <div class="draft-type">${p.kind === 'active' ? 'Active · Tap on your turn' : 'Passive · Auto-triggers'}</div>
-      </button>`).join('');
-
+    el.draftChoices.innerHTML = picks.map((x, i) => draftCardHtml(x.id, x.forged, `data-pick="${i}" data-perk="${x.id}"`,
+      x.upgrade ? `<div class="draft-link">Upgrades the one you hold. Now: ${escapeHtml(ENGINE.describe(x.id))}</div>` : synergyHtml(me.perks, x.id),
+      kindText(x.id, x.forged))).join('');
     el.draftChoices.querySelectorAll('.draft-card').forEach((card) => card.addEventListener('click', () => {
-      const pid = card.dataset.perk;
-      if (me.perks.length >= 3) {
-        renderSwapSlotView(me, pid);
-      } else {
-        applyDraftSelection(me, pid, null);
-      }
+      const pick = picks[Number(card.dataset.pick)];
+      if (me.perks.length >= maxSlots && !pick.upgrade) renderSwapSlotView(me, pick);
+      else applyDraftSelection(me, pick, null);
     }));
   }
 
-  function renderSwapSlotView(me, incomingPerkId) {
-    const incoming = PERKS[incomingPerkId];
-    el.draftTitle.textContent = `Equip ${incoming.icon} ${incoming.name}`;
-    el.draftSub.textContent = 'Choose which of your 3 equipped perks to replace:';
+  function swapResultHtml(perks, idx, incomingId) {
+    const next = perks.slice(); next[idx] = incomingId;
+    const on = [...ENGINE.bonusesFor(next).map((b) => schoolTag(b.school, ` ${b.count}`)), ...ENGINE.duosFor(next).map(comboTag)];
+    return `<div class="draft-link">${on.length ? `You'd have ${on.join(' ')}` : 'You\'d have no bonuses'}</div>`;
+  }
+
+  function renderSwapSlotView(me, pick) {
+    el.draftTitle.textContent = `Equip ${PERKS[pick.id].name}`;
+    el.draftSub.textContent = 'Choose which perk it replaces:';
     el.btnDraftBack.hidden = false;
     el.btnSkipDraft.textContent = 'Cancel';
+    el.btnRerollDraft.hidden = true;
+    el.draftChoices.innerHTML = me.perks.map((oldId, idx) => draftCardHtml(oldId, isForged(me, oldId), `data-slot="${idx}"`, swapResultHtml(me.perks, idx, pick.id), `Replace ${escapeHtml(PERKS[oldId].name)}`)).join('');
+    el.draftChoices.querySelectorAll('.draft-card').forEach((card) => card.addEventListener('click', () => applyDraftSelection(me, pick, Number(card.dataset.slot))));
+  }
 
-    el.draftChoices.innerHTML = me.perks.map((oldId, idx) => {
-      const oldP = PERKS[oldId];
-      return `
-        <button type="button" class="draft-card frame-${oldP.rarity}" data-slot="${idx}">
-          <div class="draft-head">
-            <span class="draft-name">Replace Slot ${idx + 1}: ${oldP.icon} ${escapeHtml(oldP.name)}</span>
-            <span class="draft-rarity" style="color:var(--rarity-${oldP.rarity})">${oldP.rarity}</span>
-          </div>
-          <div class="draft-desc">${escapeHtml(oldP.desc)}</div>
-          <div class="draft-type">Tap to swap in ${incoming.icon} ${escapeHtml(incoming.name)}</div>
-        </button>`;
-    }).join('');
-
-    el.draftChoices.querySelectorAll('.draft-card').forEach((card) => card.addEventListener('click', () => {
-      applyDraftSelection(me, incomingPerkId, Number(card.dataset.slot));
-    }));
+  function newOffer(me) {
+    const tier = ui.mode === 'gauntlet' ? TIERS[ui.gauntletRun.tier] : TIERS.normal;
+    return ENGINE.draftOffers(me.perks, { rand: rand01, forged: me.forged || [], forgeChance: tier.forgeOffer, upgrades: tier.forgeOffer > 0 && ui.gauntletStage >= 4, slots: slotsFor(room) });
+  }
+  function rerollDraft() {
+    const acct = activeAccount(), me = getMySeat();
+    if (!acct || !me || !ui.draftOffer || ui.draftOffer.rerolled || acct.gold < REROLL_COST) return;
+    acct.gold -= REROLL_COST; saveAccounts(); renderTopbarAccount();
+    ui.draftOffer.rerolled = true;
+    ui.draftOffer.picks = pendingDraftPicks = newOffer(me);
+    renderDraftChoicesView(me, pendingDraftPicks);
   }
 
   function openPerkDraft() {
     if (!room || room.ruleset !== 'perks') return;
     const me = getMySeat(); if (!me) return;
-    const pool = Object.values(PERKS).filter((p) => !me.perks.includes(p.id));
-    pendingDraftPicks = pool.sort(() => Math.random() - 0.5).slice(0, 3);
-    if (!pendingDraftPicks.length) return;
+    if (ui.mode !== 'gauntlet' && (room.round.draftedIds || []).includes(me.id)) return;
+    // The offer stays put until it's used, so closing and reopening can't fish for better perks.
+    const key = [ui.roundId, me.id, ui.pendingDrafts].join('|');
+    if (!ui.draftOffer || ui.draftOffer.key !== key) ui.draftOffer = { key, rerolled: false, picks: newOffer(me) };
+    pendingDraftPicks = ui.draftOffer.picks;
     renderDraftChoicesView(me, pendingDraftPicks);
-    el.modalDraft.showModal();
+    if (!el.modalDraft.open) el.modalDraft.showModal();
   }
 
   function getMySeat() {
     if (!room) return null;
     if (ui.mode === 'gauntlet') return room.players[0];
-    if (ui.mode === 'local') return room.players[room.round.turnIndex] || room.players[0];
+    if (ui.mode === 'local') {
+      // Same-screen play: between rounds each player who hasn't drafted yet gets a turn; during a round it's whoever is up.
+      if (!room.round.active || room.round.finished) {
+        const done = room.round.draftedIds || [];
+        const next = room.players.find((p) => !done.includes(p.id));
+        return next || room.players[room.round.turnIndex] || room.players[0];
+      }
+      return room.players[room.round.turnIndex] || room.players[0];
+    }
     return room.players.find((p) => p.id === ui.myPeerId) || null;
   }
 
@@ -1588,10 +1508,10 @@
     if (!inTable) return;
 
     if (ui.mode === 'gauntlet') {
-      el.roomCodeBadge.textContent = `RUN ${ui.gauntletStage + 1}/5`;
+      el.roomCodeBadge.textContent = `RUN ${ui.gauntletStage + 1}/${runStages()}`;
       el.copyTag.hidden = true;
       el.connDot.className = 'status-dot is-local';
-      el.connLabel.textContent = GAUNTLET_BOSSES[ui.gauntletStage].name;
+      el.connLabel.textContent = room ? room.players[1].name : '';
     } else if (ui.mode === 'local') {
       el.roomCodeBadge.textContent = 'LOCAL';
       el.copyTag.hidden = true;
@@ -1623,16 +1543,17 @@
         : isWin ? `<span class="seat-tag tag-win">Win</span>`
         : isTurn ? `<span class="seat-tag tag-turn">Rolling</span>` : '';
 
-      const perkIcons = (p.perks || []).map((id) => PERKS[id] ? PERKS[id].icon : '').join('');
+      const held = ENGINE.perksOf(p).filter((id) => PERKS[id]);
+      const perkIcons = held.map((id) => perkIcon(id, isForged(p, id) ? 'is-forged' : '')).join('');
       const subtitle = p.isBot
         ? `${p.botTitle} · ${WOW_CLASSES[p.cls].label}`
         : `${WOW_CLASSES[p.cls].label}${p.net !== 0 ? ` · ${p.net > 0 ? '+' : ''}${formatGold(p.net)}` : ''}`;
 
       renderCallingCard(cardEl, {
         name: p.name, cls: p.cls, title: p.title || 'none', rawName: Boolean(p.isBot),
-        emblem: p.emblem || 'die', card: p.card || 'goldshire', frame: p.frame || 'common', playtester: p.playtester,
-        subtitle, isMe: p.id === myId, isTurn, isDead, isWin, tagHtml, perkIcons,
-        seatId: p.perks && p.perks.length ? p.id : null
+        emblem: p.emblem || 'die', card: p.card || 'goldshire', frame: p.frame || 'common', playtester: p.playtester, creator: p.creator,
+        subtitle, notesHtml: r.finished ? '' : notesHtml(p), isMe: p.id === myId, isTurn, isDead, isWin, tagHtml, perkIcons,
+        seatId: held.length ? p.id : null
       });
       const perksBtn = cardEl.querySelector('[data-seat-perks]');
       if (perksBtn) {
@@ -1662,37 +1583,56 @@
   function renderPerksTray() {
     const show = room && room.ruleset === 'perks';
     el.perksTray.hidden = !show;
-    if (!show) { closePerkTooltip(); return; }
+    if (!show) { el.buildLine.hidden = true; closePerkTooltip(); return; }
 
     const me = getMySeat();
     const r = room.round;
-    const canDraftOrSwap = me && (!r.active || r.finished) && ui.mode !== 'gauntlet';
+    const maxSlots = slotsFor(room);
+    if (ui.mode === 'gauntlet' && r.active) ui.pendingDrafts = 0;
+    const alreadyDrafted = me && (r.draftedIds || []).includes(me.id);
+    const canDraftOrSwap = me && !ui.animating && (ui.mode === 'gauntlet' ? ui.pendingDrafts > 0 && !r.active : (!r.active || r.finished) && !alreadyDrafted);
     el.btnDraftPerk.hidden = !canDraftOrSwap;
     if (canDraftOrSwap) {
-      el.btnDraftPerk.textContent = me.perks.length >= 3 ? 'Swap Perk' : `+ Draft (${me.perks.length}/3)`;
+      el.btnDraftPerk.textContent = `${ui.mode === 'local' ? `${me.name}: ` : ''}${me.perks.length >= maxSlots ? 'Swap Perk' : `+ Draft (${me.perks.length}/${maxSlots})`}`;
     }
 
-    if (!me || me.perks.length === 0) {
-      el.perksList.innerHTML = ui.mode === 'gauntlet'
-        ? '<span class="muted-xs" style="align-self:center">No perks drafted this run</span>'
-        : '<span class="muted-xs" style="align-self:center">Tap <strong>+ Draft</strong> to pick a roguelike perk (3 slots)</span>';
+    const held = me ? ENGINE.perksOf(me) : [];
+    const linked = [...ENGINE.bonusesFor(held).map((b) => schoolTag(b.school, ` ${b.count}`)), ...ENGINE.duosFor(held).map(comboTag)];
+    el.buildLine.hidden = !linked.length;
+    el.buildLine.innerHTML = linked.join('');
+
+    if (!held.length) {
+      el.perksList.classList.remove('is-grid', 'is-overflow');
+      if (ui.mode === 'gauntlet' && !canDraftOrSwap) {
+        el.perksList.innerHTML = ui.gauntletStage < 5
+          ? '<span class="purist-pill">Purist Run · 0 perks taken (beat Stage 5 for No Perks Needed)</span>'
+          : '<span class="muted-xs" style="align-self:center">0 perks drafted this run</span>';
+      } else if (canDraftOrSwap) {
+        el.perksList.innerHTML = `<span class="muted-xs" style="align-self:center">Tap <strong>+ Draft</strong> to pick a perk (${maxSlots} slots)</span>`;
+      } else {
+        el.perksList.innerHTML = '<span class="muted-xs" style="align-self:center">No perks equipped this round</span>';
+      }
       if (ui.activeTooltip && ui.activeTooltip.kind === 'perk') closePerkTooltip();
       else renderPerkTooltip();
       return;
     }
 
     el.perksList.innerHTML = '';
-    me.perks.forEach((pid) => {
+    el.perksList.classList.add('is-grid');
+    el.perksList.style.setProperty('--slots', String(maxSlots));
+    el.perksList.classList.toggle('is-overflow', held.length > maxSlots);
+    held.forEach((pid) => {
       const p = PERKS[pid]; if (!p) return;
       const { usable, label } = perkAvailability(me, pid);
-      const spent = (me.spentPerks || []).includes(pid);
+      const spent = label === 'Used';
       const isSelected = Boolean(ui.activeTooltip && ui.activeTooltip.kind === 'perk' && ui.activeTooltip.perkId === pid);
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = `perk-chip frame-${p.rarity} ${usable ? 'is-usable' : 'is-inactive'} ${spent ? 'is-spent' : ''} ${!usable && isSelected ? 'is-selected' : ''}`;
+      btn.className = `perk-chip ${isForged(me, pid) ? 'is-forged' : ''} ${p.kind === 'passive' ? 'is-passive' : ''} ${usable ? 'is-usable' : 'is-inactive'} ${spent ? 'is-spent' : ''} ${!usable && isSelected ? 'is-selected' : ''}`;
       btn.setAttribute('aria-disabled', String(!usable));
-      btn.title = p.desc;
-      btn.innerHTML = `<span>${p.icon} <strong>${escapeHtml(p.name)}</strong></span><span class="perk-chip-meta">${escapeHtml(label)}</span>`;
+      btn.style.setProperty('--school', SCHOOLS[p.school].color);
+      btn.title = ENGINE.describe(pid, isForged(me, pid));
+      btn.innerHTML = `${perkIcon(pid)}<strong>${tileName(p.name)}</strong><span class="perk-chip-meta">${escapeHtml(label)}</span>`;
 
       if (usable) {
         btn.addEventListener('click', () => castActivePerk(me, pid));
@@ -1725,6 +1665,10 @@
     renderPerkTooltip();
   }
 
+  const runStages = () => (ui.gauntletRun ? ui.gauntletRun.bosses.length : 5);
+  const chancesText = () => { const n = ui.gauntletRun ? ui.gauntletRun.lives : 0; return n > 0 ? `${n} second chance${n > 1 ? 's' : ''}` : 'No second chances'; };
+  const rollCeilingText = () => { const f = ENGINE.forecast(room); return String(f.max); };
+
   function renderControlsOnly() {
     if (!room) return;
     const r = room.round;
@@ -1734,7 +1678,7 @@
     const limit = canEdit ? wagerLimit() : MAX_WAGER;
 
     el.summaryText.textContent = isGauntlet
-      ? `Stage ${ui.gauntletStage + 1}/5 · ${formatGold(room.wager)} · ${room.players[0].perks.length ? 'Perks' : 'No perks'}`
+      ? `${TIERS[ui.gauntletRun.tier].name} ${ui.gauntletStage + 1}/${runStages()} · ${formatGold(room.wager)} · ${chancesText()}`
       : `${formatGold(room.wager)} · ${room.mult}× · ${room.ruleset === 'perks' ? 'Perks ON' : 'Classic'}`;
 
     el.btnToggleWager.hidden = isGauntlet || !canEdit;
@@ -1763,15 +1707,16 @@
         const actor = room.players[r.turnIndex];
         const isMyTurn = ui.mode === 'local' || (ui.mode === 'gauntlet' && !actor.isBot) || (ui.mode === 'online' && actor.id === ui.myPeerId);
         el.btnRoll.disabled = ui.animating || !isMyTurn;
-        el.btnRollLabel.textContent = r.finished ? 'Rolling…' : isMyTurn ? `/roll ${r.currentMax}` : `${actor.name} rolling…`;
+        el.btnRollLabel.textContent = r.finished ? 'Rolling…' : isMyTurn ? `/roll ${rollCeilingText()}` : `${actor.name} rolling…`;
         el.btnRollHint.hidden = !isMyTurn;
       }
     } else if (isGauntlet) {
       const won = r.winnerIds.includes('hero');
-      const more = ui.gauntletStage < GAUNTLET_BOSSES.length - 1;
+      const more = ui.gauntletStage < runStages() - 1;
+      const retry = !won && ui.gauntletRun && ui.gauntletRun.lives > 0;
       el.btnRematch.disabled = false; el.btnDouble.hidden = true;
-      el.rematchText.textContent = won && more ? 'Draft Perk & Next Boss' : won ? 'Gauntlet Cleared! Play Again' : 'Retry Gauntlet';
-      el.rematchWager.textContent = won && more ? `Stage ${ui.gauntletStage + 2}/5` : 'Stage 1/5';
+      el.rematchText.textContent = won && more ? 'Draft Perk & Next Boss' : won ? 'Gauntlet Cleared! New Run' : retry ? 'Spirit Healer: Fight Again' : 'New Gauntlet Run';
+      el.rematchWager.textContent = won && more ? `Boss ${ui.gauntletStage + 2}/${runStages()}` : retry ? `Boss ${ui.gauntletStage + 1}/${runStages()}` : TIERS[ui.gauntletRun.tier].name;
     } else {
       const canHostNext = ui.mode === 'local' || ui.isHost;
       el.btnDouble.hidden = false; el.btnRematch.disabled = !canHostNext; el.btnDouble.disabled = !canHostNext || room.wager * 2 > wagerLimit();
@@ -1792,8 +1737,10 @@
 
     renderSeats(); renderPerksTray();
     const r = room.round; const pot = computePot();
-    el.rangeReadout.textContent = `1–${formatNum(r.currentMax)}`;
-    const odds = (1 / Math.max(1, r.currentMax)) * 100;
+    // Show what the next roll really is once every perk is counted.
+    const next = !r.finished && room.players.length >= 2 ? ENGINE.forecast(room) : { max: r.currentMax, deathChance: 1 / Math.max(1, r.currentMax), dice: 0, doom: false };
+    el.rangeReadout.textContent = `1–${formatNum(next.max)}`;
+    const odds = next.deathChance * 100;
     el.oddsReadout.textContent = odds >= 10 ? `${odds.toFixed(1)}%` : `${odds.toFixed(2)}%`;
     el.potReadout.textContent = formatGold(pot);
 
@@ -1801,10 +1748,11 @@
     el.rollNumber.classList.remove('is-dead', 'is-clutch');
 
     if (r.finished) {
-      el.rollNumber.textContent = '1'; el.rollNumber.classList.add('is-dead');
+      const last = r.lastRoll;
+      el.rollNumber.textContent = last && !last.nonRoll ? formatNum(last.value) : '1'; el.rollNumber.classList.add('is-dead');
       const loser = room.players.find((p) => p.id === r.loserId);
       const winners = room.players.filter((p) => r.winnerIds.includes(p.id));
-      el.turnBanner.textContent = `${loser ? loser.name : 'Player'} rolled 1 — Death`;
+      el.turnBanner.textContent = `${loser ? loser.name : 'Player'} ${last && !last.nonRoll && last.value === 1 && last.playerId === r.loserId ? 'rolled a 1' : 'is dead'}`;
       el.rollSubline.textContent = winners.length > 1
         ? `${loser ? loser.name : 'Player'} pays ${formatGold(Math.round(room.wager * r.potBonusMult))} each (${formatGold(pot)} pot)`
         : `${winners[0] ? winners[0].name : 'Winner'} wins ${formatGold(pot)}`;
@@ -1823,7 +1771,8 @@
       const isMe = (ui.mode === 'online' && actor.id === ui.myPeerId) || (ui.mode === 'gauntlet' && !actor.isBot);
       el.rollNumber.textContent = formatNum(r.lastRoll.value);
       if (r.lastRoll.value === 2) el.rollNumber.classList.add('is-clutch');
-      el.turnBanner.textContent = isMe ? 'Your turn!' : `${actor.name}'s turn`;
+      const doomIn = r.doom ? r.doom - r.rollCount : 0;
+      el.turnBanner.textContent = `${isMe ? 'Your turn!' : `${actor.name}'s turn`}${doomIn > 0 ? ` · Doom ${doomIn === 1 ? 'is on this roll' : `in ${doomIn} rolls`}` : ''}`;
       el.rollSubline.textContent = r.lastRoll.perkEvent || `${r.lastRoll.name} rolled ${formatNum(r.lastRoll.value)} (1–${formatNum(r.lastRoll.max)})`;
     }
 
@@ -1859,7 +1808,7 @@
     const acct = activeAccount(); if (!acct) return;
     renderCallingCard(el.modalCallingCard, {
       name: acct.name, cls: acct.cls, title: acct.equippedTitle, emblem: acct.equippedEmblem,
-      card: acct.equippedCard, frame: acct.equippedFrame, playtester: acct.playtester,
+      card: acct.equippedCard, frame: acct.equippedFrame, playtester: acct.playtester, creator: acct.creator,
       subtitle: `Lv ${acct.level} ${WOW_CLASSES[acct.cls].label} · ${formatGold(acct.gold)}`
     });
     const xpNeeded = acct.level * 100;
@@ -1888,19 +1837,28 @@
       const tablePerkIds = new Set([...myPerkIds, ...seatOwners.keys()]);
       if (ui.perkFilter === 'table' && tablePerkIds.size === 0) ui.perkFilter = 'all';
 
-      const activeCount = allPerks.filter((p) => p.kind === 'active').length;
-      const passiveCount = allPerks.length - activeCount;
-
       const buildPerkCardsHtml = () => {
         const q = (ui.perkQuery || '').trim().toLowerCase();
+        if (ui.perkFilter === 'combos') {
+          const list = DUOS.filter((d) => !q || [d.name, d.desc, ...d.perks.map((x) => PERKS[x].name)].join(' ').toLowerCase().includes(q));
+          return list.map((d) => `
+            <div class="perk-index-card">
+              <div class="perk-index-head"><span class="perk-index-name">${escapeHtml(d.name)}</span></div>
+              <div class="perk-index-tags">${d.perks.map((x) => `<span class="perk-pair">${perkIcon(x)}${escapeHtml(PERKS[x].name)}</span>`).join('')}</div>
+              <div class="perk-index-desc">${escapeHtml(d.desc)}</div>
+            </div>`).join('') || '<div class="perk-index-empty">No combos match.</div>';
+        }
+        const school = SCHOOLS[ui.perkFilter];
+        const intro = school
+          ? `<div class="school-card" style="--school:${school.color}"><div><strong>2 ${school.name} perks:</strong> ${escapeHtml(school.two)}</div><div><strong>4 ${school.name} perks:</strong> ${escapeHtml(school.four)}</div></div>`
+          : '';
         const filtered = allPerks.filter((p) => {
           if (ui.perkFilter === 'table' && !tablePerkIds.has(p.id)) return false;
-          if (ui.perkFilter === 'active' && p.kind !== 'active') return false;
-          if (ui.perkFilter === 'passive' && p.kind !== 'passive') return false;
+          if (school && p.school !== ui.perkFilter) return false;
           if (!q) return true;
           return p.name.toLowerCase().includes(q)
-            || p.desc.toLowerCase().includes(q)
-            || p.rarity.toLowerCase().includes(q)
+            || ENGINE.describe(p.id).toLowerCase().includes(q)
+            || SCHOOLS[p.school].name.toLowerCase().includes(q)
             || p.kind.toLowerCase().includes(q);
         });
         filtered.sort((a, b) => {
@@ -1911,26 +1869,27 @@
         if (!filtered.length) {
           return `<div class="perk-index-empty">No perks match "${escapeHtml(ui.perkQuery)}".</div>`;
         }
-        return filtered.map((p) => {
+        return intro + filtered.map((p) => {
           const isEq = myPerkIds.has(p.id);
           const owners = seatOwners.get(p.id) || [];
           const seen = (acct.seenPerks || []).includes(p.id);
-          const typeLabel = p.kind === 'active' ? `Active · ${p.uses || 1}×/rd` : 'Passive';
           return `
-            <div class="perk-index-card frame-${p.rarity} ${isEq ? 'is-equipped' : ''}">
+            <div class="perk-index-card" style="--school:${SCHOOLS[p.school].color}"><div class="perk-index-row ${isEq ? 'is-equipped' : ''}">
               <div class="perk-index-head">
-                <span class="perk-index-name">${p.icon} ${escapeHtml(p.name)}</span>
-                <span class="perk-tag" style="color:var(--rarity-${p.rarity})">${escapeHtml(p.rarity)}</span>
+                <span class="perk-index-name">${perkIcon(p.id)}${escapeHtml(p.name)}</span>
+                ${schoolTag(p.school)}
               </div>
               <div class="perk-index-tags">
-                <span class="perk-tag ${p.kind === 'active' ? 'perk-tag-active' : 'perk-tag-passive'}">${escapeHtml(typeLabel)}</span>
+                <span class="perk-tag ${p.kind === 'active' ? 'perk-tag-active' : 'perk-tag-passive'}">${kindText(p.id, false)}</span>
                 ${isEq ? `<span class="perk-tag perk-tag-equipped">Equipped</span>` : ''}
                 ${owners.length ? `<span class="perk-tag perk-tag-table">On ${escapeHtml(owners.join(', '))}</span>` : ''}
                 ${!isEq && seen ? `<span class="perk-tag perk-tag-seen">✓ Drafted</span>` : ''}
               </div>
-              <div class="perk-index-desc">${escapeHtml(p.desc)}</div>
-            </div>`;
-        }).join('');
+              <div class="perk-index-desc">${escapeHtml(ENGINE.describe(p.id))}</div>
+              <div class="perk-index-forged">${forgedTag} ${p.kind === 'active' ? `${p.n[1]} uses a round.` : escapeHtml(ENGINE.describe(p.id, true))}</div>
+              ${DUOS.filter((d) => d.perks.includes(p.id)).map((d) => `<div class="draft-link">${comboTag(d)} with ${escapeHtml(PERKS[d.perks.find((x) => x !== p.id)].name)}: ${escapeHtml(d.desc)}</div>`).join('')}
+            </div></div>`;
+        }).join('') + '<p class="muted-xs icon-credit">Perk icons by Lorc, Delapouite and others at <a href="https://game-icons.net" target="_blank" rel="noopener">game-icons.net</a>, CC BY 3.0.</p>';
       };
 
       el.profileTabBody.innerHTML = `
@@ -1938,12 +1897,12 @@
           <div class="filter-row">
             <span class="field-label">Perks (${allPerks.length} total · ${(acct.seenPerks || []).length}/${allPerks.length} drafted)</span>
           </div>
-          <input id="perk-search" class="perk-search" type="search" value="${escapeHtml(ui.perkQuery)}" placeholder="Search perks (e.g. ankh, frost, gold, shield)..." aria-label="Search perks" />
-          <div class="filter-pills">
+          <input id="perk-search" class="perk-search" type="search" value="${escapeHtml(ui.perkQuery)}" placeholder="Search perks (e.g. coin, ceiling, skip)..." aria-label="Search perks" />
+          <div class="filter-pills is-wrap">
             <button type="button" class="mini-seg ${ui.perkFilter === 'all' ? 'is-active' : ''}" data-pfilter="all">All (${allPerks.length})</button>
             ${tablePerkIds.size ? `<button type="button" class="mini-seg ${ui.perkFilter === 'table' ? 'is-active' : ''}" data-pfilter="table">At Table (${tablePerkIds.size})</button>` : ''}
-            <button type="button" class="mini-seg ${ui.perkFilter === 'active' ? 'is-active' : ''}" data-pfilter="active">Active (${activeCount})</button>
-            <button type="button" class="mini-seg ${ui.perkFilter === 'passive' ? 'is-active' : ''}" data-pfilter="passive">Passive (${passiveCount})</button>
+            <button type="button" class="mini-seg ${ui.perkFilter === 'combos' ? 'is-active' : ''}" data-pfilter="combos">Combos (${DUOS.length})</button>
+            ${Object.keys(SCHOOLS).map((k) => `<button type="button" class="mini-seg ${ui.perkFilter === k ? 'is-active' : ''}" data-pfilter="${k}">${icon('s_' + k)}${SCHOOLS[k].name}</button>`).join('')}
           </div>
         </div>
         <div id="perk-index-list" class="perk-index-list">${buildPerkCardsHtml()}</div>`;
@@ -1963,10 +1922,11 @@
         });
       });
     } else if (tab === 'cards') {
-      const allCards = Object.values(CALLING_CARDS);
-      const shown = onlyUnlocked ? allCards.filter((c) => acct.unlockedCards.includes(c.id)) : allCards;
+      const visibleCards = Object.values(CALLING_CARDS).filter((c) => !c.exclusive || acct.unlockedCards.includes(c.id));
+      const shown = onlyUnlocked ? visibleCards.filter((c) => acct.unlockedCards.includes(c.id)) : visibleCards;
+      const ownedCards = visibleCards.filter((c) => acct.unlockedCards.includes(c.id)).length;
       el.profileTabBody.innerHTML = `
-        ${filterBarHtml('Calling Cards', acct.unlockedCards.length, allCards.length)}
+        ${filterBarHtml('Calling Cards', ownedCards, visibleCards.length)}
         <div class="cc-picker-list">${shown.map((c) => {
           const unlocked = acct.unlockedCards.includes(c.id);
           const eq = acct.equippedCard === c.id;
@@ -1986,10 +1946,11 @@
         acct.equippedCard = b.dataset.card; saveAccounts(); syncProfileToRoom(); renderProfileModal(); renderTopbarAccount();
       }));
     } else if (tab === 'emblems') {
-      const allEmblems = Object.entries(EMBLEMS);
-      const shownEmblems = onlyUnlocked ? allEmblems.filter(([id]) => acct.unlockedEmblems.includes(id)) : allEmblems;
+      const visibleEmblems = Object.entries(EMBLEMS).filter(([id, e]) => !e.exclusive || acct.unlockedEmblems.includes(id));
+      const shownEmblems = onlyUnlocked ? visibleEmblems.filter(([id]) => acct.unlockedEmblems.includes(id)) : visibleEmblems;
+      const ownedEmblems = visibleEmblems.filter(([id]) => acct.unlockedEmblems.includes(id)).length;
       el.profileTabBody.innerHTML = `
-        ${filterBarHtml('Emblems', acct.unlockedEmblems.length, allEmblems.length)}
+        ${filterBarHtml('Emblems', ownedEmblems, visibleEmblems.length)}
         <div class="cosmetic-grid">${shownEmblems.map(([id, e]) => {
           const unlocked = acct.unlockedEmblems.includes(id);
           const eq = acct.equippedEmblem === id;
@@ -2004,6 +1965,7 @@
           const unlocked = acct.unlockedFrames.includes(f.id);
           const eq = acct.equippedFrame === f.id;
           return `<button type="button" class="grid-card frame-${f.id} equip-frame ${eq ? 'is-equipped' : ''}" data-id="${f.id}" ${!unlocked ? 'disabled' : ''}>
+            <span class="frame-swatch frame-${f.id}" aria-hidden="true"></span>
             <strong style="color:var(--rarity-${f.id})">${escapeHtml(f.rarity)}</strong>
             <span>${escapeHtml(f.name)}</span>
             <span class="muted-xs">${eq ? 'Equipped' : unlocked ? 'Equip' : 'Locked'}</span>
@@ -2017,9 +1979,11 @@
         acct.equippedFrame = b.dataset.id; saveAccounts(); syncProfileToRoom(); renderProfileModal(); renderTopbarAccount();
       }));
     } else if (tab === 'titles') {
-      const shownTitles = onlyUnlocked ? TITLES.filter((t) => acct.unlockedTitles.includes(t.id)) : TITLES;
+      const visibleTitles = TITLES.filter((t) => !t.exclusive || acct.unlockedTitles.includes(t.id));
+      const shownTitles = onlyUnlocked ? visibleTitles.filter((t) => acct.unlockedTitles.includes(t.id)) : visibleTitles;
+      const ownedTitles = visibleTitles.filter((t) => acct.unlockedTitles.includes(t.id)).length;
       el.profileTabBody.innerHTML = `
-        ${filterBarHtml('Titles', acct.unlockedTitles.length, TITLES.length)}
+        ${filterBarHtml('Titles', ownedTitles, visibleTitles.length)}
         <div class="cosmetic-list">${shownTitles.map((t) => {
           const unlocked = acct.unlockedTitles.includes(t.id);
           const eq = acct.equippedTitle === t.id;
@@ -2045,7 +2009,7 @@
           const done = acct.achievements.includes(a.id);
           return `
             <div class="ach-item ${done ? 'is-unlocked' : ''}">
-              <div><strong>${done ? '🏆 ' : ''}${escapeHtml(a.name)}</strong><div class="muted-xs">${escapeHtml(a.desc)}</div><div class="muted-xs gold-text">${escapeHtml(a.reward)}</div></div>
+              <div><strong>${done ? icon('trophy', 'inline') + ' ' : ''}${escapeHtml(a.name)}</strong><div class="muted-xs">${escapeHtml(a.desc)}</div><div class="muted-xs gold-text">${escapeHtml(a.reward)}</div></div>
               <span class="ach-pts">${done ? '✓ ' : ''}${a.pts}</span>
             </div>`;
         }).join('')}</div>`;
@@ -2056,6 +2020,7 @@
   }
 
   function renderAccountTab(acct) {
+    const claimed = Object.keys(CLAIM_REWARDS).filter((k) => acct[k]).map((k) => CLAIM_REWARDS[k].name);
     el.profileTabBody.innerHTML = `
       <section class="acct-section">
         <span class="field-label">Redeem Code</span>
@@ -2063,11 +2028,11 @@
           <input id="redeem-input" class="perk-search" type="text" maxlength="40" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Enter code" aria-label="Code" />
           <button type="submit" class="cta-sm-btn">Redeem</button>
         </form>
-        <p id="redeem-msg" class="muted-xs" role="status">${acct.playtester ? 'This character holds the 1-of-1 Playtester badge.' : ''}</p>
+        <p id="redeem-msg" class="muted-xs" role="status">${claimed.length ? `This character holds the 1-of-1 ${claimed.join(' and ')} set${claimed.length > 1 ? 's' : ''}.` : ''}</p>
       </section>
       <section class="acct-section">
         <span class="field-label">Reset Account</span>
-        <p class="mode-desc">Clears ${escapeHtml(acct.name)}'s gold, level, record, and unlocks. Name, class, and PIN stay.${acct.playtester ? ' You can redeem your Playtester code again afterwards.' : ''}</p>
+        <p class="mode-desc">Clears ${escapeHtml(acct.name)}'s gold, level, record, and unlocks. Name, class, PIN${claimed.length ? ', and 1-of-1 sets' : ''} stay.</p>
         <button type="button" class="ghost-btn" id="acct-reset">Reset Account</button>
       </section>
       ${IS_PREVIEW ? `
@@ -2075,7 +2040,7 @@
         <span class="field-label">Preview Sandbox</span>
         <div class="sandbox-grid">
           <button type="button" class="secondary-btn" id="sb-gold">+1,000g &amp; +100 XP</button>
-          <button type="button" class="secondary-btn" id="sb-unlock-all">Unlock All (except Playtester)</button>
+          <button type="button" class="secondary-btn" id="sb-unlock-all">Unlock All (except 1-of-1 sets)</button>
           <button type="button" class="secondary-btn" id="sb-toast">Test Achievement Toast</button>
         </div>
       </section>` : ''}`;
@@ -2098,6 +2063,12 @@
       }
       const fresh = createAccountRecord(acct.name, acct.cls, '', 'die', 'goldshire');
       fresh.pinHash = acct.pinHash; fresh.lastRoundId = acct.lastRoundId;
+      Object.keys(CLAIM_REWARDS).forEach((k) => {
+        if (acct[k]) {
+          fresh[k] = true;
+          grantUnlocks(fresh, CLAIM_REWARDS[k].unlocks);
+        }
+      });
       accounts[ui.activeAcctKey] = fresh;
       saveAccounts(); syncProfileToRoom(); renderProfileModal(); renderTopbarAccount();
     });
@@ -2112,7 +2083,7 @@
       ACHIEVEMENTS.forEach((a) => grantAchievement(acct, a));
       acct.level = Math.max(acct.level, 5);
       saveAccounts(); renderProfileModal(); renderTopbarAccount();
-      showToast('Preview sandbox', 'Everything unlocked', 'All cards, emblems, titles & achievements except Playtester');
+      showToast('Preview sandbox', 'Everything unlocked', 'All cards, emblems, titles & achievements except the 1-of-1 sets');
     });
     $('sb-toast').addEventListener('click', () => showAchievementToast(ACHIEVEMENTS.find((a) => !acct.achievements.includes(a.id)) || ACHIEVEMENTS[0]));
   }
@@ -2120,10 +2091,10 @@
   function syncProfileToRoom() {
     if (!room) return;
     const acct = activeAccount(); if (!acct) return;
-    const me = getMySeat();
+    const me = ui.mode === 'local' ? room.players[0] : getMySeat();
     if (me) {
       me.name = acct.name; me.title = acct.equippedTitle; me.emblem = acct.equippedEmblem;
-      me.card = acct.equippedCard; me.frame = acct.equippedFrame; me.playtester = acct.playtester;
+      me.card = acct.equippedCard; me.frame = acct.equippedFrame; me.playtester = acct.playtester; me.creator = acct.creator;
       if (ui.mode === 'online') {
         if (ui.isHost) broadcastState();
         else sendPacket('profile_sync', { ...myPlayerDescriptor(), perks: me.perks });
@@ -2155,7 +2126,7 @@
       const cardBox = document.createElement('div');
       renderCallingCard(cardBox, {
         name: a.name, cls: a.cls, title: a.equippedTitle, emblem: a.equippedEmblem,
-        card: a.equippedCard, frame: a.equippedFrame, playtester: a.playtester,
+        card: a.equippedCard, frame: a.equippedFrame, playtester: a.playtester, creator: a.creator,
         subtitle: `Lv ${a.level} · ${formatGold(a.gold)} · ${a.achievements.length}/${ACHIEVEMENTS.length} ach`,
         tagHtml: `<span class="cc-pill">${a.pinHash ? 'Enter PIN' : 'Sign in'}</span>`
       });
@@ -2189,6 +2160,7 @@
     el.lobbyDefaultActions.hidden = hasInvite;
     if (hasInvite) { el.inviteLobbyCode.textContent = ui.inviteCode; el.btnJoinInvite.textContent = `Join Table ${ui.inviteCode}`; }
     else syncUrl(null);
+    renderTierPicker();
     runPendingClaim();
   }
 
@@ -2222,29 +2194,50 @@
     showTableView(); appendLog('system', 'Local 2P table ready.'); renderTable();
   }
 
-  function startGauntletRun(stageIdx = 0, carryPerks = []) {
+  const tierOpen = (tier) => IS_PREVIEW || TIER_IDS.indexOf(tier) <= ((activeAccount() || {}).tiersCleared || 0);
+  function renderTierPicker() {
+    if (!tierOpen(prefs.tier)) prefs.tier = 'normal';
+    el.tierPicker.innerHTML = TIER_IDS.map((t) => `<button type="button" class="seg-btn ${t === prefs.tier ? 'is-active' : ''}" data-tier="${t}" aria-pressed="${t === prefs.tier}" ${tierOpen(t) ? '' : 'disabled'}>${TIERS[t].name}</button>`).join('');
+    const t = TIERS[prefs.tier];
+    const lives = t.lives;
+    const cpText = t.checkpoint ? ` (+${t.checkpoint} after Stage 5)` : '';
+    el.tierBlurb.textContent = `${t.blurb} ${lives === 1 ? '1 second chance' : `${lives} second chances`}${cpText}.`;
+    el.tierPicker.querySelectorAll('[data-tier]').forEach((b) => b.addEventListener('click', () => { prefs.tier = b.dataset.tier; savePrefs(); renderTierPicker(); }));
+  }
+
+  function startGauntletRun(stageIdx = 0, carry = null, retry = false) {
+    if (stageIdx === 0 && !retry) {
+      const tier = tierOpen(prefs.tier) ? prefs.tier : 'normal';
+      ui.gauntletRun = { tier, bosses: ENGINE.rollGauntlet(tier, rand01), lives: TIERS[tier].lives };
+    }
     closeTransport(); ui.mode = 'gauntlet'; ui.isHost = true; ui.roomCode = null; ui.gauntletStage = stageIdx; syncUrl(null);
-    const boss = GAUNTLET_BOSSES[stageIdx];
-    const hero = myPlayerDescriptor('hero'); hero.perks = carryPerks.slice(0, 3);
+    const boss = ui.gauntletRun.bosses[stageIdx];
+    const hero = myPlayerDescriptor('hero');
+    if (carry) { hero.perks = carry.perks.slice(0, SLOTS); hero.forged = (carry.forged || []).slice(); }
     room = makeInitialRoom('GAUNTLET', hero, 'perks');
     room.wager = boss.wager; room.mult = 10;
     room.players.push({
       id: 'boss', name: boss.name, cls: boss.cls, title: 'none', botTitle: boss.botTitle,
-      emblem: boss.emblem, card: boss.card, frame: boss.frame, isBot: true, net: 0, perks: [...boss.perks], spentPerks: []
+      emblem: boss.emblem, card: boss.card, frame: boss.frame, isBot: true, net: 0, perks: [...boss.perks], forged: [...boss.forged], spentPerks: []
     });
-    if (stageIdx === 0) showTableView();
+    ui.draftOffer = null;
+    ui.pendingDrafts = retry ? 0 : stageIdx === 0 ? 2 : 1;
+    if (stageIdx === 0 && !retry) showTableView();
     startNewRound(boss.wager, false, false);
-    appendLog('system', `Gauntlet ${stageIdx + 1}/5: ${styledName(room.players[1])} challenges you for ${formatGold(boss.wager)}!`);
-    openPerkDraft();
+    appendLog('system', retry
+      ? `The Spirit Healer returns you to face ${styledName(room.players[1])} again. ${chancesText()} left.`
+      : `${TIERS[ui.gauntletRun.tier].name} Gauntlet, boss ${stageIdx + 1} of ${runStages()}: ${styledName(room.players[1])} challenges you for ${formatGold(boss.wager)}!`);
+    if (boss.perks.length) appendLog('system', `${styledName(room.players[1])} brings ${boss.perks.map((id) => `${boss.forged.includes(id) ? 'Titanforged ' : ''}${escapeHtml(PERKS[id].name)}`).join(', ')}.`);
+    if (!retry) openPerkDraft();
   }
 
   function triggerRoll() {
     if (!room || room.round.finished || ui.animating || room.players.length < 2) return;
     closePerkTooltip();
     const actor = room.players[room.round.turnIndex]; if (!actor) return;
-    if (ui.mode === 'local' || (ui.mode === 'gauntlet' && !actor.isBot)) resolveRollForActor(actor.id);
+    if (ui.mode === 'local' || (ui.mode === 'gauntlet' && !actor.isBot)) rollForActor(actor.id);
     else if (ui.mode === 'online' && actor.id === ui.myPeerId) {
-      if (ui.isHost) resolveRollForActor(ui.myPeerId);
+      if (ui.isHost) rollForActor(ui.myPeerId);
       else sendPacket('roll_req', { id: ui.myPeerId });
     }
   }
@@ -2332,7 +2325,7 @@
   el.joinForm.addEventListener('submit', (e) => { e.preventDefault(); joinOnlineRoom(el.inputJoinCode.value, 0); });
   el.btnJoinInvite.addEventListener('click', () => joinOnlineRoom(ui.inviteCode, ui.inviteBroker));
   el.btnCancelInvite.addEventListener('click', () => { ui.inviteCode = null; showLobbyView(); });
-  el.btnStartGauntlet.addEventListener('click', () => startGauntletRun(0, []));
+  el.btnStartGauntlet.addEventListener('click', () => startGauntletRun(0));
   el.btnPlayLocal.addEventListener('click', startLocalTable);
   el.btnSwitchAccount.addEventListener('click', () => { setActiveAccount(null); showAuthView(); });
 
@@ -2380,22 +2373,40 @@
     const me = getMySeat();
     if (me && pendingDraftPicks.length) renderDraftChoicesView(me, pendingDraftPicks);
   });
+  el.btnRerollDraft.addEventListener('click', rerollDraft);
   el.btnSkipDraft.addEventListener('click', () => {
+    if (!el.btnDraftBack.hidden) { el.btnDraftBack.click(); return; } // "Cancel" inside the swap view
     el.modalDraft.close();
-    if (skipBonusActive() && el.btnDraftBack.hidden) {
+    if (ui.mode !== 'gauntlet' && room) {
+      const me = getMySeat();
+      if (me) {
+        if (!room.round.draftedIds) room.round.draftedIds = [];
+        if (!room.round.draftedIds.includes(me.id)) room.round.draftedIds.push(me.id);
+        renderTable();
+      }
+      return;
+    }
+    if (skipBonusActive()) {
       const acct = activeAccount();
       if (acct) { acct.gold += 50; saveAccounts(); renderTopbarAccount(); }
       appendLog('system', 'Skipped perk draft (+50g bonus).');
       showPerkCallout('Skipped perk draft (+50g bonus).', 3200);
     }
+    finishDraft();
+  });
+  el.modalLoaded.addEventListener('cancel', (e) => e.preventDefault()); // no peeking, closing, and peeking again
+  el.buildLine.addEventListener('click', () => {
+    if (ui.activeTooltip && ui.activeTooltip.kind === 'build') closePerkTooltip();
+    else { ui.activeTooltip = { kind: 'build' }; renderPerksTray(); }
   });
   el.btnRoll.addEventListener('click', triggerRoll);
   el.btnRematch.addEventListener('click', () => {
     if (!room || !room.round.finished || ui.animating) return;
     if (ui.mode === 'gauntlet') {
       const won = room.round.winnerIds.includes('hero');
-      if (won && ui.gauntletStage < GAUNTLET_BOSSES.length - 1) startGauntletRun(ui.gauntletStage + 1, room.players[0].perks);
-      else startGauntletRun(0, []);
+      if (won && ui.gauntletStage < runStages() - 1) startGauntletRun(ui.gauntletStage + 1, room.players[0]);
+      else if (!won && ui.gauntletRun && ui.gauntletRun.lives > 0) { ui.gauntletRun.lives -= 1; startGauntletRun(ui.gauntletStage, room.players[0], true); }
+      else startGauntletRun(0);
       return;
     }
     if (ui.mode === 'online' && !ui.isHost) return;
@@ -2452,6 +2463,13 @@
     if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
     e.preventDefault();
     if (!el.btnRoll.hidden && !el.btnRoll.disabled) triggerRoll();
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!ui.activeTooltip) return;
+    if (el.perkTooltip.contains(e.target) || el.perksList.contains(e.target) || el.buildLine.contains(e.target)) return;
+    if (e.target.closest && e.target.closest('[data-seat-perks]')) return;
+    closePerkTooltip();
   });
 
   window.addEventListener('beforeunload', () => { if (ui.mode === 'online' && ui.roomCode) sendPacket('leave', { id: ui.myPeerId }); });
