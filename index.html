@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Deathroll — Azeroth Tavern Dice</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect width='28' height='28' rx='6' fill='%23181715'/%3E%3Cpath d='M14 3.5L23.5 9V19L14 24.5L4.5 19V9L14 3.5Z' fill='none' stroke='%23d9a441' stroke-width='2'/%3E%3Ccircle cx='14' cy='14' r='3.4' fill='%23d9a441'/%3E%3C/svg%3E" />
+  <meta name="description" content="Simple 2–3 player World of Warcraft Deathroll. Create a table, share the game code or link, and roll down to 1." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="shell">
+    <!-- LOBBY VIEW -->
+    <main id="view-lobby" class="lobby" aria-label="Deathroll lobby">
+      <div class="lobby-card">
+        <div class="lobby-head">
+          <div class="brand">
+            <span class="brand-crest" aria-hidden="true">
+              <svg viewBox="0 0 28 28" width="22" height="22" fill="none">
+                <path d="M14 2.5L24.5 8.5V19.5L14 25.5L3.5 19.5V8.5L14 2.5Z" stroke="currentColor" stroke-width="1.8" />
+                <circle cx="14" cy="14" r="3.4" fill="currentColor" />
+                <path d="M14 2.5V8.2M24.5 8.5L19.4 11.4M24.5 19.5L19.4 16.6M14 25.5V19.8M3.5 19.5L8.6 16.6M3.5 8.5L8.6 11.4" stroke="currentColor" stroke-width="1.3" opacity="0.65" />
+              </svg>
+            </span>
+            <h1>Deathroll</h1>
+          </div>
+          <button id="btn-theme-lobby" class="icon-btn" type="button" aria-label="Switch color theme" title="Switch theme">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+          </button>
+        </div>
+
+        <p class="lobby-lead">2–3 player tavern dice. Roll down from 10× the wager — first to hit 1 pays.</p>
+
+        <!-- Invite Banner (shown when arriving via ?code=XXXXX) -->
+        <div id="invite-banner" class="invite-banner" hidden>
+          <span class="invite-label">Invited to table</span>
+          <strong id="invite-code-display" class="mono-num">A7K4P</strong>
+        </div>
+
+        <!-- Character Setup -->
+        <div class="field-row">
+          <label class="field">
+            <span class="field-label">Character</span>
+            <input id="lobby-name" type="text" maxlength="18" placeholder="Thrall" autocomplete="nickname" />
+          </label>
+          <label class="field field-class">
+            <span class="field-label">Class</span>
+            <select id="lobby-class"></select>
+          </label>
+        </div>
+
+        <!-- Primary Actions -->
+        <div id="lobby-actions-default" class="lobby-actions">
+          <button id="btn-create-room" class="cta-btn" type="button">Create Table (2–3P)</button>
+
+          <div class="divider"><span>or join with code</span></div>
+
+          <form id="join-form" class="join-row" autocomplete="off">
+            <input id="input-join-code" class="mono-num" type="text" maxlength="8" placeholder="CODE" aria-label="Game code" />
+            <button type="submit" class="secondary-btn">Join</button>
+          </form>
+        </div>
+
+        <!-- Invite Direct Join Actions -->
+        <div id="lobby-actions-invite" class="lobby-actions" hidden>
+          <button id="btn-join-invite" class="cta-btn" type="button">Join Table</button>
+          <button id="btn-cancel-invite" class="text-link-btn" type="button">Create a new table instead</button>
+        </div>
+
+        <div class="lobby-foot">
+          <button id="btn-play-local" class="text-link-btn" type="button">Play local on one screen (2–3P)</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- TABLE VIEW -->
+    <div id="view-table" class="table-view" hidden>
+      <header class="topbar" role="banner">
+        <div class="brand">
+          <span class="brand-crest" aria-hidden="true">
+            <svg viewBox="0 0 28 28" width="20" height="20" fill="none">
+              <path d="M14 2.5L24.5 8.5V19.5L14 25.5L3.5 19.5V8.5L14 2.5Z" stroke="currentColor" stroke-width="1.8" />
+              <circle cx="14" cy="14" r="3.4" fill="currentColor" />
+            </svg>
+          </span>
+          <span class="brand-title">Deathroll</span>
+        </div>
+
+        <div id="room-bar" class="room-bar">
+          <span class="status-dot" id="conn-dot" title="Connection status"></span>
+          <span id="room-code-badge" class="room-code mono-num">A7K4P</span>
+          <button id="btn-copy-link" class="copy-btn" type="button">Copy Link</button>
+        </div>
+
+        <div class="topbar-actions">
+          <button id="btn-sound" class="icon-btn" type="button" aria-label="Toggle sound" aria-pressed="true" title="Sound on">
+            <svg id="icon-sound-on" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            </svg>
+            <svg id="icon-sound-off" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" hidden>
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <line x1="23" y1="9" x2="17" y2="15"></line>
+              <line x1="17" y1="9" x2="23" y2="15"></line>
+            </svg>
+          </button>
+          <button id="btn-theme" class="icon-btn" type="button" aria-label="Switch color theme" title="Switch theme">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+          </button>
+          <button id="btn-leave" class="ghost-btn" type="button">Leave</button>
+        </div>
+      </header>
+
+      <!-- Wager & Rule Strip -->
+      <section id="wager-bar" class="wager-bar" aria-label="Wager settings">
+        <div class="wager-group">
+          <span class="bar-label">Wager</span>
+          <div class="chip-row" role="group" aria-label="Gold wager presets">
+            <button type="button" class="chip" data-wager="50">50g</button>
+            <button type="button" class="chip is-active" data-wager="100">100g</button>
+            <button type="button" class="chip" data-wager="500">500g</button>
+            <button type="button" class="chip" data-wager="1000">1,000g</button>
+          </div>
+          <label class="wager-input" aria-label="Custom gold wager">
+            <input id="input-wager" class="mono-num" type="number" min="1" max="1000000" step="10" value="100" />
+            <span>g</span>
+          </label>
+        </div>
+
+        <div class="wager-group">
+          <button id="btn-mult" class="chip" type="button" title="Toggle 10× Classic or 1× starting roll">Start: 10×</button>
+          <button id="btn-local-seats" class="chip" type="button" hidden>2P · Add 3rd</button>
+        </div>
+      </section>
+
+      <!-- 2–3 Player Seats -->
+      <section id="seats-row" class="seats-row" aria-label="Players at table" aria-live="polite"></section>
+
+      <!-- Roll Stage -->
+      <section id="roll-stage" class="stage" data-danger="low" aria-label="Roll arena">
+        <div class="stage-meta">
+          <span class="meta-item">
+            <span class="meta-key">Range</span>
+            <strong id="range-readout" class="mono-num">1 – 1,000</strong>
+          </span>
+          <span class="meta-item">
+            <span class="meta-key">Death odds</span>
+            <strong id="odds-readout" class="mono-num">0.10%</strong>
+          </span>
+          <span class="meta-item">
+            <span class="meta-key">Pot</span>
+            <strong id="pot-readout" class="mono-num gold-text">100g</strong>
+          </span>
+        </div>
+
+        <div class="roll-center" aria-live="assertive">
+          <div id="turn-banner" class="turn-banner">Waiting for players…</div>
+          <div id="roll-number" class="roll-number mono-num">1,000</div>
+          <div id="roll-subline" class="roll-subline">Share the link to seat 2–3 players</div>
+        </div>
+
+        <div class="decay-wrap">
+          <div class="decay-track">
+            <div id="decay-fill" class="decay-fill" style="width: 100%"></div>
+          </div>
+          <div class="decay-ticks mono-num">
+            <span>1 (Death)</span>
+            <span id="rolls-count">0 rolls</span>
+            <span id="start-max-label">1,000</span>
+          </div>
+        </div>
+
+        <div class="stage-actions">
+          <button id="btn-roll" class="cta-btn roll-btn" type="button">
+            <span id="btn-roll-label" class="mono-num">/roll 1000</span>
+            <span id="btn-roll-hint" class="kbd-hint">Space</span>
+          </button>
+
+          <div id="post-round-actions" class="post-round" hidden>
+            <button id="btn-rematch" class="cta-btn" type="button">
+              <span>Rematch</span>
+              <span id="rematch-wager" class="kbd-hint mono-num">100g</span>
+            </button>
+            <button id="btn-double" class="secondary-btn" type="button">
+              <span>Double or Nothing</span>
+              <span id="double-wager" class="mono-num gold-text">200g</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- WoW Tavern Roll Log & Quick Chat -->
+      <section class="log-card" aria-label="Tavern roll log">
+        <div class="log-head">
+          <span class="bar-label">Tavern Log</span>
+          <span id="conn-label" class="conn-label">Connecting…</span>
+        </div>
+        <ol id="chat-log" class="chat-log" aria-live="polite"></ol>
+        <form id="chat-form" class="chat-form" autocomplete="off">
+          <input id="chat-input" type="text" placeholder="Type /roll, /cry, /laugh, or chat..." aria-label="Table chat and slash commands" />
+          <button type="submit" class="send-btn">Send</button>
+        </form>
+      </section>
+    </div>
+  </div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
