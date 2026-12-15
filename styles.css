@@ -61,7 +61,7 @@
     --rarity-common: #8b8275;
     --rarity-uncommon: #2ecc71;
     --rarity-rare: #4da3ff;
-    --rarity-epic: #c79a4b;
+    --rarity-epic: #c084fc;
     --rarity-legendary: #f59e0b;
     --cta-bg: #c99224;
     --cta-text: #16120c;
@@ -92,7 +92,7 @@
   --rarity-common: #8b8275;
   --rarity-uncommon: #2ecc71;
   --rarity-rare: #4da3ff;
-  --rarity-epic: #c79a4b;
+  --rarity-epic: #c084fc;
   --rarity-legendary: #f59e0b;
   --cta-bg: #c99224;
   --cta-text: #16120c;
@@ -615,7 +615,11 @@ button, input, select { font: inherit; color: inherit; }
   .frame-legendary { animation: none; }
 }
 
-.calling-card.is-turn { box-shadow: 0 0 0 2px var(--gold-bright), 0 0 14px rgba(232, 179, 67, 0.45); }
+/* An outline sits outside every frame's own glow, so the turn marker reads on all five. */
+.calling-card.is-turn { outline: 2.5px solid var(--turn); outline-offset: 2px; }
+:root { --turn: #1c1712; }
+:root[data-theme='dark'] { --turn: #ffffff; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { --turn: #ffffff; } }
 .calling-card.is-dead { border-color: var(--danger) !important; opacity: 0.76; animation: none; }
 .calling-card.is-winner { border-color: var(--success) !important; box-shadow: 0 0 0 2px var(--success), 0 0 14px rgba(38, 156, 91, 0.45); }
 
@@ -1500,3 +1504,42 @@ button, input, select { font: inherit; color: inherit; }
   .preview-pill { font-size: 9px; padding: 2px 5px; }
   .top-left, .top-right { gap: 4px; }
 }
+
+/* --- Round result: full-screen moment, then a lasting state on the table --- */
+.outcome { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; overflow: hidden; pointer-events: none; animation: outcome-in 180ms ease-out; }
+.outcome[hidden] { display: none; }
+.outcome.is-win, .outcome.is-neutral { background: radial-gradient(circle at 50% 44%, rgba(120, 78, 8, 0.72), rgba(10, 7, 3, 0.86) 72%); }
+.outcome.is-lose { background: radial-gradient(circle at 50% 44%, rgba(38, 4, 4, 0.66), rgba(110, 8, 8, 0.88) 100%); }
+.outcome.is-leaving { opacity: 0; transition: opacity 300ms ease; }
+.outcome-fx { position: absolute; inset: 0; width: 100%; height: 100%; }
+.outcome-rays { position: absolute; left: 50%; top: 44%; width: 170vmax; height: 170vmax; margin: -85vmax 0 0 -85vmax; opacity: 0.3; background: repeating-conic-gradient(rgba(255, 216, 107, 0.6) 0 6deg, transparent 6deg 18deg); -webkit-mask: radial-gradient(circle, #000 0, transparent 52%); mask: radial-gradient(circle, #000 0, transparent 52%); animation: outcome-spin 18s linear infinite; }
+.outcome.is-lose .outcome-rays { display: none; }
+.outcome-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 7px; margin-top: -12vh; padding: 0 18px; text-align: center; color: #fff; }
+.outcome-icon .ico { width: 84px; height: 84px; filter: drop-shadow(0 4px 16px rgba(0, 0, 0, 0.7)); }
+.outcome-title { font-family: var(--font-display); font-size: clamp(38px, 12vw, 66px); font-weight: 800; line-height: 1.02; letter-spacing: 0.02em; text-transform: uppercase; text-shadow: 0 3px 18px rgba(0, 0, 0, 0.75); overflow-wrap: anywhere; }
+.outcome-detail { font-size: 15px; font-weight: 600; color: rgba(255, 255, 255, 0.9); }
+.outcome-gold { font-size: 28px; font-weight: 800; }
+.outcome.is-win .outcome-icon, .outcome.is-win .outcome-title, .outcome.is-neutral .outcome-icon, .outcome.is-neutral .outcome-title, .outcome.is-win .outcome-gold, .outcome.is-neutral .outcome-gold { color: #ffd86b; }
+.outcome.is-lose .outcome-icon, .outcome.is-lose .outcome-title, .outcome.is-lose .outcome-gold { color: #ff8274; }
+.outcome:not(.is-calm) .outcome-icon { animation: outcome-slam 420ms cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+.outcome.is-win:not(.is-calm) .outcome-title, .outcome.is-neutral:not(.is-calm) .outcome-title { animation: outcome-slam 460ms 90ms cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+.outcome.is-lose:not(.is-calm) .outcome-title { animation: outcome-fall 620ms 80ms cubic-bezier(0.3, 0, 0.2, 1) both; }
+.outcome:not(.is-calm) .outcome-detail, .outcome:not(.is-calm) .outcome-gold { animation: outcome-rise 360ms 320ms ease-out both; }
+.outcome.is-big .outcome-icon .ico { width: 124px; height: 124px; }
+.outcome.is-calm .outcome-rays, .outcome.is-calm .outcome-fx { display: none; }
+@keyframes outcome-in { from { opacity: 0; } }
+@keyframes outcome-spin { to { transform: rotate(360deg); } }
+@keyframes outcome-slam { from { opacity: 0; transform: scale(2.4); } to { opacity: 1; transform: scale(1); } }
+@keyframes outcome-fall { from { opacity: 0; transform: translateY(-46px) scale(1.1); letter-spacing: 0.3em; } to { opacity: 1; transform: none; letter-spacing: 0.02em; } }
+@keyframes outcome-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+body.is-shaking .shell { animation: outcome-shake 460ms linear; }
+@keyframes outcome-shake { 0%, 100% { transform: none; } 12% { transform: translate(-9px, 4px); } 28% { transform: translate(8px, -5px); } 44% { transform: translate(-6px, 3px); } 62% { transform: translate(5px, -2px); } 80% { transform: translate(-3px, 1px); } }
+.stage[data-result] .turn-banner { font-family: var(--font-display); font-size: 25px; font-weight: 800; line-height: 1.2; text-transform: uppercase; letter-spacing: 0.02em; }
+.stage[data-result] .roll-subline { font-size: 14px; font-weight: 600; color: var(--text); }
+.stage[data-result="win"], .stage[data-result="neutral"] { border: 2px solid var(--gold-bright); background: linear-gradient(180deg, var(--gold-soft) 0%, var(--surface) 70%); }
+.stage[data-result="win"] .turn-banner, .stage[data-result="neutral"] .turn-banner, .stage[data-result="win"] .roll-number, .stage[data-result="neutral"] .roll-number { color: var(--gold); }
+.stage[data-result="lose"] { border: 2px solid var(--danger); }
+.stage[data-result="lose"] .turn-banner { color: var(--danger); }
+.calling-card.is-dead .cc-art, .calling-card.is-dead { filter: grayscale(0.85); }
+@media (prefers-reduced-motion: reduce) { .outcome, .outcome * { animation: none !important; } body.is-shaking .shell { animation: none; } }
+body.has-outcome .stage > * { opacity: 0; }

@@ -5,8 +5,8 @@ Mobile-first 2–3 player World of Warcraft Deathroll with shareable room links,
 **Live site:** https://tlkq.github.io/wow-deathroll/
 
 ## Highlights
-- **2–3P Shareable Tables:** Create a room, tap the 5-character code pill to copy the invite link (`?code=XXXXX`), and toggle **Perks ON** (3 slots, 1 draft/round, 2 casts/turn) or **Classic**.
-- **Solo Roguelike Gauntlet:** 4 difficulties — **Normal** (5 bosses, The Lich King), **Hard** (7, Deathwing), **Expert** (9, Yogg-Saron), and **Titan** (11, Algalon) — with 5 perk slots, Titanforged upgrades, Spirit Healer retries, and Stage 5 checkpoints.
+- **2–3P Shareable Tables:** Create a room, tap the 5-character code pill to copy the invite link (`?code=XXXXX`), and toggle **Perks ON** (3 slots, 2 casts/turn, and one draft each before every round) or **Classic**.
+- **Solo Roguelike Gauntlet:** 4 difficulties — **Normal** (5 bosses, The Lich King), **Hard** (7, Deathwing), **Expert** (9, Yogg-Saron), and **Titan** (11, Algalon) — with 5 perk slots, Titanforged upgrades, and Spirit Healer second chances (Hard adds one more after boss 5).
 - **64 Perks, 8 Schools & 20 Combos:** Plain-English rules, 2- and 4-piece school bonuses, 20 named duo combos, and engraved SVG icons.
 - **Collection & Customization:** 32+ painted Calling Cards, 32+ metallic RPG Emblems, 5 ornamental rarity frames, 36+ WoW Name Titles, and 36 Achievements.
 - **Local 2–3P Mode:** Same-screen play anytime without needing another device.
