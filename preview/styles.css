@@ -1263,20 +1263,54 @@ button, input, select { font: inherit; color: inherit; }
   .cosmetic-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
-/* --- Schools, combos and tokens --- */
-.school-tag { display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0; padding: 1px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 700; white-space: nowrap; color: var(--text); border: 1px solid var(--school); background: color-mix(in srgb, var(--school) 18%, transparent); }
+/* --- Schools, combos, perk icons --- */
+.ico { width: 1em; height: 1em; flex-shrink: 0; vertical-align: -0.12em; }
+.ico.inline { color: var(--gold); }
+.ach-toast-icon .ico { width: 22px; height: 22px; color: var(--gold-bright); }
+.perk-ico { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 24px; height: 24px; border-radius: 6px; color: var(--school); background: radial-gradient(circle at 50% 32%, color-mix(in srgb, var(--school) 34%, #16130f), #0f0d0b 88%); border: 1px solid color-mix(in srgb, var(--school) 62%, #2a241c); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14); }
+.perk-ico .ico { width: 76%; height: 76%; }
+.perk-ico.is-large { width: 50px; height: 50px; border-radius: 9px; }
+.perk-ico.is-forged, .is-forged .perk-ico { border-color: #ffe29a; box-shadow: 0 0 7px rgba(255, 205, 96, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.3); }
+.cc-perks { display: inline-flex; align-items: center; gap: 2px; padding: 2px 3px; letter-spacing: 0; }
+.cc-perks .perk-ico { width: 19px; height: 19px; border-radius: 4px; }
+.school-tag, .combo-tag { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; padding: 1px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 700; line-height: 1.5; white-space: nowrap; color: var(--text); border: 1px solid var(--school, var(--gold)); background: color-mix(in srgb, var(--school, var(--gold)) 18%, transparent); }
+.combo-tag { --school: var(--gold-bright); border-radius: 5px; }
+.forged-tag { display: inline-block; align-self: flex-start; padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; color: #2a1a04; background: linear-gradient(180deg, #ffe7a6, #d99a2b); }
 .school-card { padding: 9px 11px; border-radius: 8px; font-size: 12.5px; line-height: 1.45; border: 1px solid var(--school); background: color-mix(in srgb, var(--school) 12%, transparent); }
-.draft-link { font-size: 12px; line-height: 1.4; padding: 5px 8px; border-radius: 6px; color: var(--text); background: var(--gold-soft); border-left: 2px solid var(--gold); }
-.keyword-help { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; line-height: 1.4; color: var(--text-muted); padding: 7px 9px; border-radius: 7px; background: var(--surface-2); }
-.keyword-help strong { color: var(--text); }
-.build-line { display: flex; flex-wrap: wrap; gap: 4px 12px; width: 100%; padding: 5px 10px; border-radius: 7px; border: 1px dashed var(--border-strong); background: transparent; color: var(--text); font-size: 12px; font-weight: 600; text-align: left; cursor: pointer; }
+.draft-card { flex-direction: row; align-items: flex-start; gap: 11px; border-left: 3px solid var(--school, var(--border)); }
+.draft-card.is-forged { border-color: var(--gold-bright); background: var(--gold-soft); }
+.draft-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.draft-card .draft-desc { color: var(--text); font-size: 13px; }
+.draft-card .draft-type { color: var(--text-muted); }
+.draft-link { font-size: 12px; line-height: 1.6; padding: 5px 8px; border-radius: 6px; color: var(--text); background: var(--gold-soft); }
+.perks-scroll.is-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; overflow: visible; }
+.perks-scroll.is-grid .perk-chip-group { display: block; position: relative; min-width: 0; }
+.perks-scroll.is-grid .perk-chip { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px; width: 100%; height: 100%; min-height: 92px; padding: 8px 3px 6px; border-radius: 9px; border: 1px solid var(--border); white-space: normal; text-align: center; }
+.perks-scroll.is-grid .perk-chip .perk-ico { width: 36px; height: 36px; border-radius: 8px; }
+.perks-scroll.is-grid .perk-chip strong { font-size: 10.5px; line-height: 1.2; hyphens: auto; overflow-wrap: anywhere; }
+.perks-scroll.is-grid .perk-chip-meta { font-size: 10px; margin-top: auto; }
+.perks-scroll.is-grid .perk-chip.is-usable { border: 1.5px solid var(--gold-bright); background: var(--gold-soft); }
+.perks-scroll.is-grid .perk-chip.is-usable .perk-chip-meta { color: var(--gold); font-weight: 700; }
+.perks-scroll.is-grid .perk-chip-info { position: absolute; top: 0; right: 0; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 0 9px 0 9px; background: transparent; font-size: 12px; font-weight: 700; color: var(--text-muted); }
+.perks-bar:has(.is-grid) { flex-direction: column; align-items: stretch; gap: 6px; }
+.build-line { display: flex; flex-wrap: wrap; gap: 5px; width: 100%; padding: 5px 7px; border-radius: 7px; border: 1px dashed var(--border-strong); background: transparent; cursor: pointer; }
 .build-line[hidden] { display: none; }
 .cc-sub-row { display: flex; align-items: center; gap: 7px; min-width: 0; }
 .cc-sub-row .cc-sub { min-width: 0; }
-.tok-row { display: inline-flex; gap: 4px; flex-shrink: 0; }
-.tok { padding: 0 5px; border-radius: 5px; font-size: 11px; font-weight: 700; line-height: 1.5; color: #fff; background: rgba(16, 14, 12, 0.82); border: 1px solid rgba(255, 255, 255, 0.35); }
-.tok-guard { border-color: #7cc8f5; } .tok-burn { border-color: #f58a4b; } .tok-bless { border-color: #f3cf6b; } .tok-curse { border-color: #b08cf0; }
-.tok.is-new { animation: tok-pop 0.45s ease-out; }
-@keyframes tok-pop { 0% { transform: scale(1.5); } 100% { transform: scale(1); } }
+.note-row { display: inline-flex; gap: 4px; flex-shrink: 0; }
+.note { padding: 0 5px; border-radius: 4px; font-size: 10px; font-weight: 700; line-height: 1.6; white-space: nowrap; color: #fff; background: rgba(16, 14, 12, 0.86); border: 1px solid #e5534b; }
+.note.is-good { border-color: #3fb975; }
+.perk-index-card { border-left: 3px solid var(--school, var(--gold)); }
+.perk-index-row { display: flex; flex-direction: column; gap: 6px; }
+.perk-index-card:has(.is-equipped) { background: var(--gold-soft); }
+.perk-index-name { display: inline-flex; align-items: center; gap: 7px; }
+.perk-index-forged { font-size: 12px; line-height: 1.6; color: var(--text-muted); }
+.perk-index-forged .forged-tag { font-size: 9px; }
+.perk-pair { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; margin-right: 8px; }
+.icon-credit { margin: 6px 0 0; text-align: center; }
+.icon-credit a { color: inherit; }
+.mini-seg .ico { margin-right: 4px; }
 .filter-pills.is-wrap { display: flex; flex-wrap: wrap; }
-@media (prefers-reduced-motion: reduce) { .tok.is-new { animation: none; } }
+.tier-picker { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; padding: 3px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); }
+.tier-picker .seg-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.perk-tip-title, .perk-tip-seat-row-head { flex-wrap: wrap; align-items: center; }

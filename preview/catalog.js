@@ -1,4 +1,4 @@
-// Azeroth Tavern — 33 Painted Calling Cards, 34 Metallic RPG Emblems, 35 Prestige Titles, 33 Achievements
+// Azeroth Tavern — 33 Painted Calling Cards, 34 Metallic RPG Emblems, 38 Prestige Titles, 36 Achievements
 window.DR_CATALOG = (() => {
   'use strict';
 
@@ -94,7 +94,7 @@ window.DR_CATALOG = (() => {
     creator:   { name: 'Titan Forge',    starter: false, exclusive: true, hint: '1-of-1 · Creator of Deathroll', img: embImg('creator') }
   };
 
-  // 35 Prestige WoW-Style Name Titles with Rarity Styling & Banner Labels
+  // 38 Prestige WoW-Style Name Titles with Rarity Styling & Banner Labels
   const TITLES = [
     { id: 'none',       label: 'No Title',                 rarity: 'common',    format: (n) => n,                                    starter: true,  hint: 'Default' },
     { id: 'bold',       label: 'the Bold',                 rarity: 'uncommon',  format: (n) => `${n} the Bold`,                      starter: false, hint: 'First Blood' },
@@ -129,6 +129,9 @@ window.DR_CATALOG = (() => {
     { id: 'scarablord', label: 'Scarab Lord',              rarity: 'legendary', format: (n) => `Scarab Lord ${n}`,                   starter: false, hint: '5-win streak' },
     { id: 'immortal',   label: 'Death\'s Demise',          rarity: 'legendary', format: (n) => `${n}, Death's Demise`,               starter: false, hint: 'Grand Collector (15 achievements)' },
     { id: 'purist',     label: 'the Purist',               rarity: 'legendary', format: (n) => `${n} the Purist`,                    starter: false, hint: 'No Perks Needed' },
+    { id: 'destroyer',  label: 'Destroyer\'s End',         rarity: 'epic',      format: (n) => `${n}, Destroyer's End`,              starter: false, hint: 'Clear the Hard Gauntlet' },
+    { id: 'sanity',     label: 'Keeper of Sanity',         rarity: 'legendary', format: (n) => `${n}, Keeper of Sanity`,             starter: false, hint: 'Clear the Expert Gauntlet' },
+    { id: 'celestial',  label: 'Celestial Defender',       rarity: 'legendary', format: (n) => `${n}, Celestial Defender`,           starter: false, hint: 'Clear the Titan Gauntlet' },
     { id: 'playtester', label: 'the Playtester',           rarity: 'legendary', format: (n) => `${n} the Playtester`,                starter: false, exclusive: true, hint: '1-of-1 · Private claim code' },
     { id: 'creator',    label: 'Titan Architect',          rarity: 'legendary', format: (n) => `Titan Architect ${n}`,               starter: false, exclusive: true, hint: '1-of-1 · Creator of Deathroll' }
   ];
@@ -141,7 +144,7 @@ window.DR_CATALOG = (() => {
     { id: 'legendary', name: 'Sulfuras Gold',  rarity: 'Legendary', starter: false, hint: 'Tavern Legend' }
   ];
 
-  // 33 Achievements
+  // 36 Achievements
   const ACHIEVEMENTS = [
     { id: 'first_blood',      name: 'First Blood',        pts: 15, desc: 'Win your first deathroll.',                            reward: 'Title: the Bold · Scarlet Card · Lion · Emerald Frame', unlocks: { titles: ['bold'], cards: ['scarlet'], emblems: ['lion'], frames: ['uncommon'] } },
     { id: 'roguelike_victor', name: 'Roguelike Victor',   pts: 15, desc: 'Win a round with Roguelike Perks enabled.',            reward: 'Title: the Tactician',                                  unlocks: { titles: ['tactician'] } },
@@ -173,9 +176,12 @@ window.DR_CATALOG = (() => {
     { id: 'jungle_survivor',  name: 'Jungle Survivor',    pts: 20, desc: 'Win a 3-player deathroll (Online or Local).',          reward: 'Stranglethorn Card · Bloodsail Hook',                   unlocks: { cards: ['stranglethorn'], emblems: ['anchor'] } },
     { id: 'blessed_roll',     name: 'Blessed Roll',       pts: 20, desc: 'Trigger Shadowstep or Vampiric Embrace.',              reward: 'Shattrath & Zul\'Gurub Cards · Sunwell Sigil',          unlocks: { cards: ['shattrath', 'zulgurub'], emblems: ['sun'] } },
     { id: 'collector',        name: 'Tavern Collector',   pts: 30, desc: 'Unlock 5 other achievements.',                         reward: 'Title: Loremaster · Molten Core Card · Phoenix',        unlocks: { titles: ['loremaster'], cards: ['molten'], emblems: ['phoenix'] } },
-    { id: 'tavern_legend',    name: 'Tavern Legend',      pts: 50, desc: 'Win Double or Nothing, or clear Gauntlet Stage 3+.',   reward: 'Title: the Light of Dawn · Sulfuras Card & Gold Frame', unlocks: { titles: ['legend'], cards: ['sulfuras'], frames: ['legendary'] } },
+    { id: 'tavern_legend',    name: 'Tavern Legend',      pts: 50, desc: 'Win Double or Nothing, or beat the 3rd Gauntlet boss.',   reward: 'Title: the Light of Dawn · Sulfuras Card & Gold Frame', unlocks: { titles: ['legend'], cards: ['sulfuras'], frames: ['legendary'] } },
     { id: 'gauntlet_king',    name: 'Gauntlet Conqueror', pts: 60, desc: 'Defeat The Lich King (Solo Gauntlet Stage 5).',        reward: 'Title: Bane of the Fallen King · Icecrown · Runeblade', unlocks: { titles: ['marshal'], cards: ['icecrown'], emblems: ['frost'] } },
-    { id: 'no_perks',         name: 'No Perks Needed',    pts: 75, desc: 'Defeat all 5 Solo Gauntlet bosses without drafting a single perk.', reward: 'Title: the Purist · 2,500g', gold: 2500, unlocks: { titles: ['purist'] } }
+    { id: 'no_perks',         name: 'No Perks Needed',    pts: 75, desc: 'Beat the first 5 Gauntlet bosses without drafting a single perk.', reward: 'Title: the Purist · 2,500g', gold: 2500, later: true, unlocks: { titles: ['purist'] } },
+    { id: 'clear_hard',       name: 'The Cataclysm Ends', pts: 60, desc: 'Clear the Hard Gauntlet by beating Deathwing.',       reward: 'Title: Destroyer\'s End · 5,000g', gold: 5000, later: true, unlocks: { titles: ['destroyer'] } },
+    { id: 'clear_expert',     name: 'Still Sane',         pts: 80, desc: 'Clear the Expert Gauntlet by beating Yogg-Saron.',   reward: 'Title: Keeper of Sanity · 10,000g', gold: 10000, later: true, unlocks: { titles: ['sanity'] } },
+    { id: 'clear_titan',      name: 'Reply-Code Omega',   pts: 100, desc: 'Clear the Titan Gauntlet by beating Algalon.',      reward: 'Title: Celestial Defender · 25,000g', gold: 25000, later: true, unlocks: { titles: ['celestial'] } }
   ];
 
   return { WOW_CLASSES, CALLING_CARDS, EMBLEMS, TITLES, FRAMES, ACHIEVEMENTS };

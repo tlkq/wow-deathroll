@@ -164,9 +164,10 @@
           <div class="mode-box">
             <div class="mode-box-head">
               <strong>Solo Roguelike Gauntlet</strong>
-              <span class="mono-num muted-xs">5 Bosses · 64 Perks</span>
+              <span class="mono-num muted-xs">64 Perks</span>
             </div>
-            <p class="mode-desc">Start with two drafts, then build combos as you climb. Bosses change every run, and you get one second chance.</p>
+            <div id="tier-picker" class="tier-picker" role="group" aria-label="Difficulty"></div>
+            <p id="tier-blurb" class="mode-desc"></p>
             <button id="btn-start-gauntlet" class="secondary-btn full-btn" type="button">Start Roguelike Run</button>
           </div>
 
@@ -353,6 +354,7 @@
   <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
 
   <script src="engine.js" defer></script>
+  <script src="icons.js" defer></script>
   <script src="catalog.js" defer></script>
   <script src="app.js" defer></script>
 </body>
