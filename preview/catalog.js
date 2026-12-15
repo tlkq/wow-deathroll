@@ -1,4 +1,4 @@
-// Azeroth Tavern — 33 Painted Calling Cards, 33 Metallic RPG Emblems, 34 Prestige Titles, 33 Achievements & 32 Balanced Perks
+// Azeroth Tavern — 33 Painted Calling Cards, 34 Metallic RPG Emblems, 35 Prestige Titles, 33 Achievements
 window.DR_CATALOG = (() => {
   'use strict';
 
@@ -56,7 +56,7 @@ window.DR_CATALOG = (() => {
     playtester:    { id: 'playtester',    name: 'Playtester\'s Die',   rarity: 'legendary', starter: false, exclusive: true, hint: '1-of-1 · Private claim code', img: cardImg('playtester') }
   };
 
-  // 32 Painted Metallic Warcraft-Style RPG Emblems (8 Starters + 24 Unlockables + 1-of-1 Playtester)
+  // 32 Painted Metallic Warcraft-Style RPG Emblems (8 Starters + 24 Unlockables + 1-of-1 Playtester and Creator)
   const EMBLEMS = {
     die:       { name: 'Tavern Die',     starter: true,  img: embImg('die') },
     axe:       { name: 'Battleaxe',      starter: true,  img: embImg('axe') },
@@ -90,10 +90,11 @@ window.DR_CATALOG = (() => {
     scarab:    { name: 'Qiraji Scarab',  starter: false, hint: 'Hat Trick',           img: embImg('scarab') },
     idol:      { name: 'Cursed Idol',    starter: false, hint: 'Trickster',           img: embImg('idol') },
     flame:     { name: 'Ragnaros Flame', starter: false, hint: 'Grand Collector',     img: embImg('flame') },
-    playtester: { name: 'Prismatic Die',  starter: false, exclusive: true, hint: '1-of-1 · Private claim code', img: embImg('playtester') }
+    playtester: { name: 'Prismatic Die',  starter: false, exclusive: true, hint: '1-of-1 · Private claim code', img: embImg('playtester') },
+    creator:   { name: 'Titan Forge',    starter: false, exclusive: true, hint: '1-of-1 · Creator of Deathroll', img: embImg('creator') }
   };
 
-  // 34 Prestige WoW-Style Name Titles with Rarity Styling & Banner Labels
+  // 35 Prestige WoW-Style Name Titles with Rarity Styling & Banner Labels
   const TITLES = [
     { id: 'none',       label: 'No Title',                 rarity: 'common',    format: (n) => n,                                    starter: true,  hint: 'Default' },
     { id: 'bold',       label: 'the Bold',                 rarity: 'uncommon',  format: (n) => `${n} the Bold`,                      starter: false, hint: 'First Blood' },
@@ -119,7 +120,7 @@ window.DR_CATALOG = (() => {
     { id: 'starcaller', label: 'Starcaller',               rarity: 'epic',      format: (n) => `Starcaller ${n}`,                    starter: false, hint: 'Master of Perks (10 casts)' },
     { id: 'astral',     label: 'the Astral Walker',        rarity: 'epic',      format: (n) => `${n} the Astral Walker`,             starter: false, hint: 'Trickster (Polymorph / Cursed Idol)' },
     { id: 'twilight',   label: 'Twilight Vanquisher',      rarity: 'epic',      format: (n) => `Twilight Vanquisher ${n}`,           starter: false, hint: 'Silent Assassin (Counterspell win)' },
-    { id: 'kingslayer', label: 'the Bloodthirsty',         rarity: 'epic',      format: (n) => `${n} the Bloodthirsty`,              starter: false, hint: 'Beat Gallywix or Lich King' },
+    { id: 'kingslayer', label: 'the Bloodthirsty',         rarity: 'epic',      format: (n) => `${n} the Bloodthirsty`,              starter: false, hint: 'Beat a Stage 4 or 5 Gauntlet boss' },
     { id: 'insane',     label: 'the Insane',               rarity: 'legendary', format: (n) => `${n} the Insane`,                    starter: false, hint: 'High Stakes (1,000g+)' },
     { id: 'marshal',    label: 'Bane of the Fallen King',  rarity: 'legendary', format: (n) => `${n}, Bane of the Fallen King`,      starter: false, hint: 'Gauntlet Conqueror' },
     { id: 'adal',       label: 'Hand of A\'dal',           rarity: 'legendary', format: (n) => `${n}, Hand of A'dal`,                starter: false, hint: 'Earn 250+ achievement pts' },
@@ -128,7 +129,8 @@ window.DR_CATALOG = (() => {
     { id: 'scarablord', label: 'Scarab Lord',              rarity: 'legendary', format: (n) => `Scarab Lord ${n}`,                   starter: false, hint: '5-win streak' },
     { id: 'immortal',   label: 'Death\'s Demise',          rarity: 'legendary', format: (n) => `${n}, Death's Demise`,               starter: false, hint: 'Grand Collector (15 achievements)' },
     { id: 'purist',     label: 'the Purist',               rarity: 'legendary', format: (n) => `${n} the Purist`,                    starter: false, hint: 'No Perks Needed' },
-    { id: 'playtester', label: 'the Playtester',           rarity: 'legendary', format: (n) => `${n} the Playtester`,                starter: false, exclusive: true, hint: '1-of-1 · Private claim code' }
+    { id: 'playtester', label: 'the Playtester',           rarity: 'legendary', format: (n) => `${n} the Playtester`,                starter: false, exclusive: true, hint: '1-of-1 · Private claim code' },
+    { id: 'creator',    label: 'Titan Architect',          rarity: 'legendary', format: (n) => `Titan Architect ${n}`,               starter: false, exclusive: true, hint: '1-of-1 · Creator of Deathroll' }
   ];
 
   const FRAMES = [
@@ -138,42 +140,6 @@ window.DR_CATALOG = (() => {
     { id: 'epic',      name: 'Azeroth Epic',   rarity: 'Epic',      starter: false, hint: 'Bubble Hearth' },
     { id: 'legendary', name: 'Sulfuras Gold',  rarity: 'Legendary', starter: false, hint: 'Tavern Legend' }
   ];
-
-  // 32 Balanced Roguelike Perks (16 Active · 16 Passive)
-  const PERKS = {
-    vanish:        { id: 'vanish',        name: 'Vanish',             rarity: 'rare',      kind: 'active',  icon: '💨', desc: 'Skip your turn and pass the ceiling (+1 cushion if ceiling ≤ 5).' },
-    loaded_bone:   { id: 'loaded_bone',   name: 'Loaded Bone Die',    rarity: 'rare',      kind: 'active',  icon: '🎲', desc: 'Roll 2 dice and pick which number to lock in.' },
-    bloodlust:     { id: 'bloodlust',     name: 'Bloodlust',          rarity: 'epic',      kind: 'active',  icon: '🔥', desc: 'Boost the active gold pot by +50% (max 2× total pot).' },
-    blink:         { id: 'blink',         name: 'Blink',              rarity: 'uncommon',  kind: 'active',  icon: '✨', desc: 'Cut the current ceiling in half (min 3) before you roll.' },
-    ice_block:     { id: 'ice_block',     name: 'Ice Block',          rarity: 'epic',      kind: 'active',  icon: '❄️', desc: 'Roll safely without hitting 1 (usable only at ceiling 4+).' },
-    counterspell:  { id: 'counterspell',  name: 'Counterspell',       rarity: 'rare',      kind: 'active',  icon: '🔮', desc: 'Silence the next player\'s passive perks for their upcoming roll.' },
-    innervate:     { id: 'innervate',     name: 'Innervate',          rarity: 'rare',      kind: 'active',  icon: '🌿', desc: 'Refresh 1 other spent perk for this round.' },
-    cursed_idol:   { id: 'cursed_idol',   name: 'Cursed Idol',        rarity: 'legendary', kind: 'active',  icon: '🗿', desc: 'Raise ceiling by +50% (min +2, up to start max) before rolling.' },
-    pick_pocket:   { id: 'pick_pocket',   name: 'Pick Pocket',        rarity: 'uncommon',  kind: 'active',  icon: '🗡', desc: 'Siphon +15% of the wager (max 150g) straight into your purse.' },
-    death_grip:    { id: 'death_grip',    name: 'Death Grip',         rarity: 'uncommon',  kind: 'active',  icon: '⛓', desc: 'Yank the ceiling down by -20% (min 4) before you roll.' },
-    pw_shield:     { id: 'pw_shield',     name: 'Power Word: Shield', rarity: 'common',    kind: 'active',  icon: '🔆', desc: 'Add +3 to the current ceiling (up to start max) before rolling.' },
-    sap:           { id: 'sap',           name: 'Sap',                rarity: 'rare',      kind: 'active',  icon: '💫', desc: 'Reverse turn order in 3P (or add +1 ceiling cushion in 2P).' },
-    mortal_strike: { id: 'mortal_strike', name: 'Mortal Strike',      rarity: 'rare',      kind: 'active',  icon: '🩸', desc: 'Empower your next roll: if you survive, shave -2 extra off ceiling (min 2).' },
-    far_sight:     { id: 'far_sight',     name: 'Far Sight',          rarity: 'uncommon',  kind: 'active',  icon: '👁', desc: 'Peek at 1 roll: lock it in, or pay 10% wager to roll fresh instead.' },
-    polymorph:     { id: 'polymorph',     name: 'Polymorph',          rarity: 'epic',      kind: 'active',  icon: '🐑', desc: 'Scramble the ceiling randomly to 50%–125% of current (min 3).' },
-    lay_on_hands:  { id: 'lay_on_hands',  name: 'Lay on Hands',       rarity: 'legendary', kind: 'active',  icon: '🙏', desc: 'At ceiling ≤ 20, heal ceiling halfway back to starting max for everyone.' },
-    divine_shield: { id: 'divine_shield', name: 'Divine Shield',      rarity: 'rare',      kind: 'passive', icon: '🛡', desc: 'Once/round: absorb a rolled 1 and survive at 3 (or 2 if ceiling was 2).' },
-    reincarnation: { id: 'reincarnation', name: 'Reincarnation',      rarity: 'epic',      kind: 'passive', icon: '⚡', desc: 'Once/round: if you roll 1, Ankh revives you with a safe reroll (2 to ceiling+2).' },
-    execute:       { id: 'execute',       name: 'Execute',            rarity: 'uncommon',  kind: 'passive', icon: '⚔', desc: 'At ceiling ≤ 15, your safe rolls shave -1 extra off ceiling (min 2).' },
-    goblin_tax:    { id: 'goblin_tax',    name: 'Goblin Tax',         rarity: 'uncommon',  kind: 'passive', icon: '💰', desc: 'Earn +20% bonus gold from the tavern chest on victories.' },
-    soulstone:     { id: 'soulstone',     name: 'Soulstone',          rarity: 'uncommon',  kind: 'passive', icon: '💎', desc: 'Recover 35% of your wager from the Nether whenever you lose.' },
-    shadowstep:    { id: 'shadowstep',    name: 'Shadowstep',         rarity: 'rare',      kind: 'passive', icon: '🌑', desc: 'Rolling an even number under 20 grants +35g tavern bounty.' },
-    heroism:       { id: 'heroism',       name: 'Heroism',            rarity: 'legendary', kind: 'passive', icon: '📯', desc: 'Surviving a 2 or 3 empowers you: +40% bonus gold if you win.' },
-    thorns:        { id: 'thorns',        name: 'Thorns',             rarity: 'uncommon',  kind: 'passive', icon: '🌹', desc: 'Surviving a turn that started at ceiling ≤ 5 awards +40g grit bonus.' },
-    windfury:      { id: 'windfury',      name: 'Windfury',           rarity: 'rare',      kind: 'passive', icon: '🌪', desc: 'Once/round above ceiling 50: roll twice and keep the lower number.' },
-    mark_wild:     { id: 'mark_wild',     name: 'Mark of the Wild',   rarity: 'common',    kind: 'passive', icon: '🐾', desc: 'Gain +15 bonus XP at the end of every finished round, win or lose.' },
-    vampiric:      { id: 'vampiric',      name: 'Vampiric Embrace',   rarity: 'rare',      kind: 'passive', icon: '🦇', desc: 'Rolling an odd number under 15 (and surviving) grants +25g.' },
-    cheat_death:   { id: 'cheat_death',   name: 'Cheat Death',        rarity: 'epic',      kind: 'passive', icon: '💀', desc: 'Once/round: if sniped by a 1 from ceiling 10+, survive at 4 instead.' },
-    battle_shout:  { id: 'battle_shout',  name: 'Battle Shout',       rarity: 'common',    kind: 'passive', icon: '📣', desc: 'Opening roll of a round earns +20g tavern tip immediately.' },
-    frost_armor:   { id: 'frost_armor',   name: 'Frost Armor',        rarity: 'rare',      kind: 'passive', icon: '🧊', desc: 'Once/round: if opponent used an aggressive perk, gain +2 ceiling cushion.' },
-    arcane_bril:   { id: 'arcane_bril',   name: 'Arcane Brilliance',  rarity: 'uncommon',  kind: 'passive', icon: '📘', desc: 'Winning a round lasting 8+ rolls grants +30% bonus gold.' },
-    last_stand:    { id: 'last_stand',    name: 'Last Stand',         rarity: 'legendary', kind: 'passive', icon: '🦁', desc: 'Once/round: if your turn starts at ceiling 2, raise it to 3 (33% vs 50%).' }
-  };
 
   // 33 Achievements
   const ACHIEVEMENTS = [
@@ -202,7 +168,7 @@ window.DR_CATALOG = (() => {
     { id: 'emergency_save',   name: 'Emergency Save',     pts: 25, desc: 'Cast Lay on Hands or Power Word: Shield and win.',     reward: 'Title: Crusader · Light Hammer',                        unlocks: { titles: ['crusader'], emblems: ['hammer'] } },
     { id: 'blood_win',        name: 'Fury of the Horde',  pts: 25, desc: 'Cast Bloodlust and win the boosted pot.',              reward: 'Title: Flame Warden',                                   unlocks: { titles: ['flameward'] } },
     { id: 'far_seeker',       name: 'All-Seeing Eye',     pts: 20, desc: 'Use Far Sight and win the round.',                     reward: 'Title: the Seeker',                                     unlocks: { titles: ['seeker'] } },
-    { id: 'openers_edge',     name: 'Opener\'s Edge',     pts: 15, desc: 'Open a round and win with Windfury, Blink, or Battle Shout.', reward: 'Grizzly Timber Card · Storm Strike',              unlocks: { cards: ['grizzly'], emblems: ['bolt'] } },
+    { id: 'openers_edge',     name: 'Opener\'s Edge',     pts: 15, desc: 'Cast a perk before the opening roll and win that round.', reward: 'Grizzly Timber Card · Storm Strike',              unlocks: { cards: ['grizzly'], emblems: ['bolt'] } },
     { id: 'grit_thorns',      name: 'Grit & Thorns',      pts: 20, desc: 'Survive a ceiling ≤ 5 roll with Thorns or Last Stand.',reward: 'Plaguelands Card · Bramble Rose',                       unlocks: { cards: ['plaguelands'], emblems: ['thorn'] } },
     { id: 'jungle_survivor',  name: 'Jungle Survivor',    pts: 20, desc: 'Win a 3-player deathroll (Online or Local).',          reward: 'Stranglethorn Card · Bloodsail Hook',                   unlocks: { cards: ['stranglethorn'], emblems: ['anchor'] } },
     { id: 'blessed_roll',     name: 'Blessed Roll',       pts: 20, desc: 'Trigger Shadowstep or Vampiric Embrace.',              reward: 'Shattrath & Zul\'Gurub Cards · Sunwell Sigil',          unlocks: { cards: ['shattrath', 'zulgurub'], emblems: ['sun'] } },
@@ -212,13 +178,5 @@ window.DR_CATALOG = (() => {
     { id: 'no_perks',         name: 'No Perks Needed',    pts: 75, desc: 'Defeat all 5 Solo Gauntlet bosses without drafting a single perk.', reward: 'Title: the Purist · 2,500g', gold: 2500, unlocks: { titles: ['purist'] } }
   ];
 
-  const GAUNTLET_BOSSES = [
-    { name: 'Goldshire Peon',    cls: 'warrior',     botTitle: 'the Sleepy',          emblem: 'axe',    card: 'goldshire',   frame: 'common',    wager: 100,  perks: [] },
-    { name: 'Innkeeper Allison', cls: 'paladin',     botTitle: 'of Lion\'s Pride',    emblem: 'shield', card: 'scarlet',     frame: 'uncommon',  wager: 250,  perks: ['execute'] },
-    { name: 'Millhouse',         cls: 'mage',        botTitle: 'Manastorm',           emblem: 'star',   card: 'dalaran',     frame: 'rare',      wager: 500,  perks: ['divine_shield'] },
-    { name: 'Gallywix',          cls: 'rogue',       botTitle: 'Trade Prince',        emblem: 'crown',  card: 'goblinvault', frame: 'epic',      wager: 1000, perks: ['execute', 'cheat_death'] },
-    { name: 'The Lich King',     cls: 'deathknight', botTitle: 'Lord of the Scourge', emblem: 'frost',  card: 'icecrown',    frame: 'legendary', wager: 2500, perks: ['frost_armor', 'execute', 'reincarnation'] }
-  ];
-
-  return { WOW_CLASSES, CALLING_CARDS, EMBLEMS, TITLES, FRAMES, ACHIEVEMENTS, PERKS, GAUNTLET_BOSSES };
+  return { WOW_CLASSES, CALLING_CARDS, EMBLEMS, TITLES, FRAMES, ACHIEVEMENTS };
 })();
