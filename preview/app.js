@@ -31,7 +31,7 @@
   const CLAIM_HASHES = {
     'cf6eaa0e94bc6224e68fa05f2dd235eeeabc30ce24da8835668446c2a541215e': 'playtester',
     '1c46cad7b8274ea43d82ec9a0d1a4da7a793a00447d5e2d8ceb6120a82a0b7e7': 'creator',
-    '26993b22053e1590b352510cf705dc17188934b99c9722105b107e8efbc41878': 'stonefan'
+    '8aac738dbf017b43aa418de3b32261c1cd39d13a14d1640bfdad7c6b8f10719a': 'stonefan'
   };
   const CLAIM_REWARDS = {
     playtester: { name: 'Playtester', unlocks: { titles: ['playtester'], emblems: ['playtester'], cards: ['playtester'] }, detail: 'Badge · Title: the Playtester · Calling Card · Emblem' },
