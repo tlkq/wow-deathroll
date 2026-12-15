@@ -2,10 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Deathroll Preview — Accounts, Achievements &amp; Roguelike Perks</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Deathroll Preview — Calling Cards, Accounts &amp; Roguelike Perks</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect width='28' height='28' rx='6' fill='%23181715'/%3E%3Cpath d='M14 3.5L23.5 9V19L14 24.5L4.5 19V9L14 3.5Z' fill='none' stroke='%23d9a441' stroke-width='2'/%3E%3Ccircle cx='14' cy='14' r='3.4' fill='%23d9a441'/%3E%3C/svg%3E" />
-  <meta name="description" content="Preview build of WoW Deathroll featuring test accounts, titles, emblems, frames, achievements, and roguelike perks." />
+  <meta name="description" content="Mobile-first WoW Deathroll preview with CoD-style calling cards, emblems, titles, achievements, and 16 roguelike perks." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
@@ -13,52 +13,44 @@
 </head>
 <body>
   <div class="shell">
-    <!-- Persistent Top Bar -->
+    <!-- Compact Single-Row Mobile-First Top Bar -->
     <header class="topbar" role="banner">
-      <div class="brand-wrap">
+      <div class="top-left">
         <a href="../" class="brand-link" title="Back to Production">
           <span class="brand-crest" aria-hidden="true">
-            <svg viewBox="0 0 28 28" width="20" height="20" fill="none">
+            <svg viewBox="0 0 28 28" width="18" height="18" fill="none">
               <path d="M14 2.5L24.5 8.5V19.5L14 25.5L3.5 19.5V8.5L14 2.5Z" stroke="currentColor" stroke-width="1.8" />
               <circle cx="14" cy="14" r="3.4" fill="currentColor" />
             </svg>
           </span>
           <span class="brand-title">Deathroll</span>
         </a>
-        <span class="preview-pill">Preview</span>
-      </div>
-
-      <!-- Room code bar (visible when in a room) -->
-      <div id="room-bar" class="room-bar" hidden>
-        <span class="status-dot" id="conn-dot"></span>
-        <span id="room-code-badge" class="room-code mono-num">A7K4P</span>
-        <button id="btn-copy-link" class="copy-btn" type="button">Copy Link</button>
-      </div>
-
-      <div class="topbar-actions">
-        <!-- Active Account Button -->
-        <button id="btn-account" class="account-pill" type="button" hidden>
-          <span id="acct-pill-emblem" class="acct-emblem" aria-hidden="true"></span>
-          <span class="acct-pill-info">
-            <span id="acct-pill-name" class="acct-pill-name">Thrall</span>
-            <span id="acct-pill-meta" class="acct-pill-meta mono-num">1,000g · 0 pts</span>
-          </span>
+        <span id="preview-badge" class="preview-pill">Preview</span>
+        <button id="room-pill" class="room-pill" type="button" hidden title="Tap to copy invite link">
+          <span class="status-dot" id="conn-dot"></span>
+          <span id="room-code-badge" class="mono-num">A7K4P</span>
+          <span id="copy-tag" class="copy-tag">Copy</span>
         </button>
+      </div>
 
+      <div class="top-right">
+        <button id="btn-account" class="acct-chip" type="button" hidden aria-label="Open profile and calling cards">
+          <span id="acct-pill-emblem" class="acct-emblem" aria-hidden="true"></span>
+          <span id="acct-pill-gold" class="mono-num">1,000g</span>
+        </button>
         <button id="btn-sound" class="icon-btn" type="button" aria-label="Toggle sound" aria-pressed="true" title="Sound on">
-          <svg id="icon-sound-on" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <svg id="icon-sound-on" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
             <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
           </svg>
-          <svg id="icon-sound-off" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" hidden>
+          <svg id="icon-sound-off" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" hidden>
             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
             <line x1="23" y1="9" x2="17" y2="15"></line>
             <line x1="17" y1="9" x2="23" y2="15"></line>
           </svg>
         </button>
         <button id="btn-theme" class="icon-btn" type="button" aria-label="Switch color theme" title="Switch theme">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="4"></circle>
             <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
           </svg>
@@ -67,9 +59,9 @@
       </div>
     </header>
 
-    <!-- VIEW 1: ACCOUNT GATE (Sign Up / Sign In / Test Accounts) -->
+    <!-- VIEW 1: ACCOUNT GATE -->
     <main id="view-auth" class="center-view" aria-label="Account sign in">
-      <div class="panel-card auth-card">
+      <div class="panel-card">
         <div class="auth-tabs" role="tablist">
           <button id="tab-signup" type="button" class="seg-btn is-active" role="tab" aria-selected="true">Create Account</button>
           <button id="tab-signin" type="button" class="seg-btn" role="tab" aria-selected="false">Sign In</button>
@@ -80,7 +72,9 @@
           <strong id="invite-auth-code" class="mono-num">A7K4P</strong>
         </div>
 
-        <!-- Sign Up Form -->
+        <!-- Live Calling Card Preview while creating account -->
+        <div id="signup-card-preview" class="calling-card frame-common"></div>
+
         <form id="form-signup" class="stack-form" autocomplete="off">
           <div class="field-row">
             <label class="field">
@@ -93,35 +87,38 @@
             </label>
           </div>
 
-          <label class="field">
-            <span class="field-label">Tavern PIN / Passphrase <span class="muted">(saved locally)</span></span>
-            <input id="signup-pin" type="password" maxlength="24" placeholder="Optional for test account" />
-          </label>
+          <div class="field">
+            <span class="field-label">Starter Calling Card</span>
+            <div id="signup-cards" class="starter-card-grid"></div>
+          </div>
 
           <div class="field">
             <span class="field-label">Starter Emblem</span>
             <div id="signup-emblems" class="emblem-picker"></div>
           </div>
 
+          <label class="field">
+            <span class="field-label">PIN <span class="muted">(optional · saved locally)</span></span>
+            <input id="signup-pin" type="password" maxlength="24" placeholder="Leave blank for instant test login" />
+          </label>
+
           <p id="signup-error" class="form-error" hidden></p>
-          <button type="submit" class="cta-btn">Create Character Account</button>
+          <button type="submit" class="cta-btn">Create Character</button>
         </form>
 
-        <!-- Sign In Form -->
         <form id="form-signin" class="stack-form" autocomplete="off" hidden>
           <label class="field">
             <span class="field-label">Character Name</span>
-            <input id="signin-name" type="text" maxlength="18" placeholder="Enter existing name" required />
+            <input id="signin-name" type="text" maxlength="18" placeholder="Existing character name" required />
           </label>
           <label class="field">
-            <span class="field-label">PIN / Passphrase</span>
+            <span class="field-label">PIN</span>
             <input id="signin-pin" type="password" maxlength="24" placeholder="Leave blank if none set" />
           </label>
           <p id="signin-error" class="form-error" hidden></p>
           <button type="submit" class="cta-btn">Sign In</button>
         </form>
 
-        <!-- Quick Saved Test Accounts -->
         <div id="saved-accounts-wrap" class="saved-accounts" hidden>
           <div class="divider"><span>Saved test accounts</span></div>
           <div id="saved-accounts-list" class="saved-list"></div>
@@ -129,55 +126,52 @@
       </div>
     </main>
 
-    <!-- VIEW 2: LOBBY (Choose Mode: 2-3P Table or Roguelike Gauntlet) -->
+    <!-- VIEW 2: LOBBY -->
     <main id="view-lobby" class="center-view" hidden aria-label="Deathroll lobby">
-      <div class="panel-card lobby-card">
-        <!-- Live Nameplate Preview -->
-        <div class="profile-strip">
-          <div id="lobby-nameplate" class="nameplate-preview"></div>
-          <button id="btn-open-profile" type="button" class="ghost-btn">Titles &amp; Badges</button>
-        </div>
+      <div class="panel-card">
+        <!-- Full-Width Calling Card Hero Banner (tap to customize!) -->
+        <button id="btn-open-profile" type="button" class="card-button" aria-label="Customize calling card, emblem, titles, and achievements">
+          <div id="lobby-calling-card" class="calling-card frame-common"></div>
+          <span class="card-edit-hint">Tap card to edit Calling Card, Emblems, Titles &amp; Achievements</span>
+        </button>
 
         <div id="invite-lobby-banner" class="invite-banner" hidden>
           <span class="invite-label">Invited to table</span>
           <strong id="invite-lobby-code" class="mono-num">A7K4P</strong>
         </div>
 
-        <!-- Direct Invite Join -->
         <div id="lobby-invite-actions" class="stack-form" hidden>
           <button id="btn-join-invite" class="cta-btn" type="button">Join Table</button>
           <button id="btn-cancel-invite" class="text-link-btn" type="button">Back to lobby</button>
         </div>
 
-        <!-- Normal Lobby Actions -->
         <div id="lobby-default-actions" class="stack-form">
           <div class="mode-box">
             <div class="mode-box-head">
               <strong>2–3P Shareable Table</strong>
               <div class="ruleset-toggle" role="group" aria-label="Table ruleset">
-                <button id="rule-perks" type="button" class="mini-seg is-active" data-rule="perks">Roguelike Perks</button>
+                <button id="rule-perks" type="button" class="mini-seg is-active" data-rule="perks">Perks</button>
                 <button id="rule-classic" type="button" class="mini-seg" data-rule="classic">Classic</button>
               </div>
             </div>
-            <p class="mode-desc">Create a room, share the invite link, and roll down to 1 with optional roguelike class perks.</p>
             <button id="btn-create-room" class="cta-btn" type="button">Create Table (2–3P)</button>
             <form id="join-form" class="join-row" autocomplete="off">
-              <input id="input-join-code" class="mono-num" type="text" maxlength="8" placeholder="CODE" aria-label="Game code" />
+              <input id="input-join-code" class="mono-num" type="text" maxlength="8" placeholder="GAME CODE" aria-label="Game code" />
               <button type="submit" class="secondary-btn">Join</button>
             </form>
           </div>
 
-          <div class="mode-box mode-box-gauntlet">
+          <div class="mode-box">
             <div class="mode-box-head">
-              <strong>Solo Tavern Gauntlet</strong>
-              <span class="mono-num muted-xs">5 Bosses · Roguelike Run</span>
+              <strong>Solo Roguelike Gauntlet</strong>
+              <span class="mono-num muted-xs">5 Bosses · 16 Perks</span>
             </div>
-            <p class="mode-desc">Draft 1 of 3 Azeroth perks after every win, stack builds, and test achievements solo.</p>
+            <p class="mode-desc">Draft 1 of 3 perks after each win and unlock calling cards, emblems &amp; titles solo.</p>
             <button id="btn-start-gauntlet" class="secondary-btn full-btn" type="button">Start Roguelike Run</button>
           </div>
 
           <div class="lobby-foot">
-            <button id="btn-play-local" class="text-link-btn" type="button">Play local on one screen (2–3P)</button>
+            <button id="btn-play-local" class="text-link-btn" type="button">Local 2–3P</button>
             <span class="dot-sep">·</span>
             <button id="btn-switch-account" class="text-link-btn" type="button">Switch account</button>
           </div>
@@ -185,64 +179,46 @@
       </div>
     </main>
 
-    <!-- VIEW 3: ACTIVE TABLE (Online 2-3P, Local 2-3P, or Solo Roguelike Gauntlet) -->
+    <!-- VIEW 3: ACTIVE TABLE (Mobile-First Compact Vertical Rhythm) -->
     <div id="view-table" class="table-view" hidden>
-      <!-- Wager / Gauntlet Header Strip -->
-      <section id="wager-bar" class="wager-bar" aria-label="Table controls">
+      <!-- Compact 1-Line Collapsible Wager / Gauntlet Bar -->
+      <section class="summary-bar" aria-label="Match settings">
+        <div class="summary-main">
+          <span id="summary-text" class="mono-num">100g · 10× · Perks ON</span>
+          <span id="conn-label" class="muted-xs">Online</span>
+        </div>
+        <button id="btn-toggle-wager" class="chip" type="button" aria-expanded="false">Settings ▾</button>
+      </section>
+
+      <section id="wager-drawer" class="wager-drawer" hidden aria-label="Wager settings">
         <div id="wager-controls" class="wager-group">
-          <span class="bar-label">Wager</span>
           <div class="chip-row" role="group" aria-label="Gold presets">
             <button type="button" class="chip" data-wager="50">50g</button>
             <button type="button" class="chip is-active" data-wager="100">100g</button>
             <button type="button" class="chip" data-wager="500">500g</button>
             <button type="button" class="chip" data-wager="1000">1,000g</button>
           </div>
-          <label class="wager-input" aria-label="Custom wager">
+          <label class="wager-input" aria-label="Custom gold wager">
             <input id="input-wager" class="mono-num" type="number" min="1" max="1000000" step="10" value="100" />
             <span>g</span>
           </label>
         </div>
-
-        <div id="gauntlet-banner" class="gauntlet-banner" hidden>
-          <span class="bar-label">Gauntlet</span>
-          <strong id="gauntlet-stage-label" class="mono-num">Stage 1 / 5</strong>
-          <span id="gauntlet-boss-label" class="muted-xs">Goldshire Peon</span>
-        </div>
-
         <div class="wager-group">
           <button id="btn-ruleset-toggle" class="chip" type="button">Perks: ON</button>
           <button id="btn-mult" class="chip" type="button">Start: 10×</button>
-          <button id="btn-local-seats" class="chip" type="button" hidden>2P · + Add 3rd</button>
+          <button id="btn-local-seats" class="chip" type="button" hidden>2P · +3rd</button>
         </div>
       </section>
 
-      <!-- 2–3 Player Seats (showing Titles, Emblems, Frames & Active Perks) -->
+      <!-- 2–3 CoD-Style Calling Card Player Seats -->
       <section id="seats-row" class="seats-row" aria-label="Players at table" aria-live="polite"></section>
 
-      <!-- Active Perks Tray (only visible when Perks mode is active) -->
-      <section id="perks-tray" class="perks-tray" hidden aria-label="Equipped roguelike perks">
-        <div class="perks-tray-head">
-          <span class="bar-label">Your Perks</span>
-          <button id="btn-draft-perk" class="mini-gold-btn" type="button" hidden>Draft Perk (1 of 3)</button>
-        </div>
-        <div id="perks-list" class="perks-list"></div>
-      </section>
-
-      <!-- Center Roll Arena -->
+      <!-- Center Roll Stage -->
       <section id="roll-stage" class="stage" data-danger="low" aria-label="Roll arena">
         <div class="stage-meta">
-          <span class="meta-item">
-            <span class="meta-key">Range</span>
-            <strong id="range-readout" class="mono-num">1 – 1,000</strong>
-          </span>
-          <span class="meta-item">
-            <span class="meta-key">Death odds</span>
-            <strong id="odds-readout" class="mono-num">0.10%</strong>
-          </span>
-          <span class="meta-item">
-            <span class="meta-key">Pot</span>
-            <strong id="pot-readout" class="mono-num gold-text">100g</strong>
-          </span>
+          <span class="meta-item"><span class="meta-key">Range</span><strong id="range-readout" class="mono-num">1–1,000</strong></span>
+          <span class="meta-item"><span class="meta-key">Death</span><strong id="odds-readout" class="mono-num">0.10%</strong></span>
+          <span class="meta-item"><span class="meta-key">Pot</span><strong id="pot-readout" class="mono-num gold-text">100g</strong></span>
         </div>
 
         <div class="roll-center" aria-live="assertive">
@@ -252,72 +228,73 @@
         </div>
 
         <div class="decay-wrap">
-          <div class="decay-track">
-            <div id="decay-fill" class="decay-fill" style="width: 100%"></div>
-          </div>
+          <div class="decay-track"><div id="decay-fill" class="decay-fill" style="width: 100%"></div></div>
           <div class="decay-ticks mono-num">
             <span>1 (Death)</span>
             <span id="rolls-count">Ready</span>
             <span id="start-max-label">1,000</span>
           </div>
         </div>
+      </section>
 
-        <div class="stage-actions">
-          <button id="btn-roll" class="cta-btn roll-btn" type="button">
-            <span id="btn-roll-label" class="mono-num">/roll 1000</span>
-            <span id="btn-roll-hint" class="kbd-hint">Space</span>
+      <!-- Thumb-Zone Sticky Action & Perks Dock -->
+      <section class="action-dock" aria-label="Roll and perk actions">
+        <div id="perks-tray" class="perks-bar" hidden>
+          <div id="perks-list" class="perks-scroll"></div>
+          <button id="btn-draft-perk" class="mini-gold-btn" type="button" hidden>+ Draft</button>
+        </div>
+
+        <button id="btn-roll" class="cta-btn roll-btn" type="button">
+          <span id="btn-roll-label" class="mono-num">/roll 1000</span>
+          <span id="btn-roll-hint" class="kbd-hint">Space</span>
+        </button>
+
+        <div id="post-round-actions" class="post-round" hidden>
+          <button id="btn-rematch" class="cta-btn" type="button">
+            <span id="rematch-text">Rematch</span>
+            <span id="rematch-wager" class="kbd-hint mono-num">100g</span>
           </button>
-
-          <div id="post-round-actions" class="post-round" hidden>
-            <button id="btn-rematch" class="cta-btn" type="button">
-              <span id="rematch-text">Rematch</span>
-              <span id="rematch-wager" class="kbd-hint mono-num">100g</span>
-            </button>
-            <button id="btn-double" class="secondary-btn" type="button">
-              <span>Double or Nothing</span>
-              <span id="double-wager" class="mono-num gold-text">200g</span>
-            </button>
-          </div>
+          <button id="btn-double" class="secondary-btn" type="button">
+            <span>Double</span>
+            <span id="double-wager" class="mono-num gold-text">200g</span>
+          </button>
         </div>
       </section>
 
-      <!-- WoW Tavern Log -->
+      <!-- Compact Tavern Roll Log -->
       <section class="log-card" aria-label="Tavern log">
-        <div class="log-head">
-          <span class="bar-label">Tavern Log</span>
-          <span id="conn-label" class="conn-label">Ready</span>
-        </div>
         <ol id="chat-log" class="chat-log" aria-live="polite"></ol>
         <form id="chat-form" class="chat-form" autocomplete="off">
-          <input id="chat-input" type="text" placeholder="Type /roll, /cry, /laugh, or chat..." aria-label="Chat and slash commands" />
+          <input id="chat-input" type="text" placeholder="/roll, /cry, /laugh, or chat..." aria-label="Chat and slash commands" />
           <button type="submit" class="send-btn">Send</button>
         </form>
       </section>
     </div>
   </div>
 
-  <!-- MODAL: ACCOUNT PROFILE (Titles, Emblems, Frames, Achievements, Sandbox Test Tools) -->
-  <dialog id="modal-profile" class="modal" aria-labelledby="profile-modal-title">
-    <div class="modal-card modal-wide">
+  <!-- BOTTOM-SHEET MODAL: CALLING CARDS, EMBLEMS, TITLES, ACHIEVEMENTS & SANDBOX -->
+  <dialog id="modal-profile" class="modal sheet-modal" aria-labelledby="profile-modal-title">
+    <div class="modal-card">
       <div class="modal-head">
         <div>
-          <h2 id="profile-modal-title">Character Profile</h2>
+          <h2 id="profile-modal-title">Identity &amp; Unlocks</h2>
           <p id="profile-level-line" class="muted-xs" style="margin:2px 0 0">Level 1 · 0 / 100 XP</p>
         </div>
         <button id="btn-close-profile" type="button" class="icon-btn" aria-label="Close">✕</button>
       </div>
 
       <div class="profile-preview-bar">
-        <div id="modal-nameplate-preview" class="nameplate-preview"></div>
-        <div class="xp-bar-wrap">
+        <div id="modal-calling-card" class="calling-card frame-common"></div>
+        <div class="xp-row">
           <div class="xp-bar-track"><div id="profile-xp-fill" class="xp-bar-fill" style="width: 0%"></div></div>
-          <div id="profile-stats-mini" class="muted-xs mono-num">0W–0L · 0 pts</div>
+          <span id="profile-stats-mini" class="muted-xs mono-num">0W–0L · 0 pts</span>
         </div>
       </div>
 
       <div class="modal-tabs" role="tablist">
-        <button type="button" role="tab" class="modal-tab is-active" data-ptab="titles">Titles</button>
+        <button type="button" role="tab" class="modal-tab is-active" data-ptab="cards">Calling Cards</button>
         <button type="button" role="tab" class="modal-tab" data-ptab="emblems">Emblems &amp; Frames</button>
+        <button type="button" role="tab" class="modal-tab" data-ptab="titles">Titles</button>
         <button type="button" role="tab" class="modal-tab" data-ptab="achievements">Achievements</button>
         <button type="button" role="tab" class="modal-tab" data-ptab="sandbox">Test Tools</button>
       </div>
@@ -331,13 +308,13 @@
     </div>
   </dialog>
 
-  <!-- MODAL: ROGUELIKE PERK DRAFT (Pick 1 of 3) -->
-  <dialog id="modal-draft" class="modal" aria-labelledby="draft-title">
-    <div class="modal-card modal-wide">
+  <!-- MODAL: PERK DRAFT -->
+  <dialog id="modal-draft" class="modal sheet-modal" aria-labelledby="draft-title">
+    <div class="modal-card">
       <div class="modal-head">
         <div>
-          <h2 id="draft-title">Draft an Azeroth Perk</h2>
-          <p id="draft-sub" class="muted-xs" style="margin:2px 0 0">Choose 1 of 3 boons for your table build (max 3 equipped).</p>
+          <h2 id="draft-title">Draft a Roguelike Perk</h2>
+          <p class="muted-xs" style="margin:2px 0 0">Choose 1 of 3 boons (max 3 equipped).</p>
         </div>
         <button id="btn-close-draft" type="button" class="icon-btn" aria-label="Close">✕</button>
       </div>
@@ -345,14 +322,14 @@
     </div>
   </dialog>
 
-  <!-- MODAL: LOADED BONE CHOICE (Keep High or Keep Low) -->
+  <!-- MODAL: LOADED BONE DIE CHOICE -->
   <dialog id="modal-loaded" class="modal" aria-labelledby="loaded-title">
     <div class="modal-card">
       <div class="modal-head">
         <h2 id="loaded-title">Loaded Bone Die</h2>
       </div>
       <div class="modal-body">
-        <p class="mode-desc" style="margin:0">Choose which roll to lock in — high to stay safe, or low to pressure the next player.</p>
+        <p class="mode-desc" style="margin:0">Pick which die to lock in — high to stay safe, or low to pressure the table.</p>
         <div id="loaded-options" class="loaded-options"></div>
       </div>
     </div>
@@ -361,6 +338,7 @@
   <!-- ACHIEVEMENT TOAST STACK -->
   <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
 
+  <script src="catalog.js" defer></script>
   <script src="app.js" defer></script>
 </body>
 </html>
