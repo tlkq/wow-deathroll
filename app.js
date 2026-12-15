@@ -327,7 +327,8 @@
     const card = CALLING_CARDS[opts.card] || CALLING_CARDS.goldshire;
     const emb = EMBLEMS[opts.emblem] || EMBLEMS.die;
     const color = classColor(opts.cls, true);
-    const fullName = opts.rawName ? opts.name : formatPlayerTitle(opts.name, opts.title || 'none');
+    const titleObj = TITLES.find((t) => t.id === (opts.title || 'none')) || TITLES[0];
+    const hasTitle = !opts.rawName && titleObj.id !== 'none';
     const stateClasses = [
       'calling-card', `frame-${opts.frame || 'common'}`,
       opts.isTurn ? 'is-turn' : '', opts.isDead ? 'is-dead' : '', opts.isWin ? 'is-winner' : ''
@@ -335,12 +336,13 @@
 
     container.className = stateClasses;
     container.innerHTML = `
-      <div class="cc-bg" aria-hidden="true">${card.svg}</div>
+      <div class="cc-bg" aria-hidden="true"><img src="${card.img}" alt="" loading="lazy" decoding="async" /></div>
       <div class="cc-scrim" aria-hidden="true"></div>
       <div class="cc-left">
-        <span class="cc-emblem frame-${opts.frame || 'common'}" style="color:${color}">${emb.svg}</span>
+        <span class="cc-emblem frame-${opts.frame || 'common'}"><img src="${emb.img}" alt="" loading="lazy" decoding="async" /></span>
         <div class="cc-info">
-          <div class="cc-name" style="color:${color}">${escapeHtml(fullName)}${opts.isMe ? ' (You)' : ''}</div>
+          <div class="cc-name" style="color:${color}">${escapeHtml(opts.name)}${opts.isMe ? ' (You)' : ''}</div>
+          ${hasTitle ? `<div class="cc-title title-${titleObj.rarity}">${escapeHtml(titleObj.label)}</div>` : ''}
           <div class="cc-sub mono-num">${escapeHtml(opts.subtitle || '')}</div>
         </div>
       </div>
@@ -417,8 +419,7 @@
     el.btnAccount.hidden = !acct;
     if (!acct) return;
     const emb = EMBLEMS[acct.equippedEmblem] || EMBLEMS.die;
-    el.acctPillEmblem.innerHTML = emb.svg;
-    el.acctPillEmblem.style.color = classColor(acct.cls, false);
+    el.acctPillEmblem.innerHTML = `<img src="${emb.img}" alt="" />`;
     el.acctPillGold.textContent = formatGold(acct.gold);
     el.btnAccount.className = `acct-chip frame-${acct.equippedFrame || 'common'}`;
     if (!el.viewLobby.hidden) {
@@ -1376,7 +1377,7 @@
           const eq = acct.equippedCard === c.id;
           return `
             <button type="button" class="cc-picker-item frame-${c.rarity} ${eq ? 'is-equipped' : ''}" data-card="${c.id}" ${!unlocked ? 'disabled' : ''}>
-              <div class="cc-bg" aria-hidden="true">${c.svg}</div>
+              <div class="cc-bg" aria-hidden="true"><img src="${c.img}" alt="" loading="lazy" decoding="async" /></div>
               <div class="cc-scrim" aria-hidden="true"></div>
               <div class="cc-picker-meta">
                 <strong>${escapeHtml(c.name)}</strong>
@@ -1398,7 +1399,7 @@
           const unlocked = acct.unlockedEmblems.includes(id);
           const eq = acct.equippedEmblem === id;
           return `<button type="button" class="grid-card equip-emblem ${eq ? 'is-equipped' : ''}" data-id="${id}" ${!unlocked ? 'disabled' : ''} title="${escapeHtml(e.hint || e.name)}">
-            <span style="color:${classColor(acct.cls, false)}">${e.svg}</span>
+            <span class="grid-emb"><img src="${e.img}" alt="" loading="lazy" decoding="async" /></span>
             <span>${escapeHtml(e.name)}</span>
             <span class="muted-xs">${eq ? 'Equipped' : unlocked ? 'Equip' : 'Locked'}</span>
           </button>`;
@@ -1429,7 +1430,11 @@
           const eq = acct.equippedTitle === t.id;
           return `
             <div class="cosmetic-item ${eq ? 'is-equipped' : ''} ${!unlocked ? 'is-locked' : ''}">
-              <div><strong>${escapeHtml(t.format(acct.name))}</strong><div class="muted-xs">${escapeHtml(t.hint)}</div></div>
+              <div>
+                <strong>${escapeHtml(t.format(acct.name))}</strong>
+                <span class="title-rarity-pill" style="color:var(--rarity-${t.rarity})">${t.rarity}</span>
+                <div class="muted-xs">${escapeHtml(t.hint)}</div>
+              </div>
               ${unlocked ? `<button type="button" class="${eq ? 'chip is-active' : 'ghost-btn'} equip-title" data-id="${t.id}">${eq ? 'Equipped' : 'Equip'}</button>` : `<span class="muted-xs">Locked</span>`}
             </div>`;
         }).join('')}</div>`;
@@ -1627,7 +1632,7 @@
     const b = document.createElement('button');
     b.type = 'button'; b.dataset.card = cid;
     b.className = `starter-card-opt ${cid === ui.selectedStarterCard ? 'is-selected' : ''}`;
-    b.innerHTML = `<div class="cc-bg" aria-hidden="true">${c.svg}</div><div class="cc-scrim" aria-hidden="true"></div><span>${escapeHtml(c.name)}</span>`;
+    b.innerHTML = `<div class="cc-bg" aria-hidden="true"><img src="${c.img}" alt="" /></div><div class="cc-scrim" aria-hidden="true"></div><span>${escapeHtml(c.name)}</span>`;
     b.addEventListener('click', () => {
       ui.selectedStarterCard = cid;
       el.signupCards.querySelectorAll('.starter-card-opt').forEach((x) => x.classList.toggle('is-selected', x === b));
@@ -1641,7 +1646,7 @@
     const b = document.createElement('button');
     b.type = 'button'; b.dataset.emblem = eid; b.title = e.name;
     b.className = `emblem-opt ${eid === ui.selectedStarterEmblem ? 'is-selected' : ''}`;
-    b.innerHTML = e.svg;
+    b.innerHTML = `<img src="${e.img}" alt="${escapeHtml(e.name)}" />`;
     b.addEventListener('click', () => {
       ui.selectedStarterEmblem = eid;
       el.signupEmblems.querySelectorAll('.emblem-opt').forEach((x) => x.classList.toggle('is-selected', x === b));

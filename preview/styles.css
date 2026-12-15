@@ -234,14 +234,21 @@ button, input, select { font: inherit; color: inherit; }
   cursor: pointer;
 }
 .acct-emblem {
-  width: 22px;
-  height: 22px;
-  border-radius: 4px;
-  background: var(--bg);
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  background: #141210;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+}
+.acct-emblem img, .cc-emblem img, .emblem-opt img, .grid-emb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .icon-btn {
@@ -274,11 +281,11 @@ button, input, select { font: inherit; color: inherit; }
 .topbar.in-table .brand-title,
 .topbar.in-table .preview-pill { display: none; }
 
-/* CoD-Style Calling Card Banner Component */
+/* CoD-Style Painted Calling Card Banner Component */
 .calling-card {
   position: relative;
   width: 100%;
-  min-height: 66px;
+  min-height: 70px;
   border-radius: var(--radius-md);
   border: 1.5px solid var(--border-strong);
   overflow: hidden;
@@ -287,7 +294,7 @@ button, input, select { font: inherit; color: inherit; }
   justify-content: space-between;
   gap: 10px;
   padding: 8px 11px;
-  background: #1c1814;
+  background: #161310;
   color: #f6efe2;
   isolation: isolate;
 }
@@ -297,9 +304,11 @@ button, input, select { font: inherit; color: inherit; }
   inset: 0;
   z-index: -2;
 }
-.cc-bg svg {
+.cc-bg img, .cc-bg svg {
   width: 100%;
   height: 100%;
+  object-fit: cover;
+  object-position: right center;
   display: block;
 }
 
@@ -307,7 +316,7 @@ button, input, select { font: inherit; color: inherit; }
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(90deg, rgba(14, 12, 10, 0.88) 0%, rgba(14, 12, 10, 0.62) 58%, rgba(14, 12, 10, 0.28) 100%);
+  background: linear-gradient(90deg, rgba(10, 9, 8, 0.86) 0%, rgba(10, 9, 8, 0.54) 54%, rgba(10, 9, 8, 0.14) 100%);
 }
 
 .cc-left {
@@ -319,11 +328,13 @@ button, input, select { font: inherit; color: inherit; }
 }
 
 .cc-emblem {
-  width: 40px;
-  height: 40px;
+  width: 46px;
+  height: 46px;
   border-radius: 8px;
-  background: rgba(16, 14, 12, 0.78);
-  border: 1.5px solid rgba(255, 255, 255, 0.22);
+  background: #12100e;
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -333,21 +344,39 @@ button, input, select { font: inherit; color: inherit; }
 .cc-info { min-width: 0; flex: 1; }
 .cc-name {
   font-weight: 700;
-  font-size: 14px;
-  line-height: 1.2;
+  font-size: 14.5px;
+  line-height: 1.18;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.92), 0 0 10px rgba(0, 0, 0, 0.65);
 }
+.cc-title {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.25;
+  margin-top: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+}
+.title-common { color: #d8cfc2; }
+.title-uncommon { color: #6ee7a0; }
+.title-rare { color: #7cc4ff; }
+.title-epic { color: #e2b8ff; }
+.title-legendary { color: #ffd666; }
+
 .cc-sub {
-  font-size: 11.5px;
-  color: rgba(240, 232, 218, 0.82);
+  font-size: 11px;
+  color: rgba(240, 232, 218, 0.85);
   margin-top: 2px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
 }
 .cc-right {
   display: flex;
@@ -359,7 +388,7 @@ button, input, select { font: inherit; color: inherit; }
 .cc-perks {
   font-size: 13px;
   letter-spacing: 2px;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
 }
 
 .frame-common { border-color: var(--rarity-common) !important; }
@@ -446,18 +475,39 @@ button, input, select { font: inherit; color: inherit; }
 }
 .starter-card-opt.is-selected { border-color: var(--gold-bright); box-shadow: 0 0 0 1px var(--gold-bright); }
 
-.emblem-picker { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+.emblem-picker { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .emblem-opt {
-  height: 40px;
-  border-radius: 7px;
-  border: 1.5px solid var(--border);
-  background: var(--bg);
+  height: 54px;
+  padding: 0;
+  border-radius: 8px;
+  border: 2px solid var(--border);
+  background: #12100e;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
 }
-.emblem-opt.is-selected { border-color: var(--gold); background: var(--gold-soft); color: var(--gold); }
+.emblem-opt.is-selected { border-color: var(--gold-bright); box-shadow: 0 0 0 1px var(--gold-bright); }
+
+.grid-emb {
+  width: 52px;
+  height: 52px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #12100e;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.title-rarity-pill {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-left: 6px;
+  vertical-align: middle;
+}
 
 .filter-row {
   display: flex;
