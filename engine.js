@@ -219,10 +219,10 @@
   ];
   // forgeOffer: chance a newly offered perk is already Titanforged. bossForged: Titanforged perks per boss, by stage.
   const TIERS = {
-    normal: { name: 'Normal', stages: 5, lives: 1, checkpoint: 0, forgeOffer: 0, bossForged: [], blurb: '5 bosses. The Lich King waits at the end.' },
-    hard:   { name: 'Hard', stages: 7, lives: 1, checkpoint: 1, forgeOffer: 0.2, bossForged: [0, 0, 0, 0, 0, 1, 2], blurb: '7 bosses, ending with Deathwing. Titanforged perks appear.' },
-    expert: { name: 'Expert', stages: 9, lives: 2, checkpoint: 0, forgeOffer: 0.35, bossForged: [0, 0, 0, 1, 1, 1, 2, 2, 3], blurb: '9 bosses, ending with Yogg-Saron. More Titanforged perks, for both sides.' },
-    titan:  { name: 'Titan', stages: 11, lives: 2, checkpoint: 0, forgeOffer: 0.5, bossForged: [0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 5], blurb: '11 bosses, ending with Algalon. All his perks are Titanforged.' }
+    normal: { name: 'Normal', stages: 5, lives: 1, checkpoint: 0, entry: 0,    forgeOffer: 0,    bossForged: [],                                   blurb: '5 bosses. The Lich King waits at the end.' },
+    hard:   { name: 'Hard',   stages: 7, lives: 1, checkpoint: 0, entry: 500,  forgeOffer: 0.2,  bossForged: [0, 0, 0, 1, 1, 2, 3],                blurb: '7 bosses, ending with Deathwing. Titanforged perks appear.' },
+    expert: { name: 'Expert', stages: 9, lives: 1, checkpoint: 0, entry: 2000, forgeOffer: 0.35, bossForged: [0, 0, 1, 1, 2, 2, 3, 3, 4],          blurb: '9 bosses, ending with Yogg-Saron. Brutal Titanforged bosses.' },
+    titan:  { name: 'Titan',  stages: 11, lives: 1, checkpoint: 1, entry: 5000, forgeOffer: 0.5, bossForged: [0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5],    blurb: '11 bosses, ending with Algalon. All his perks are Titanforged.' }
   };
   function rollGauntlet(tier = 'normal', rand = Math.random) {
     const pick = (list) => list[Math.floor(rand() * list.length)];

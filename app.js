@@ -23,18 +23,20 @@
   const ACCOUNTS_KEY = IS_PREVIEW ? 'wow_deathroll_preview_accounts_v1' : 'wow_deathroll_accounts_v1';
   const SESSION_ACCT_KEY = IS_PREVIEW ? 'wow_deathroll_preview_active_acct' : 'wow_deathroll_active_acct';
   const HOSTED_ROOM_KEY = IS_PREVIEW ? 'wow_dr3_preview_hosted' : 'wow_dr3_hosted';
-  const ACCOUNT_SCHEMA = 2;
+  const ACCOUNT_SCHEMA = 3;
   const MIN_WAGER_LIMIT = 100; // a broke player can always sit at a 100g table
   const MAX_WAGER = 1000000;
   // Salted SHA-256 of the private claim codes. Never commit the codes themselves.
   const CLAIM_SALT = 'wow-deathroll-founder-v1:';
   const CLAIM_HASHES = {
     'cf6eaa0e94bc6224e68fa05f2dd235eeeabc30ce24da8835668446c2a541215e': 'playtester',
-    '1c46cad7b8274ea43d82ec9a0d1a4da7a793a00447d5e2d8ceb6120a82a0b7e7': 'creator'
+    '1c46cad7b8274ea43d82ec9a0d1a4da7a793a00447d5e2d8ceb6120a82a0b7e7': 'creator',
+    '26993b22053e1590b352510cf705dc17188934b99c9722105b107e8efbc41878': 'stonefan'
   };
   const CLAIM_REWARDS = {
     playtester: { name: 'Playtester', unlocks: { titles: ['playtester'], emblems: ['playtester'], cards: ['playtester'] }, detail: 'Badge · Title: the Playtester · Calling Card · Emblem' },
-    creator: { name: 'Creator', unlocks: { titles: ['creator'], emblems: ['creator'] }, detail: '<DEV> badge · Title: Titan Architect · Titan Forge Emblem' }
+    creator: { name: 'Creator', unlocks: { titles: ['creator'], emblems: ['creator'] }, detail: '<DEV> badge · Title: Titan Architect · Titan Forge Emblem' },
+    stonefan: { name: 'Stone & Ceiling Fan', unlocks: { titles: ['stentbound'], emblems: ['stone'], cards: ['ceilingfan'] }, detail: 'Title: the Stentbound · Calling Card: Ceiling Fan · Emblem: A Stone' }
   };
   const PREFS_KEY = 'wow_deathroll_prefs_v1';
   const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -187,18 +189,37 @@
   const prefs = loadPrefs();
   const savePrefs = () => { try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch {} };
 
+  const STAT_KEYS = [
+    'goldEarned', 'goldSpent', 'pvpWins', 'pvp3Wins', 'perkWins', 'bossesSlain', 'gauntletClears',
+    'flawlessClears', 'clutchRolls', 'lowSurvivals', 'savesTriggered', 'highCurses', 'marathonWins',
+    'iceBlockWins', 'pickPocketCasts', 'counterspellWins', 'tricksterCasts', 'emergencyWins',
+    'bloodlustWins', 'farSightWins', 'openerWins', 'highStakesWins', 'doubleWins', 'rerollsUsed'
+  ];
+
   function normalizeAccount(a) {
     a.equippedCard = CALLING_CARDS[a.equippedCard] ? a.equippedCard : 'goldshire';
-    a.unlockedCards = Array.from(new Set([...STARTER_CARDS, ...(a.unlockedCards || [])]));
-    a.unlockedEmblems = Array.from(new Set([...STARTER_EMBLEMS, ...(a.unlockedEmblems || [])]));
-    a.unlockedTitles = Array.from(new Set(['none', ...(a.unlockedTitles || [])]));
-    a.unlockedFrames = Array.from(new Set(['common', ...(a.unlockedFrames || [])]));
-    a.achievements = a.achievements || [];
+    a.equippedEmblem = EMBLEMS[a.equippedEmblem] ? a.equippedEmblem : 'die';
+    a.equippedTitle = TITLES.some((t) => t.id === a.equippedTitle) ? a.equippedTitle : 'none';
+    a.equippedFrame = FRAMES.some((f) => f.id === a.equippedFrame) ? a.equippedFrame : 'common';
+    a.unlockedCards = Array.from(new Set([...STARTER_CARDS, ...(a.unlockedCards || []).filter((id) => Boolean(CALLING_CARDS[id]))]));
+    a.unlockedEmblems = Array.from(new Set([...STARTER_EMBLEMS, ...(a.unlockedEmblems || []).filter((id) => Boolean(EMBLEMS[id]))]));
+    a.unlockedTitles = Array.from(new Set(['none', ...(a.unlockedTitles || []).filter((id) => TITLES.some((t) => t.id === id))]));
+    a.unlockedFrames = Array.from(new Set(['common', ...(a.unlockedFrames || []).filter((id) => FRAMES.some((f) => f.id === id))]));
+    a.achievements = Array.from(new Set((a.achievements || []).filter((id) => ACHIEVEMENTS.some((x) => x.id === id))));
     a.seenPerks = Array.from(new Set((a.seenPerks || []).filter((id) => Boolean(PERKS[id]))));
     a.perksCast = a.perksCast || 0;
     a.playtester = a.playtester === true;
     a.creator = a.creator === true;
+    a.stonefan = a.stonefan === true;
     a.tiersCleared = Number.isInteger(a.tiersCleared) ? a.tiersCleared : (a.achievements.includes('gauntlet_king') ? 1 : 0);
+    STAT_KEYS.forEach((k) => { a[k] = Number.isFinite(a[k]) && a[k] > 0 ? Math.floor(a[k]) : 0; });
+    const p = a.purchased && typeof a.purchased === 'object' ? a.purchased : {};
+    a.purchased = {
+      cards: Array.isArray(p.cards) ? Array.from(new Set(p.cards.filter((id) => Boolean(CALLING_CARDS[id])))) : [],
+      emblems: Array.isArray(p.emblems) ? Array.from(new Set(p.emblems.filter((id) => Boolean(EMBLEMS[id])))) : [],
+      titles: Array.isArray(p.titles) ? Array.from(new Set(p.titles.filter((id) => TITLES.some((t) => t.id === id)))) : [],
+      frames: Array.isArray(p.frames) ? Array.from(new Set(p.frames.filter((id) => FRAMES.some((f) => f.id === id)))) : []
+    };
     return a;
   }
 
@@ -240,6 +261,7 @@
       unlockedEmblems: [...STARTER_EMBLEMS],
       unlockedCards: [...STARTER_CARDS],
       unlockedFrames: ['common'],
+      purchased: { cards: [], emblems: [], titles: [], frames: [] },
       achievements: [],
       seenPerks: [],
       playtester: false,
@@ -258,6 +280,7 @@
     animating: false, lastRollSeq: 0,
     activeProfileTab: 'cards',
     collectionFilter: 'all', // 'all' | 'unlocked'
+    shopFilter: 'all', // 'all' | 'frames' | 'cards' | 'emblems' | 'titles' | 'vendor'
     perkFilter: 'all', // 'all' | 'table' | 'combos' | a school id
     perkQuery: '',
     activeTooltip: null, // null | { kind: 'perk', perkId } | { kind: 'seat', seatId }
@@ -271,7 +294,7 @@
 
   function resetRoundFlags() {
     ui.roundFlags = {
-      lowStart: false, usedSavePerk: false, heroismActive: false,
+      lowStart: false, lowRolls: 0, usedSavePerk: false, heroismActive: false,
       usedIceBlock: false, usedCounterspell: false, usedEmergency: false,
       usedBloodlust: false, usedFarSight: false, usedOpener: false
     };
@@ -316,7 +339,7 @@
     btnJoinInvite: $('btn-join-invite'), btnCancelInvite: $('btn-cancel-invite'),
     rulePerks: $('rule-perks'), ruleClassic: $('rule-classic'),
     btnCreateRoom: $('btn-create-room'), joinForm: $('join-form'), inputJoinCode: $('input-join-code'),
-    btnStartGauntlet: $('btn-start-gauntlet'), tierPicker: $('tier-picker'), tierBlurb: $('tier-blurb'), btnPlayLocal: $('btn-play-local'), btnLobbyIndex: $('btn-lobby-index'), btnSwitchAccount: $('btn-switch-account'),
+    btnStartGauntlet: $('btn-start-gauntlet'), tierPicker: $('tier-picker'), tierBlurb: $('tier-blurb'), btnPlayLocal: $('btn-play-local'), btnLobbyShop: $('btn-lobby-shop'), btnLobbyIndex: $('btn-lobby-index'), btnSwitchAccount: $('btn-switch-account'),
     summaryText: $('summary-text'), connLabel: $('conn-label'), btnTableIndex: $('btn-table-index'), btnToggleWager: $('btn-toggle-wager'),
     wagerDrawer: $('wager-drawer'), wagerControls: $('wager-controls'), wagerChips: document.querySelectorAll('.chip[data-wager]'),
     inputWager: $('input-wager'), btnRulesetToggle: $('btn-ruleset-toggle'), btnMult: $('btn-mult'), btnLocalSeats: $('btn-local-seats'),
@@ -375,7 +398,19 @@
     el.chatLog.scrollTop = el.chatLog.scrollHeight;
   }
 
-  // --- Calling Card Renderer ---
+  // --- Calling Card & Emblem Renderers ---
+  function cardBgHtml(card) {
+    if (card && card.img) return `<img src="${card.img}" alt="" loading="lazy" decoding="async" />`;
+    const b = (card && card.banner) || { bg: 'linear-gradient(115deg,#1d1914,#332a1f)', accent: '#d9a441', icon: 'dice' };
+    return `<div class="cc-banner-art" style="background:${b.bg};--accent:${b.accent}"><span class="cc-banner-sigil">${icon(b.icon)}</span></div>`;
+  }
+
+  function emblemHtml(emb) {
+    if (emb && emb.img) return `<img src="${emb.img}" alt="" loading="lazy" decoding="async" />`;
+    const c = (emb && emb.crest) || { icon: 'dice', color: '#f5d061', metal: 'gold' };
+    return `<span class="emb-crest metal-${c.metal}" style="--crest:${c.color}">${icon(c.icon)}</span>`;
+  }
+
   function renderCallingCard(container, opts) {
     const card = CALLING_CARDS[opts.card] || CALLING_CARDS.goldshire;
     const emb = EMBLEMS[opts.emblem] || EMBLEMS.die;
@@ -390,10 +425,10 @@
 
     container.className = stateClasses;
     container.innerHTML = `
-      <div class="cc-bg" aria-hidden="true"><img src="${card.img}" alt="" loading="lazy" decoding="async" /></div>
+      <div class="cc-bg" aria-hidden="true">${cardBgHtml(card)}</div>
       <div class="cc-scrim" aria-hidden="true"></div>
       <div class="cc-left">
-        <span class="cc-emblem frame-${frame}"><img src="${emb.img}" alt="" loading="lazy" decoding="async" /></span>
+        <span class="cc-emblem frame-${frame}">${emblemHtml(emb)}</span>
         <div class="cc-info">
           <div class="cc-name-row">
             <div class="cc-name" style="color:${color}">${escapeHtml(opts.name)}${opts.isMe ? ' (You)' : ''}</div>
@@ -440,15 +475,9 @@
   const showAchievementToast = (ach) => showToast(`Achievement · +${ach.pts} pts`, ach.name, ach.reward);
 
   function checkMetaUnlocks(acct) {
-    if (acct.achievements.length >= 15) {
-      if (!acct.unlockedCards.includes('eclipse')) acct.unlockedCards.push('eclipse');
-      if (!acct.unlockedEmblems.includes('flame')) acct.unlockedEmblems.push('flame');
-      if (!acct.unlockedTitles.includes('immortal')) acct.unlockedTitles.push('immortal');
-    }
-    if (achievementPoints(acct) >= 250) {
-      if (!acct.unlockedTitles.includes('adal')) acct.unlockedTitles.push('adal');
-      if (!acct.unlockedEmblems.includes('helm')) acct.unlockedEmblems.push('helm');
-    }
+    const pts = achievementPoints(acct);
+    if (pts >= 500) grantUnlocks(acct, { titles: ['adal'], emblems: ['helm'] });
+    if (pts >= 1500) grantUnlocks(acct, { titles: ['grand_meta'] });
   }
 
   function grantUnlocks(acct, unlocks = {}) {
@@ -460,40 +489,132 @@
   }
 
   function grantAchievement(acct, ach) {
+    if (!ach) return;
     if (!acct.achievements.includes(ach.id)) acct.achievements.push(ach.id);
     grantUnlocks(acct, ach.unlocks);
   }
 
-  function grantLevelTitles(acct) {
-    if (acct.level >= 3) grantUnlocks(acct, { titles: ['highlord'] });
-    if (acct.level >= 5) grantUnlocks(acct, { titles: ['herald'] });
+  function grantLevelTitles(acct, silent = false) {
+    if (acct.level >= 10) grantUnlocks(acct, { titles: ['highlord'] });
+    if (acct.level >= 20) grantUnlocks(acct, { titles: ['conqueror'] });
+    if (acct.level >= 35) grantUnlocks(acct, { titles: ['herald'] });
+    if (acct.level >= 50) {
+      if (silent) grantAchievement(acct, ACHIEVEMENTS.find((a) => a.id === 'level_50'));
+      else unlockAchievement('level_50');
+    }
   }
 
-  // One-time cleanup for live accounts that used the old "Unlock All" test button.
-  // Anything the account's own win/cast counters prove was earned is granted back.
+  function evaluateMilestones(acct, silent = false) {
+    if (!acct) return;
+    const award = (id) => {
+      if (silent) grantAchievement(acct, ACHIEVEMENTS.find((a) => a.id === id));
+      else unlockAchievement(id);
+    };
+    const checks = [
+      ['first_blood', acct.wins >= 1],
+      ['wins_10', acct.wins >= 10],
+      ['gladiator_wins', acct.wins >= 25],
+      ['warlord_wins', acct.wins >= 50],
+      ['wins_100', acct.wins >= 100],
+      ['wins_250', acct.wins >= 250],
+      ['tavern_regular', acct.roundsPlayed >= 25],
+      ['rounds_100', acct.roundsPlayed >= 100],
+      ['rounds_250', acct.roundsPlayed >= 250],
+      ['hat_trick', (acct.bestStreak || 0) >= 3],
+      ['scarab_streak', (acct.bestStreak || 0) >= 5],
+      ['streak_7', (acct.bestStreak || 0) >= 7],
+      ['streak_10', (acct.bestStreak || 0) >= 10],
+      ['roguelike_victor', (acct.perkWins || 0) >= 10],
+      ['spellweaver', (acct.perksCast || 0) >= 25],
+      ['master_perks', (acct.perksCast || 0) >= 100],
+      ['perks_250', (acct.perksCast || 0) >= 250],
+      ['perks_500', (acct.perksCast || 0) >= 500],
+      ['seen_32', (acct.seenPerks || []).length >= 32],
+      ['seen_64', (acct.seenPerks || []).length >= 64],
+      ['reroll_15', (acct.rerollsUsed || 0) >= 15],
+      ['dancing_death', (acct.clutchRolls || 0) >= 5],
+      ['against_odds', (acct.lowSurvivals || 0) >= 15],
+      ['bubble_hearth', (acct.savesTriggered || 0) >= 10],
+      ['curse_of_1', (acct.highCurses || 0) >= 3],
+      ['titan_patience', (acct.marathonWins || 0) >= 5],
+      ['ice_cold', (acct.iceBlockWins || 0) >= 10],
+      ['cutpurse', (acct.pickPocketCasts || 0) >= 10],
+      ['silent_assassin', (acct.counterspellWins || 0) >= 5],
+      ['trickster', (acct.tricksterCasts || 0) >= 15],
+      ['emergency_save', (acct.emergencyWins || 0) >= 5],
+      ['blood_win', (acct.bloodlustWins || 0) >= 5],
+      ['far_seeker', (acct.farSightWins || 0) >= 5],
+      ['openers_edge', (acct.openerWins || 0) >= 5],
+      ['high_stakes', (acct.highStakesWins || 0) >= 5],
+      ['double_5', (acct.doubleWins || 0) >= 5],
+      ['pvp_10', (acct.pvpWins || 0) >= 10],
+      ['pvp_25', (acct.pvpWins || 0) >= 25],
+      ['pvp_50', (acct.pvpWins || 0) >= 50],
+      ['jungle_survivor', (acct.pvp3Wins || 0) >= 5],
+      ['high_roller', (acct.goldEarned || 0) >= 25000],
+      ['gold_100k', (acct.goldEarned || 0) >= 100000],
+      ['gold_350k', (acct.goldEarned || 0) >= 350000],
+      ['gold_1m', (acct.goldEarned || 0) >= 1000000],
+      ['shop_25k', (acct.goldSpent || 0) >= 25000],
+      ['bosses_15', (acct.bossesSlain || 0) >= 15],
+      ['bosses_50', (acct.bossesSlain || 0) >= 50],
+      ['bosses_150', (acct.bossesSlain || 0) >= 150],
+      ['gauntlet_5', (acct.gauntletClears || 0) >= 5],
+      ['gauntlet_10', (acct.gauntletClears || 0) >= 10],
+      ['gauntlet_25', (acct.gauntletClears || 0) >= 25],
+      ['level_50', (acct.level || 1) >= 50]
+    ];
+    checks.forEach(([id, ok]) => { if (ok) award(id); });
+    if (silent) {
+      const nonMeta = acct.achievements.filter((x) => !['collector', 'grand_collector', 'archivist'].includes(x)).length;
+      if (nonMeta >= 15) award('collector');
+      if (nonMeta >= 30) award('grand_collector');
+      if (nonMeta >= 50) award('archivist');
+      checkMetaUnlocks(acct);
+    }
+  }
+
+  // Re-evaluates existing live accounts against the long-haul Schema v3 thresholds while
+  // preserving gold, record, XP, purchased shop cosmetics, and 1-of-1 exclusive sets.
   function migrateAccount(acct) {
     if (acct.schema === ACCOUNT_SCHEMA) return false;
     acct.schema = ACCOUNT_SCHEMA;
-    const original = ACHIEVEMENTS.filter((a) => !a.later);
-    if (IS_PREVIEW || !original.every((a) => acct.achievements.includes(a.id))) return false;
+    if (IS_PREVIEW) return false;
+
+    const keptClaims = Object.keys(CLAIM_REWARDS).filter((k) => acct[k]);
+    const keptPurchased = {
+      cards: [...(acct.purchased.cards || [])],
+      emblems: [...(acct.purchased.emblems || [])],
+      titles: [...(acct.purchased.titles || [])],
+      frames: [...(acct.purchased.frames || [])]
+    };
+    const keptSeen = [...(acct.seenPerks || [])];
+    const keptTiers = acct.tiersCleared || 0;
+    const hadNoPerks = acct.achievements.includes('no_perks');
+    const hadGrit = acct.achievements.includes('grit_thorns');
+    const hadBlessed = acct.achievements.includes('blessed_roll');
 
     const fresh = createAccountRecord(acct.name, acct.cls, '', 'die', 'goldshire');
-    ['achievements', 'unlockedTitles', 'unlockedEmblems', 'unlockedCards', 'unlockedFrames', 'seenPerks', 'level', 'xp']
+    ['achievements', 'unlockedTitles', 'unlockedEmblems', 'unlockedCards', 'unlockedFrames', 'level', 'xp']
       .forEach((k) => { acct[k] = fresh[k]; });
-    acct.xp = (acct.wins || 0) * 45 + (acct.losses || 0) * 20;
-    while (acct.xp >= acct.level * 100) { acct.xp -= acct.level * 100; acct.level += 1; }
-    grantLevelTitles(acct);
+    acct.seenPerks = keptSeen;
+    acct.purchased = keptPurchased;
+    grantUnlocks(acct, keptPurchased);
+    keptClaims.forEach((k) => { acct[k] = true; grantUnlocks(acct, CLAIM_REWARDS[k].unlocks); });
 
-    const best = acct.bestStreak || 0;
-    const earned = {
-      first_blood: acct.wins >= 1, gladiator_wins: acct.wins >= 5, warlord_wins: acct.wins >= 10,
-      lucky_streak: best >= 2, hat_trick: best >= 3, scarab_streak: best >= 5,
-      tavern_regular: acct.roundsPlayed >= 5, spellweaver: acct.perksCast >= 3, master_perks: acct.perksCast >= 10
-    };
+    acct.xp = (acct.wins || 0) * 45 + (acct.losses || 0) * 20;
+    while (acct.xp >= acct.level * 150) { acct.xp -= acct.level * 150; acct.level += 1; }
+    grantLevelTitles(acct, true);
+
     const byId = (id) => ACHIEVEMENTS.find((a) => a.id === id);
-    Object.keys(earned).filter((id) => earned[id]).forEach((id) => grantAchievement(acct, byId(id)));
-    if (acct.achievements.length >= 5) grantAchievement(acct, byId('collector'));
-    checkMetaUnlocks(acct);
+    if (keptTiers >= 1) grantAchievement(acct, byId('gauntlet_king'));
+    if (keptTiers >= 2) grantAchievement(acct, byId('clear_hard'));
+    if (keptTiers >= 3) grantAchievement(acct, byId('clear_expert'));
+    if (keptTiers >= 4) grantAchievement(acct, byId('clear_titan'));
+    if (hadNoPerks) grantAchievement(acct, byId('no_perks'));
+    if (hadGrit) grantAchievement(acct, byId('grit_thorns'));
+    if (hadBlessed) grantAchievement(acct, byId('blessed_roll'));
+    evaluateMilestones(acct, true);
 
     if (!acct.unlockedTitles.includes(acct.equippedTitle)) acct.equippedTitle = 'none';
     if (!acct.unlockedEmblems.includes(acct.equippedEmblem)) acct.equippedEmblem = 'die';
@@ -515,9 +636,9 @@
     if (acct[kind]) return { ok: true, message: `This character already has the ${reward.name} set.` };
     acct[kind] = true;
     grantUnlocks(acct, reward.unlocks);
-    acct.equippedTitle = reward.unlocks.titles[0];
-    acct.equippedEmblem = reward.unlocks.emblems[0];
-    if (reward.unlocks.cards) acct.equippedCard = reward.unlocks.cards[0];
+    if (reward.unlocks.titles && reward.unlocks.titles.length) acct.equippedTitle = reward.unlocks.titles[0];
+    if (reward.unlocks.emblems && reward.unlocks.emblems.length) acct.equippedEmblem = reward.unlocks.emblems[0];
+    if (reward.unlocks.cards && reward.unlocks.cards.length) acct.equippedCard = reward.unlocks.cards[0];
     saveAccounts(); syncProfileToRoom(); renderTopbarAccount();
     showToast('1-of-1 unlocked', reward.name, reward.detail);
     return { ok: true, message: `${reward.name} set claimed.` };
@@ -537,7 +658,10 @@
     if (!ach) return false;
     grantAchievement(acct, ach);
     if (ach.gold) acct.gold += ach.gold;
-    if (acct.achievements.length >= 5 && id !== 'collector') unlockAchievement('collector');
+    const nonMeta = acct.achievements.filter((x) => !['collector', 'grand_collector', 'archivist'].includes(x)).length;
+    if (nonMeta >= 15 && id !== 'collector') unlockAchievement('collector');
+    if (nonMeta >= 30 && id !== 'grand_collector') unlockAchievement('grand_collector');
+    if (nonMeta >= 50 && id !== 'archivist') unlockAchievement('archivist');
     checkMetaUnlocks(acct);
     saveAccounts();
     showAchievementToast(ach);
@@ -548,8 +672,8 @@
   function grantXp(amount) {
     const acct = activeAccount(); if (!acct) return;
     acct.xp += amount;
-    while (acct.xp >= acct.level * 100) {
-      acct.xp -= acct.level * 100;
+    while (acct.xp >= acct.level * 150) {
+      acct.xp -= acct.level * 150;
       acct.level += 1;
     }
     grantLevelTitles(acct);
@@ -561,7 +685,7 @@
     el.btnAccount.hidden = !acct;
     if (!acct) return;
     const emb = EMBLEMS[acct.equippedEmblem] || EMBLEMS.die;
-    el.acctPillEmblem.innerHTML = `<img src="${emb.img}" alt="" />`;
+    el.acctPillEmblem.innerHTML = emblemHtml(emb);
     el.acctPillGold.textContent = formatGold(acct.gold);
     el.btnAccount.className = `acct-chip frame-${acct.equippedFrame || 'common'}`;
     if (!el.viewLobby.hidden) {
@@ -599,6 +723,7 @@
     if (!acct.seenPerks.includes(perkId)) {
       acct.seenPerks.push(perkId);
       saveAccounts();
+      evaluateMilestones(acct);
     }
   }
 
@@ -1011,12 +1136,10 @@
     if (actorId !== myId) return;
     const acct = activeAccount(); if (!acct) return;
     acct.perksCast = (acct.perksCast || 0) + 1;
+    if (perkId === 'pick_pocket') acct.pickPocketCasts = (acct.pickPocketCasts || 0) + 1;
+    if (perkId === 'polymorph' || perkId === 'cursed_idol') acct.tricksterCasts = (acct.tricksterCasts || 0) + 1;
     saveAccounts();
-    if (acct.perksCast >= 3) unlockAchievement('spellweaver');
-    if (acct.perksCast >= 10) unlockAchievement('master_perks');
-    if (perkId === 'pick_pocket') unlockAchievement('cutpurse');
-    if (perkId === 'polymorph' || perkId === 'cursed_idol') unlockAchievement('trickster');
-    if (perkId === 'innervate') unlockAchievement('natures_refresh');
+    evaluateMilestones(acct);
     if (perkId === 'ice_block') ui.roundFlags.usedIceBlock = true;
     if (perkId === 'counterspell') ui.roundFlags.usedCounterspell = true;
     if (perkId === 'lay_on_hands' || perkId === 'pw_shield') ui.roundFlags.usedEmergency = true;
@@ -1222,18 +1345,30 @@
   function applyClientRollSideEffects(lr) {
     const myId = ui.mode === 'gauntlet' ? 'hero' : ui.mode === 'local' ? 'local_1' : ui.myPeerId;
     const acct = activeAccount();
+    let changed = false;
     if (acct && Array.isArray(lr.goldPayouts)) {
       let gained = 0;
       lr.goldPayouts.forEach((g) => { if (g.playerId === myId) gained += g.amount; });
-      if (gained > 0) { acct.gold += gained; saveAccounts(); renderTopbarAccount(); }
+      if (gained > 0) {
+        acct.gold += gained;
+        acct.goldEarned = (acct.goldEarned || 0) + gained;
+        changed = true;
+      }
     }
     if (Array.isArray(lr.achTriggers)) {
       lr.achTriggers.forEach((t) => { if (t.playerId === myId) unlockAchievement(t.id); });
     }
     if (lr.playerId === myId) {
-      if (lr.max <= 5) ui.roundFlags.lowStart = true;
-      if (lr.savedByPerk) ui.roundFlags.usedSavePerk = true;
+      if (lr.max <= 5) {
+        ui.roundFlags.lowStart = true;
+        if (!lr.dead) ui.roundFlags.lowRolls = (ui.roundFlags.lowRolls || 0) + 1;
+      }
+      if (lr.savedByPerk) {
+        ui.roundFlags.usedSavePerk = true;
+        if (acct) { acct.savesTriggered = (acct.savesTriggered || 0) + 1; changed = true; }
+      }
     }
+    if (changed && acct) { saveAccounts(); evaluateMilestones(acct); renderTopbarAccount(); }
   }
 
   function applyStateUpdate(snapshot) {
@@ -1301,16 +1436,25 @@
       const isMe = lr.playerId === myId;
       const isDeath = snapshot.round.finished;
       const isClutch = !isDeath && lr.value === 2 && lr.max >= 5;
+      const acct = activeAccount();
 
       if (isDeath) {
         appendLog('death', `${styledName(lr)} rolls ${formatNum(lr.value)} (1-${formatNum(lr.max)})<span class="log-badge log-badge-dead">DEATH</span>`);
-        if (isMe && lr.value === 1 && lr.max >= 20) unlockAchievement('curse_of_1');
+        if (isMe && lr.value === 1 && lr.max >= 20 && acct) {
+          acct.highCurses = (acct.highCurses || 0) + 1;
+          saveAccounts();
+          evaluateMilestones(acct);
+        }
         endRound(snapshot);
       } else {
         playLock(isClutch);
         const badge = isClutch ? `<span class="log-badge log-badge-clutch">CLUTCH</span>` : '';
         appendLog('roll', `${styledName(lr)} rolls <strong>${formatNum(lr.value)}</strong> (1-${formatNum(lr.max)})${badge}`);
-        if (isMe && isClutch) unlockAchievement('dancing_death');
+        if (isMe && isClutch && acct) {
+          acct.clutchRolls = (acct.clutchRolls || 0) + 1;
+          saveAccounts();
+          evaluateMilestones(acct);
+        }
       }
       renderTable(); scheduleBotIfNeeded();
     }
@@ -1453,47 +1597,54 @@
       const mine = pay.wins.find((w) => w.id === myId);
       const winnings = mine ? mine.amount : unitStake;
       acct.gold += winnings;
+      acct.goldEarned = (acct.goldEarned || 0) + winnings;
       acct.wins += 1; acct.winStreak += 1;
       if (acct.winStreak > acct.bestStreak) acct.bestStreak = acct.winStreak;
+      if (snapshot.ruleset === 'perks') acct.perkWins = (acct.perkWins || 0) + 1;
+      if (ui.mode !== 'gauntlet') {
+        acct.pvpWins = (acct.pvpWins || 0) + 1;
+        if (snapshot.players.length >= 3) acct.pvp3Wins = (acct.pvp3Wins || 0) + 1;
+      }
+      if (snapshot.wager >= 1000) acct.highStakesWins = (acct.highStakesWins || 0) + 1;
+      if (snapshot.round.isDouble) acct.doubleWins = (acct.doubleWins || 0) + 1;
+      if ((snapshot.round.rollCount || 0) >= 8) acct.marathonWins = (acct.marathonWins || 0) + 1;
+      if (ui.roundFlags.lowStart) acct.lowSurvivals = (acct.lowSurvivals || 0) + Math.max(1, ui.roundFlags.lowRolls || 0);
+      if (ui.roundFlags.usedIceBlock) acct.iceBlockWins = (acct.iceBlockWins || 0) + 1;
+      if (ui.roundFlags.usedCounterspell) acct.counterspellWins = (acct.counterspellWins || 0) + 1;
+      if (ui.roundFlags.usedEmergency) acct.emergencyWins = (acct.emergencyWins || 0) + 1;
+      if (ui.roundFlags.usedBloodlust) acct.bloodlustWins = (acct.bloodlustWins || 0) + 1;
+      if (ui.roundFlags.usedFarSight) acct.farSightWins = (acct.farSightWins || 0) + 1;
+      if (ui.roundFlags.usedOpener) acct.openerWins = (acct.openerWins || 0) + 1;
       grantXp(45);
       appendLog('system', `${styledName(meSeated)} wins ${formatGold(winnings)}!`);
 
-      unlockAchievement('first_blood');
-      if (snapshot.ruleset === 'perks') unlockAchievement('roguelike_victor');
-      if (snapshot.wager >= 500) unlockAchievement('high_roller');
-      if (snapshot.wager >= 1000) unlockAchievement('high_stakes');
-      if (acct.winStreak >= 2) unlockAchievement('lucky_streak');
-      if (acct.winStreak >= 3) unlockAchievement('hat_trick');
-      if (acct.winStreak >= 5) unlockAchievement('scarab_streak');
-      if (acct.wins >= 5) unlockAchievement('gladiator_wins');
-      if (acct.wins >= 10) unlockAchievement('warlord_wins');
-      if ((snapshot.round.rollCount || 0) >= 8) unlockAchievement('titan_patience');
-      if (snapshot.players.length >= 3) unlockAchievement('jungle_survivor');
-      if (ui.roundFlags.lowStart) unlockAchievement('against_odds');
-      if (ui.roundFlags.usedSavePerk) unlockAchievement('bubble_hearth');
-      if (ui.roundFlags.usedIceBlock) unlockAchievement('ice_cold');
-      if (ui.roundFlags.usedCounterspell) unlockAchievement('silent_assassin');
-      if (ui.roundFlags.usedEmergency) unlockAchievement('emergency_save');
-      if (ui.roundFlags.usedBloodlust) unlockAchievement('blood_win');
-      if (ui.roundFlags.usedFarSight) unlockAchievement('far_seeker');
-      if (ui.roundFlags.usedOpener) unlockAchievement('openers_edge');
-      if (snapshot.round.isDouble || (ui.mode === 'gauntlet' && ui.gauntletStage >= 2)) unlockAchievement('tavern_legend');
-      if (ui.mode === 'gauntlet' && ui.gauntletStage >= 3 && !acct.unlockedTitles.includes('kingslayer')) acct.unlockedTitles.push('kingslayer');
-      if (ui.mode === 'gauntlet' && ui.gauntletStage === 4) {
-        unlockAchievement('gauntlet_king');
-        // Perks carry between stages and can't be dropped, so an empty hand means none were drafted all run.
-        if (meSeated.perks.length === 0) unlockAchievement('no_perks');
-        const cp = ui.gauntletRun && TIERS[ui.gauntletRun.tier] ? TIERS[ui.gauntletRun.tier].checkpoint : 0;
-        if (cp > 0 && runStages() > 5) {
-          ui.gauntletRun.lives += cp;
-          appendLog('system', `Checkpoint! The Spirit Healer grants +${cp} second chance for the endgame.`);
-          showPerkCallout(`Stage 5 cleared! +${cp} Spirit Healer second chance.`, 4500);
+      if (ui.mode === 'gauntlet') {
+        acct.bossesSlain = (acct.bossesSlain || 0) + 1;
+        if (ui.gauntletStage === 4) {
+          unlockAchievement('gauntlet_king');
+          // Perks carry between stages and can't be dropped, so an empty hand means none were drafted all run.
+          if (meSeated.perks.length === 0) unlockAchievement('no_perks');
+          const cp = ui.gauntletRun && TIERS[ui.gauntletRun.tier] ? TIERS[ui.gauntletRun.tier].checkpoint : 0;
+          if (cp > 0 && runStages() > 5) {
+            ui.gauntletRun.lives += cp;
+            appendLog('system', `Checkpoint! The Spirit Healer grants +${cp} second chance for the endgame.`);
+            showPerkCallout(`Stage 5 cleared! +${cp} Spirit Healer second chance.`, 4500);
+          }
         }
-      }
-      if (ui.mode === 'gauntlet' && ui.gauntletStage === runStages() - 1) {
-        const tier = ui.gauntletRun.tier;
-        acct.tiersCleared = Math.max(acct.tiersCleared || 0, TIER_IDS.indexOf(tier) + 1);
-        if (tier !== 'normal') unlockAchievement(`clear_${tier}`);
+        if (ui.gauntletStage === runStages() - 1) {
+          const tier = ui.gauntletRun.tier;
+          acct.gauntletClears = (acct.gauntletClears || 0) + 1;
+          acct.tiersCleared = Math.max(acct.tiersCleared || 0, TIER_IDS.indexOf(tier) + 1);
+          if (tier !== 'normal') unlockAchievement(`clear_${tier}`);
+          if ((ui.gauntletRun.deaths || 0) === 0) {
+            acct.flawlessClears = (acct.flawlessClears || 0) + 1;
+            if (tier === 'expert' || tier === 'titan') unlockAchievement('flawless_apex');
+            else unlockAchievement('flawless_clear');
+          }
+          Object.keys(SCHOOLS).forEach((s) => {
+            if (ENGINE.schoolCount(meSeated.perks, s) >= 4) unlockAchievement(`school_${s}`);
+          });
+        }
       }
     } else {
       acct.gold = Math.max(0, acct.gold - pay.loss);
@@ -1501,7 +1652,7 @@
       grantXp(20);
       appendLog('system', `${styledName(meSeated)} pays ${formatGold(pay.loss)}.`);
     }
-    if (acct.roundsPlayed >= 5) unlockAchievement('tavern_regular');
+    evaluateMilestones(acct);
     checkMetaUnlocks(acct);
     saveAccounts(); renderTopbarAccount();
     if (ui.mode === 'online' && room) {
@@ -1643,7 +1794,9 @@
   function rerollDraft() {
     const acct = activeAccount(), me = getMySeat();
     if (!acct || !me || !ui.draftOffer || ui.draftOffer.rerolled || acct.gold < REROLL_COST) return;
-    acct.gold -= REROLL_COST; saveAccounts(); renderTopbarAccount();
+    acct.gold -= REROLL_COST;
+    acct.rerollsUsed = (acct.rerollsUsed || 0) + 1;
+    saveAccounts(); evaluateMilestones(acct); renderTopbarAccount();
     ui.draftOffer.rerolled = true;
     ui.draftOffer.picks = pendingDraftPicks = newOffer(me);
     renderDraftChoicesView(me, pendingDraftPicks);
@@ -1896,9 +2049,20 @@
       const won = r.winnerIds.includes('hero');
       const more = ui.gauntletStage < runStages() - 1;
       const retry = !won && ui.gauntletRun && ui.gauntletRun.lives > 0;
-      el.btnRematch.disabled = false; el.btnDouble.hidden = true;
-      el.rematchText.textContent = won && more ? 'Draft Perk & Next Boss' : won ? 'Gauntlet Cleared! New Run' : retry ? 'Spirit Healer: Fight Again' : 'New Gauntlet Run';
-      el.rematchWager.textContent = won && more ? `Boss ${ui.gauntletStage + 2}/${runStages()}` : retry ? `Boss ${ui.gauntletStage + 1}/${runStages()}` : TIERS[ui.gauntletRun.tier].name;
+      const startingFresh = (!won && !retry) || (won && !more);
+      const t = TIERS[ui.gauntletRun.tier];
+      const entry = t.entry || 0;
+      const acct = activeAccount();
+      const canAfford = !startingFresh || !entry || (acct && acct.gold >= entry);
+      el.btnRematch.disabled = !canAfford; el.btnDouble.hidden = true;
+      el.rematchText.textContent = won && more ? 'Draft Perk & Next Boss'
+        : !canAfford ? `Need ${formatGold(entry)}`
+        : won ? 'Gauntlet Cleared! New Run'
+        : retry ? 'Spirit Healer: Fight Again'
+        : 'New Gauntlet Run';
+      el.rematchWager.textContent = won && more ? `Boss ${ui.gauntletStage + 2}/${runStages()}`
+        : retry ? `Boss ${ui.gauntletStage + 1}/${runStages()}`
+        : entry > 0 ? `${t.name} · ${formatGold(entry)}` : t.name;
     } else {
       const canHostNext = ui.mode === 'local' || ui.isHost;
       el.btnDouble.hidden = false; el.btnRematch.disabled = !canHostNext; el.btnDouble.disabled = !canHostNext || room.wager * 2 > wagerLimit();
@@ -1992,7 +2156,7 @@
       card: acct.equippedCard, frame: acct.equippedFrame, playtester: acct.playtester, creator: acct.creator,
       subtitle: `Lv ${acct.level} ${WOW_CLASSES[acct.cls].label} · ${formatGold(acct.gold)}`
     });
-    const xpNeeded = acct.level * 100;
+    const xpNeeded = acct.level * 150;
     el.profileLevelLine.textContent = `Level ${acct.level} · ${acct.xp} / ${xpNeeded} XP`;
     el.profileXpFill.style.width = `${Math.min(100, (acct.xp / xpNeeded) * 100)}%`;
     el.profileStatsMini.textContent = `${acct.wins}W–${acct.losses}L · ${achievementPoints(acct)} pts`;
@@ -2102,6 +2266,8 @@
           renderProfileModal();
         });
       });
+    } else if (tab === 'shop') {
+      renderShopTab(acct);
     } else if (tab === 'cards') {
       const visibleCards = Object.values(CALLING_CARDS).filter((c) => !c.exclusive || acct.unlockedCards.includes(c.id));
       const shown = onlyUnlocked ? visibleCards.filter((c) => acct.unlockedCards.includes(c.id)) : visibleCards;
@@ -2113,13 +2279,13 @@
           const eq = acct.equippedCard === c.id;
           return `
             <button type="button" class="cc-picker-item frame-${c.rarity} ${eq ? 'is-equipped' : ''}" data-card="${c.id}" ${!unlocked ? 'disabled' : ''}>
-              <div class="cc-bg" aria-hidden="true"><img src="${c.img}" alt="" loading="lazy" decoding="async" /></div>
+              <div class="cc-bg" aria-hidden="true">${cardBgHtml(c)}</div>
               <div class="cc-scrim" aria-hidden="true"></div>
               <div class="cc-picker-meta">
                 <strong>${escapeHtml(c.name)}</strong>
                 <span>${unlocked ? c.rarity.toUpperCase() : escapeHtml(c.hint)}</span>
               </div>
-              <span class="cc-pill">${eq ? 'Equipped' : unlocked ? 'Equip' : 'Locked'}</span>
+              <span class="cc-pill">${eq ? 'Equipped' : unlocked ? 'Equip' : (c.price ? formatGold(c.price) : 'Locked')}</span>
             </button>`;
         }).join('')}</div>`;
       wireFilterButtons();
@@ -2130,26 +2296,27 @@
       const visibleEmblems = Object.entries(EMBLEMS).filter(([id, e]) => !e.exclusive || acct.unlockedEmblems.includes(id));
       const shownEmblems = onlyUnlocked ? visibleEmblems.filter(([id]) => acct.unlockedEmblems.includes(id)) : visibleEmblems;
       const ownedEmblems = visibleEmblems.filter(([id]) => acct.unlockedEmblems.includes(id)).length;
+      const shownFrames = onlyUnlocked ? FRAMES.filter((f) => acct.unlockedFrames.includes(f.id)) : FRAMES;
       el.profileTabBody.innerHTML = `
         ${filterBarHtml('Emblems', ownedEmblems, visibleEmblems.length)}
         <div class="cosmetic-grid">${shownEmblems.map(([id, e]) => {
           const unlocked = acct.unlockedEmblems.includes(id);
           const eq = acct.equippedEmblem === id;
           return `<button type="button" class="grid-card equip-emblem ${eq ? 'is-equipped' : ''}" data-id="${id}" ${!unlocked ? 'disabled' : ''} title="${escapeHtml(e.hint || e.name)}">
-            <span class="grid-emb"><img src="${e.img}" alt="" loading="lazy" decoding="async" /></span>
+            <span class="grid-emb">${emblemHtml(e)}</span>
             <span>${escapeHtml(e.name)}</span>
-            <span class="muted-xs">${eq ? 'Equipped' : unlocked ? 'Equip' : 'Locked'}</span>
+            <span class="muted-xs">${eq ? 'Equipped' : unlocked ? 'Equip' : (e.price ? formatGold(e.price) : 'Locked')}</span>
           </button>`;
         }).join('')}</div>
         <div class="field-label" style="margin-top:6px">Frames (${acct.unlockedFrames.length}/${FRAMES.length})</div>
-        <div class="cosmetic-grid">${FRAMES.map((f) => {
+        <div class="cosmetic-grid">${shownFrames.map((f) => {
           const unlocked = acct.unlockedFrames.includes(f.id);
           const eq = acct.equippedFrame === f.id;
-          return `<button type="button" class="grid-card frame-${f.id} equip-frame ${eq ? 'is-equipped' : ''}" data-id="${f.id}" ${!unlocked ? 'disabled' : ''}>
+          return `<button type="button" class="grid-card frame-${f.id} equip-frame ${eq ? 'is-equipped' : ''}" data-id="${f.id}" ${!unlocked ? 'disabled' : ''} title="${escapeHtml(f.hint)}">
             <span class="frame-swatch frame-${f.id}" aria-hidden="true"></span>
-            <strong style="color:var(--rarity-${f.id})">${escapeHtml(f.rarity)}</strong>
+            <strong style="color:var(--rarity-${f.rarity})">${escapeHtml(f.rarity)}</strong>
             <span>${escapeHtml(f.name)}</span>
-            <span class="muted-xs">${eq ? 'Equipped' : unlocked ? 'Equip' : 'Locked'}</span>
+            <span class="muted-xs">${eq ? 'Equipped' : unlocked ? 'Equip' : (f.price ? formatGold(f.price) : 'Locked')}</span>
           </button>`;
         }).join('')}</div>`;
       wireFilterButtons();
@@ -2175,7 +2342,7 @@
                 <span class="title-rarity-pill" style="color:var(--rarity-${t.rarity})">${t.rarity}</span>
                 <div class="muted-xs">${escapeHtml(t.hint)}</div>
               </div>
-              ${unlocked ? `<button type="button" class="${eq ? 'chip is-active' : 'ghost-btn'} equip-title" data-id="${t.id}">${eq ? 'Equipped' : 'Equip'}</button>` : `<span class="muted-xs">Locked</span>`}
+              ${unlocked ? `<button type="button" class="${eq ? 'chip is-active' : 'ghost-btn'} equip-title" data-id="${t.id}">${eq ? 'Equipped' : 'Equip'}</button>` : `<span class="muted-xs">${t.price ? formatGold(t.price) : 'Locked'}</span>`}
             </div>`;
         }).join('')}</div>`;
       wireFilterButtons();
@@ -2200,6 +2367,133 @@
     }
   }
 
+  function renderShopTab(acct) {
+    const inActiveRound = Boolean(room && room.round.active && !room.round.finished);
+    const achById = (id) => ACHIEVEMENTS.find((a) => a.id === id);
+    const catalog = [
+      ...FRAMES.filter((f) => f.price > 0 && !f.exclusive).map((f) => ({ kind: 'frames', kindLabel: 'Frame', id: f.id, name: f.name, rarity: f.rarity, price: f.price, reqAch: f.reqAch || null, raw: f })),
+      ...Object.values(CALLING_CARDS).filter((c) => c.price > 0 && !c.exclusive).map((c) => ({ kind: 'cards', kindLabel: 'Card', id: c.id, name: c.name, rarity: c.rarity, price: c.price, reqAch: c.reqAch || null, raw: c })),
+      ...Object.entries(EMBLEMS).filter(([, e]) => e.price > 0 && !e.exclusive).map(([id, e]) => ({ kind: 'emblems', kindLabel: 'Emblem', id, name: e.name, rarity: e.rarity, price: e.price, reqAch: e.reqAch || null, raw: e })),
+      ...TITLES.filter((t) => t.price > 0 && !t.exclusive).map((t) => ({ kind: 'titles', kindLabel: 'Title', id: t.id, name: t.label, rarity: t.rarity, price: t.price, reqAch: t.reqAch || null, raw: t }))
+    ];
+    catalog.sort((a, b) => a.price - b.price || a.kind.localeCompare(b.kind));
+
+    const ownedOf = (item) => {
+      if (item.kind === 'frames') return acct.unlockedFrames.includes(item.id);
+      if (item.kind === 'cards') return acct.unlockedCards.includes(item.id);
+      if (item.kind === 'emblems') return acct.unlockedEmblems.includes(item.id);
+      return acct.unlockedTitles.includes(item.id);
+    };
+    const equippedOf = (item) => {
+      if (item.kind === 'frames') return acct.equippedFrame === item.id;
+      if (item.kind === 'cards') return acct.equippedCard === item.id;
+      if (item.kind === 'emblems') return acct.equippedEmblem === item.id;
+      return acct.equippedTitle === item.id;
+    };
+
+    const ownedCount = catalog.filter(ownedOf).length;
+    const vendorCount = catalog.filter((x) => Boolean(x.reqAch)).length;
+    const filters = [
+      ['all', `All (${catalog.length})`],
+      ['frames', 'Frames'],
+      ['cards', 'Cards'],
+      ['emblems', 'Emblems'],
+      ['titles', 'Titles'],
+      ['vendor', `Vendor (${vendorCount})`]
+    ];
+    const shown = catalog.filter((x) => {
+      if (ui.shopFilter === 'all') return true;
+      if (ui.shopFilter === 'vendor') return Boolean(x.reqAch);
+      return x.kind === ui.shopFilter;
+    });
+
+    const previewHtml = (item) => {
+      if (item.kind === 'frames') return `<div class="shop-preview shop-preview-frame"><span class="frame-swatch frame-${item.id}"></span></div>`;
+      if (item.kind === 'cards') return `<div class="shop-preview shop-preview-card frame-${item.rarity}"><div class="cc-bg" aria-hidden="true">${cardBgHtml(item.raw)}</div><div class="cc-scrim" aria-hidden="true"></div></div>`;
+      if (item.kind === 'emblems') return `<div class="shop-preview shop-preview-emb"><span class="grid-emb">${emblemHtml(item.raw)}</span></div>`;
+      return `<div class="shop-preview shop-preview-title title-${item.rarity}">${escapeHtml(item.raw.format(acct.name))}</div>`;
+    };
+
+    el.profileTabBody.innerHTML = `
+      <div class="shop-banner">
+        <div>
+          <strong>Azeroth Cosmetic Vault</strong>
+          <div class="muted-xs">Cosmetics only · ${ownedCount}/${catalog.length} owned · ${formatGold(acct.goldSpent || 0)} spent</div>
+        </div>
+        <span class="shop-balance mono-num">${formatGold(acct.gold)}</span>
+      </div>
+      ${inActiveRound ? '<div class="shop-locked-note">Gold Shop purchases are closed during an active round — finish your roll first.</div>' : ''}
+      <div class="filter-pills is-wrap">
+        ${filters.map(([k, lbl]) => `<button type="button" class="mini-seg ${ui.shopFilter === k ? 'is-active' : ''}" data-sfilter="${k}">${lbl}</button>`).join('')}
+      </div>
+      <div class="shop-list">${shown.map((item) => {
+        const owned = ownedOf(item);
+        const eq = equippedOf(item);
+        const reqObj = item.reqAch ? achById(item.reqAch) : null;
+        const reqMet = !item.reqAch || acct.achievements.includes(item.reqAch);
+        const canAfford = acct.gold >= item.price;
+        const canBuy = !owned && !inActiveRound && reqMet && canAfford;
+
+        let actionHtml;
+        if (eq) actionHtml = `<button type="button" class="chip is-active" disabled>Equipped</button>`;
+        else if (owned) actionHtml = `<button type="button" class="ghost-btn shop-equip-btn" data-kind="${item.kind}" data-id="${item.id}">Equip</button>`;
+        else if (!reqMet) actionHtml = `<button type="button" class="shop-price-btn is-locked" disabled>Locked · ${formatGold(item.price)}</button>`;
+        else if (inActiveRound) actionHtml = `<button type="button" class="shop-price-btn is-locked" disabled>In Round</button>`;
+        else actionHtml = `<button type="button" class="shop-price-btn ${canBuy ? 'can-buy' : 'is-poor'}" data-buy-kind="${item.kind}" data-buy-id="${item.id}" ${canBuy ? '' : 'disabled'}>${canBuy ? 'Buy · ' : ''}${formatGold(item.price)}</button>`;
+
+        return `
+          <div class="shop-card ${owned ? 'is-owned' : ''} ${item.reqAch ? 'is-vendor' : ''}">
+            ${previewHtml(item)}
+            <div class="shop-info">
+              <div class="shop-name-row">
+                <strong>${escapeHtml(item.name)}</strong>
+                <span class="title-rarity-pill" style="color:var(--rarity-${item.rarity})">${item.rarity}</span>
+              </div>
+              <div class="shop-meta-row">
+                <span class="shop-kind-tag">${item.kindLabel}</span>
+                ${reqObj ? `<span class="shop-req-pill ${reqMet ? 'is-met' : ''}">${reqMet ? '✓' : '🔒'} Vendor: ${escapeHtml(reqObj.name)}</span>` : ''}
+              </div>
+            </div>
+            <div class="shop-action">${actionHtml}</div>
+          </div>`;
+      }).join('')}</div>`;
+
+    el.profileTabBody.querySelectorAll('[data-sfilter]').forEach((b) => b.addEventListener('click', () => {
+      ui.shopFilter = b.dataset.sfilter;
+      renderProfileModal();
+    }));
+
+    el.profileTabBody.querySelectorAll('.shop-equip-btn').forEach((b) => b.addEventListener('click', () => {
+      const { kind, id } = b.dataset;
+      if (kind === 'frames') acct.equippedFrame = id;
+      else if (kind === 'cards') acct.equippedCard = id;
+      else if (kind === 'emblems') acct.equippedEmblem = id;
+      else if (kind === 'titles') acct.equippedTitle = id;
+      saveAccounts(); syncProfileToRoom(); renderProfileModal(); renderTopbarAccount();
+    }));
+
+    el.profileTabBody.querySelectorAll('[data-buy-id]').forEach((b) => b.addEventListener('click', () => {
+      const stillInRound = Boolean(room && room.round.active && !room.round.finished);
+      if (stillInRound) return;
+      const item = catalog.find((x) => x.kind === b.dataset.buyKind && x.id === b.dataset.buyId);
+      if (!item || ownedOf(item) || acct.gold < item.price) return;
+      if (item.reqAch && !acct.achievements.includes(item.reqAch)) return;
+      acct.gold -= item.price;
+      acct.goldSpent = (acct.goldSpent || 0) + item.price;
+      grantUnlocks(acct, { [item.kind]: [item.id] });
+      if (!acct.purchased[item.kind].includes(item.id)) acct.purchased[item.kind].push(item.id);
+      if (item.kind === 'frames') acct.equippedFrame = item.id;
+      else if (item.kind === 'cards') acct.equippedCard = item.id;
+      else if (item.kind === 'emblems') acct.equippedEmblem = item.id;
+      else if (item.kind === 'titles') acct.equippedTitle = item.id;
+      evaluateMilestones(acct);
+      saveAccounts(); syncProfileToRoom(); renderTopbarAccount();
+      if (!el.viewLobby.hidden) renderTierPicker();
+      renderProfileModal();
+      showToast('Gold Shop', item.name, `Purchased for ${formatGold(item.price)} & equipped!`);
+    }));
+  }
+
   function renderAccountTab(acct) {
     const claimed = Object.keys(CLAIM_REWARDS).filter((k) => acct[k]).map((k) => CLAIM_REWARDS[k].name);
     el.profileTabBody.innerHTML = `
@@ -2221,6 +2515,7 @@
         <span class="field-label">Preview Sandbox</span>
         <div class="sandbox-grid">
           <button type="button" class="secondary-btn" id="sb-gold">+1,000g &amp; +100 XP</button>
+          <button type="button" class="secondary-btn" id="sb-gold-50k">+50,000g (Shop Test)</button>
           <button type="button" class="secondary-btn" id="sb-unlock-all">Unlock All (except 1-of-1 sets)</button>
           <button type="button" class="secondary-btn" id="sb-toast">Test Achievement Toast</button>
         </div>
@@ -2252,19 +2547,23 @@
       });
       accounts[ui.activeAcctKey] = fresh;
       saveAccounts(); syncProfileToRoom(); renderProfileModal(); renderTopbarAccount();
+      if (!el.viewLobby.hidden) renderTierPicker();
     });
 
     if (!IS_PREVIEW) return;
-    $('sb-gold').addEventListener('click', () => { acct.gold += 1000; grantXp(100); saveAccounts(); renderProfileModal(); });
+    $('sb-gold').addEventListener('click', () => { acct.gold += 1000; grantXp(100); saveAccounts(); renderProfileModal(); if (!el.viewLobby.hidden) renderTierPicker(); });
+    $('sb-gold-50k').addEventListener('click', () => { acct.gold += 50000; saveAccounts(); renderTopbarAccount(); renderProfileModal(); if (!el.viewLobby.hidden) renderTierPicker(); });
     $('sb-unlock-all').addEventListener('click', () => {
       const open = (list) => list.filter((x) => !x.exclusive).map((x) => x.id);
       const withIds = (obj) => Object.entries(obj).map(([id, x]) => ({ ...x, id }));
       grantUnlocks(acct, { cards: open(withIds(CALLING_CARDS)), emblems: open(withIds(EMBLEMS)), titles: open(TITLES), frames: FRAMES.map((f) => f.id) });
       acct.seenPerks = Object.keys(PERKS);
       ACHIEVEMENTS.forEach((a) => grantAchievement(acct, a));
-      acct.level = Math.max(acct.level, 5);
+      acct.level = Math.max(acct.level, 50);
+      acct.tiersCleared = TIER_IDS.length;
       saveAccounts(); renderProfileModal(); renderTopbarAccount();
-      showToast('Preview sandbox', 'Everything unlocked', 'All cards, emblems, titles & achievements except the 1-of-1 sets');
+      if (!el.viewLobby.hidden) renderTierPicker();
+      showToast('Preview sandbox', 'Everything unlocked', 'All cards, emblems, frames, titles & achievements except 1-of-1 sets');
     });
     $('sb-toast').addEventListener('click', () => showAchievementToast(ACHIEVEMENTS.find((a) => !acct.achievements.includes(a.id)) || ACHIEVEMENTS[0]));
   }
@@ -2382,15 +2681,37 @@
     el.tierPicker.innerHTML = TIER_IDS.map((t) => `<button type="button" class="seg-btn ${t === prefs.tier ? 'is-active' : ''}" data-tier="${t}" aria-pressed="${t === prefs.tier}" ${tierOpen(t) ? '' : 'disabled'}>${TIERS[t].name}</button>`).join('');
     const t = TIERS[prefs.tier];
     const lives = t.lives;
+    const entry = t.entry || 0;
+    const acct = activeAccount();
+    const canAfford = !entry || (acct && acct.gold >= entry);
     const cpText = t.checkpoint ? ` (+${t.checkpoint} after Stage 5)` : '';
-    el.tierBlurb.textContent = `${t.blurb} ${lives === 1 ? '1 second chance' : `${lives} second chances`}${cpText}.`;
+    const entryText = entry > 0 ? `Entry: ${formatGold(entry)}` : 'Free entry';
+    el.tierBlurb.textContent = `${t.blurb} ${lives === 1 ? '1 second chance' : `${lives} second chances`}${cpText} · ${entryText}.`;
+    el.btnStartGauntlet.disabled = !canAfford;
+    el.btnStartGauntlet.textContent = canAfford
+      ? (entry > 0 ? `Start ${t.name} Run · ${formatGold(entry)}` : `Start ${t.name} Run`)
+      : `Need ${formatGold(entry)} for ${t.name}`;
     el.tierPicker.querySelectorAll('[data-tier]').forEach((b) => b.addEventListener('click', () => { prefs.tier = b.dataset.tier; savePrefs(); renderTierPicker(); }));
   }
 
   function startGauntletRun(stageIdx = 0, carry = null, retry = false) {
+    let paidEntry = 0;
     if (stageIdx === 0 && !retry) {
       const tier = tierOpen(prefs.tier) ? prefs.tier : 'normal';
-      ui.gauntletRun = { tier, bosses: ENGINE.rollGauntlet(tier, rand01), lives: TIERS[tier].lives };
+      const t = TIERS[tier];
+      const entry = t.entry || 0;
+      const acct = activeAccount();
+      if (entry > 0 && acct) {
+        if (acct.gold < entry) {
+          showToast('Gauntlet Entry', 'Not enough gold', `Need ${formatGold(entry)} to enter ${t.name}.`);
+          return;
+        }
+        acct.gold -= entry;
+        paidEntry = entry;
+        saveAccounts();
+        renderTopbarAccount();
+      }
+      ui.gauntletRun = { tier, bosses: ENGINE.rollGauntlet(tier, rand01), lives: t.lives, deaths: 0 };
     }
     closeTransport(); ui.mode = 'gauntlet'; ui.isHost = true; ui.roomCode = null; ui.gauntletStage = stageIdx; syncUrl(null);
     const boss = ui.gauntletRun.bosses[stageIdx];
@@ -2406,6 +2727,7 @@
     ui.pendingDrafts = retry ? 0 : stageIdx === 0 ? 2 : 1;
     if (stageIdx === 0 && !retry) showTableView();
     startNewRound(boss.wager, false, false);
+    if (paidEntry > 0) appendLog('system', `Paid ${formatGold(paidEntry)} entry fee for ${TIERS[ui.gauntletRun.tier].name} Gauntlet.`);
     appendLog('system', retry
       ? `The Spirit Healer returns you to face ${styledName(room.players[1])} again. ${chancesText()} left.`
       : `${TIERS[ui.gauntletRun.tier].name} Gauntlet, boss ${stageIdx + 1} of ${runStages()}: ${styledName(room.players[1])} challenges you for ${formatGold(boss.wager)}!`);
@@ -2587,7 +2909,11 @@
     if (ui.mode === 'gauntlet') {
       const won = room.round.winnerIds.includes('hero');
       if (won && ui.gauntletStage < runStages() - 1) startGauntletRun(ui.gauntletStage + 1, room.players[0]);
-      else if (!won && ui.gauntletRun && ui.gauntletRun.lives > 0) { ui.gauntletRun.lives -= 1; startGauntletRun(ui.gauntletStage, room.players[0], true); }
+      else if (!won && ui.gauntletRun && ui.gauntletRun.lives > 0) {
+        ui.gauntletRun.lives -= 1;
+        ui.gauntletRun.deaths = (ui.gauntletRun.deaths || 0) + 1;
+        startGauntletRun(ui.gauntletStage, room.players[0], true);
+      }
       else startGauntletRun(0);
       return;
     }
@@ -2626,6 +2952,7 @@
   }
   el.btnAccount.addEventListener('click', () => openProfile());
   el.btnOpenProfile.addEventListener('click', () => openProfile('cards'));
+  if (el.btnLobbyShop) el.btnLobbyShop.addEventListener('click', () => openProfile('shop'));
   if (el.btnLobbyIndex) el.btnLobbyIndex.addEventListener('click', () => openProfile('perks'));
   if (el.btnTableIndex) el.btnTableIndex.addEventListener('click', () => openProfile('perks'));
   el.btnCloseProfile.addEventListener('click', () => el.modalProfile.close());
@@ -2668,7 +2995,7 @@
   }
 
   const cleanedUp = Object.keys(accounts).filter((key) => { const reset = migrateAccount(accounts[key]); saveAccounts(key); return reset; });
-  if (cleanedUp.length) showToast('Account update', 'Test unlocks removed', 'Everything your record shows you earned was kept.');
+  if (cleanedUp.length) showToast('Account updated', 'Long-haul progression synced', 'Your gold, record, shop items, and earned achievements were preserved.');
 
   if (ui.inviteCode && resumeHostedRoom(ui.inviteCode)) runPendingClaim();
   else if (activeAccount()) showLobbyView();
