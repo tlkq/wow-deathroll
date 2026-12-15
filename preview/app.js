@@ -158,6 +158,7 @@
     a.unlockedTitles = Array.from(new Set(['none', ...(a.unlockedTitles || [])]));
     a.unlockedFrames = Array.from(new Set(['common', ...(a.unlockedFrames || [])]));
     a.achievements = a.achievements || [];
+    a.seenPerks = Array.from(new Set(a.seenPerks || []));
     a.perksCast = a.perksCast || 0;
     return a;
   }
@@ -202,7 +203,8 @@
       unlockedEmblems: [...STARTER_EMBLEMS],
       unlockedCards: [...STARTER_CARDS],
       unlockedFrames: ['common'],
-      achievements: []
+      achievements: [],
+      seenPerks: []
     });
   }
 
@@ -216,6 +218,9 @@
     animating: false, lastRollSeq: 0,
     activeProfileTab: 'cards',
     collectionFilter: 'all', // 'all' | 'unlocked'
+    perkFilter: 'all', // 'all' | 'table' | 'active' | 'passive'
+    perkQuery: '',
+    activeTooltip: null, // null | { kind: 'perk', perkId } | { kind: 'seat', seatId }
     selectedStarterEmblem: 'die', selectedStarterCard: 'goldshire',
     gauntletStage: 0, isDoubleRound: false,
     roundFlags: {}
@@ -265,11 +270,11 @@
     btnJoinInvite: $('btn-join-invite'), btnCancelInvite: $('btn-cancel-invite'),
     rulePerks: $('rule-perks'), ruleClassic: $('rule-classic'),
     btnCreateRoom: $('btn-create-room'), joinForm: $('join-form'), inputJoinCode: $('input-join-code'),
-    btnStartGauntlet: $('btn-start-gauntlet'), btnPlayLocal: $('btn-play-local'), btnSwitchAccount: $('btn-switch-account'),
-    summaryText: $('summary-text'), connLabel: $('conn-label'), btnToggleWager: $('btn-toggle-wager'),
+    btnStartGauntlet: $('btn-start-gauntlet'), btnPlayLocal: $('btn-play-local'), btnLobbyIndex: $('btn-lobby-index'), btnSwitchAccount: $('btn-switch-account'),
+    summaryText: $('summary-text'), connLabel: $('conn-label'), btnTableIndex: $('btn-table-index'), btnToggleWager: $('btn-toggle-wager'),
     wagerDrawer: $('wager-drawer'), wagerControls: $('wager-controls'), wagerChips: document.querySelectorAll('.chip[data-wager]'),
     inputWager: $('input-wager'), btnRulesetToggle: $('btn-ruleset-toggle'), btnMult: $('btn-mult'), btnLocalSeats: $('btn-local-seats'),
-    seatsRow: $('seats-row'), perkCallout: $('perk-callout'), perksTray: $('perks-tray'), perksList: $('perks-list'), btnDraftPerk: $('btn-draft-perk'),
+    seatsRow: $('seats-row'), perkCallout: $('perk-callout'), perkTooltip: $('perk-tooltip'), perksTray: $('perks-tray'), perksList: $('perks-list'), btnDraftPerk: $('btn-draft-perk'),
     stage: $('roll-stage'), rangeReadout: $('range-readout'), oddsReadout: $('odds-readout'), potReadout: $('pot-readout'),
     turnBanner: $('turn-banner'), rollNumber: $('roll-number'), rollSubline: $('roll-subline'),
     decayFill: $('decay-fill'), rollsCount: $('rolls-count'), startMaxLabel: $('start-max-label'),
@@ -349,7 +354,9 @@
       </div>
       <div class="cc-right">
         ${opts.tagHtml || ''}
-        ${opts.perkIcons ? `<span class="cc-perks" aria-label="Equipped perks">${opts.perkIcons}</span>` : ''}
+        ${opts.perkIcons ? (opts.seatId
+          ? `<button type="button" class="cc-perks" data-seat-perks="${escapeHtml(opts.seatId)}" title="Tap to inspect perks" aria-label="Inspect ${escapeHtml(opts.name)}'s perks">${opts.perkIcons}</button>`
+          : `<span class="cc-perks" aria-label="Equipped perks">${opts.perkIcons}</span>`) : ''}
       </div>
     `;
   }
@@ -450,6 +457,106 @@
     el.perkCallout.textContent = text;
     el.perkCallout.hidden = false;
     calloutTimer = setTimeout(() => { el.perkCallout.hidden = true; }, ms);
+  }
+
+  function recordSeenPerk(perkId) {
+    const acct = activeAccount();
+    if (!acct || !PERKS[perkId]) return;
+    if (!acct.seenPerks.includes(perkId)) {
+      acct.seenPerks.push(perkId);
+      saveAccounts();
+    }
+  }
+
+  function closePerkTooltip() {
+    if (!ui.activeTooltip) return;
+    ui.activeTooltip = null;
+    el.perkTooltip.hidden = true;
+    el.perkTooltip.innerHTML = '';
+    el.perksList.querySelectorAll('.perk-chip.is-selected').forEach((c) => c.classList.remove('is-selected'));
+  }
+
+  function castActivePerk(me, pid) {
+    closePerkTooltip();
+    if (ui.mode === 'online' && !ui.isHost) {
+      if (pid === 'loaded_bone' || pid === 'far_sight') useActivePerk(me.id, pid);
+      else { recordActivePerkCast(me.id, pid); sendPacket('perk_use', { id: ui.myPeerId, perkId: pid }); }
+    } else {
+      useActivePerk(me.id, pid);
+    }
+  }
+
+  function renderPerkTooltip() {
+    const tip = ui.activeTooltip;
+    if (!tip || !room) {
+      el.perkTooltip.hidden = true;
+      el.perkTooltip.innerHTML = '';
+      return;
+    }
+
+    if (tip.kind === 'perk') {
+      const me = getMySeat();
+      const p = PERKS[tip.perkId];
+      if (!me || !p || !me.perks.includes(p.id)) { closePerkTooltip(); return; }
+      const { usable, label } = perkAvailability(me, p.id);
+      const typeMeta = p.kind === 'active' ? `Active · ${p.uses || 1}×/round` : 'Passive';
+      const statusText = usable
+        ? 'Ready to cast on your turn'
+        : p.kind === 'passive' ? 'Passive — triggers automatically' : `Unavailable · ${label}`;
+
+      el.perkTooltip.innerHTML = `
+        <div class="perk-tip-head">
+          <div class="perk-tip-title">
+            <strong>${p.icon} ${escapeHtml(p.name)}</strong>
+            <span class="perk-tag" style="color:var(--rarity-${p.rarity})">${escapeHtml(p.rarity)}</span>
+            <span class="perk-tag ${p.kind === 'active' ? 'perk-tag-active' : 'perk-tag-passive'}">${escapeHtml(typeMeta)}</span>
+          </div>
+          <div class="perk-tip-actions-head">
+            <button type="button" class="perk-tip-link" data-tip-index>All 32 ›</button>
+            <button type="button" class="perk-tip-close" data-tip-close aria-label="Close tooltip">✕</button>
+          </div>
+        </div>
+        <p class="perk-tip-desc">${escapeHtml(p.desc)}</p>
+        <div class="perk-tip-foot">
+          <span class="perk-tip-status">${escapeHtml(statusText)}</span>
+          ${usable ? `<button type="button" class="perk-tip-cast-btn" data-tip-cast="${p.id}">Cast ${escapeHtml(p.name)}</button>` : ''}
+        </div>`;
+      el.perkTooltip.hidden = false;
+      const castBtn = el.perkTooltip.querySelector('[data-tip-cast]');
+      if (castBtn) castBtn.addEventListener('click', () => castActivePerk(me, p.id));
+    } else if (tip.kind === 'seat') {
+      const seat = room.players.find((pl) => pl.id === tip.seatId);
+      if (!seat || !seat.perks || seat.perks.length === 0) { closePerkTooltip(); return; }
+      const rows = seat.perks.map((pid) => {
+        const p = PERKS[pid];
+        if (!p) return '';
+        const spent = (seat.spentPerks || []).includes(pid);
+        const typeLabel = p.kind === 'active' ? (spent ? 'Used' : `Active · ${p.uses || 1}×`) : 'Passive';
+        return `
+          <div class="perk-tip-seat-row">
+            <div class="perk-tip-seat-row-head">
+              <strong>${p.icon} ${escapeHtml(p.name)}</strong>
+              <span class="perk-tag ${p.kind === 'active' ? 'perk-tag-active' : 'perk-tag-passive'}">${escapeHtml(typeLabel)}</span>
+            </div>
+            <div class="muted-xs">${escapeHtml(p.desc)}</div>
+          </div>`;
+      }).join('');
+      el.perkTooltip.innerHTML = `
+        <div class="perk-tip-head">
+          <div class="perk-tip-title"><strong>${escapeHtml(seat.name)}'s Perks (${seat.perks.length}/3)</strong></div>
+          <div class="perk-tip-actions-head">
+            <button type="button" class="perk-tip-link" data-tip-index>All 32 ›</button>
+            <button type="button" class="perk-tip-close" data-tip-close aria-label="Close tooltip">✕</button>
+          </div>
+        </div>
+        <div class="perk-tip-list">${rows}</div>`;
+      el.perkTooltip.hidden = false;
+    }
+
+    const closeBtn = el.perkTooltip.querySelector('[data-tip-close]');
+    if (closeBtn) closeBtn.addEventListener('click', closePerkTooltip);
+    const idxBtn = el.perkTooltip.querySelector('[data-tip-index]');
+    if (idxBtn) idxBtn.addEventListener('click', () => { closePerkTooltip(); openProfile('perks'); });
   }
 
   function makeInitialRoom(code, hostPlayer, ruleset) {
@@ -1141,6 +1248,8 @@
 
   function applyDraftSelection(me, pid, replaceIndex = null) {
     el.modalDraft.close();
+    closePerkTooltip();
+    recordSeenPerk(pid);
     if (ui.mode === 'online' && !ui.isHost) {
       sendPacket('perk_pick', { perkId: pid, replaceIndex });
       return;
@@ -1287,8 +1396,22 @@
       renderCallingCard(cardEl, {
         name: p.name, cls: p.cls, title: p.title || 'none', rawName: Boolean(p.isBot),
         emblem: p.emblem || 'die', card: p.card || 'goldshire', frame: p.frame || 'common',
-        subtitle, isMe: p.id === myId, isTurn, isDead, isWin, tagHtml, perkIcons
+        subtitle, isMe: p.id === myId, isTurn, isDead, isWin, tagHtml, perkIcons,
+        seatId: p.perks && p.perks.length ? p.id : null
       });
+      const perksBtn = cardEl.querySelector('[data-seat-perks]');
+      if (perksBtn) {
+        perksBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (ui.activeTooltip && ui.activeTooltip.kind === 'seat' && ui.activeTooltip.seatId === p.id) {
+            closePerkTooltip();
+          } else {
+            ui.activeTooltip = { kind: 'seat', seatId: p.id };
+            renderPerksTray();
+            renderPerkTooltip();
+          }
+        });
+      }
       el.seatsRow.appendChild(cardEl);
     });
 
@@ -1304,7 +1427,7 @@
   function renderPerksTray() {
     const show = room && room.ruleset === 'perks';
     el.perksTray.hidden = !show;
-    if (!show) return;
+    if (!show) { closePerkTooltip(); return; }
 
     const me = getMySeat();
     const r = room.round;
@@ -1316,6 +1439,8 @@
 
     if (!me || me.perks.length === 0) {
       el.perksList.innerHTML = `<span class="muted-xs" style="align-self:center">Tap <strong>+ Draft</strong> to pick a roguelike perk (3 slots)</span>`;
+      if (ui.activeTooltip && ui.activeTooltip.kind === 'perk') closePerkTooltip();
+      else renderPerkTooltip();
       return;
     }
 
@@ -1324,26 +1449,43 @@
       const p = PERKS[pid]; if (!p) return;
       const { usable, label } = perkAvailability(me, pid);
       const spent = (me.spentPerks || []).includes(pid);
+      const isSelected = Boolean(ui.activeTooltip && ui.activeTooltip.kind === 'perk' && ui.activeTooltip.perkId === pid);
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = `perk-chip frame-${p.rarity} ${usable ? 'is-usable' : 'is-inactive'} ${spent ? 'is-spent' : ''}`;
+      btn.className = `perk-chip frame-${p.rarity} ${usable ? 'is-usable' : 'is-inactive'} ${spent ? 'is-spent' : ''} ${!usable && isSelected ? 'is-selected' : ''}`;
       btn.setAttribute('aria-disabled', String(!usable));
       btn.title = p.desc;
       btn.innerHTML = `<span>${p.icon} <strong>${escapeHtml(p.name)}</strong></span><span class="perk-chip-meta">${escapeHtml(label)}</span>`;
-      btn.addEventListener('click', () => {
-        if (!usable) {
-          showPerkCallout(`${p.icon} ${p.name} (${label}): ${p.desc}`, 4500);
-          return;
-        }
-        if (ui.mode === 'online' && !ui.isHost) {
-          if (pid === 'loaded_bone' || pid === 'far_sight') useActivePerk(me.id, pid);
-          else { recordActivePerkCast(me.id, pid); sendPacket('perk_use', { id: ui.myPeerId, perkId: pid }); }
-        } else {
-          useActivePerk(me.id, pid);
-        }
-      });
-      el.perksList.appendChild(btn);
+
+      if (usable) {
+        btn.addEventListener('click', () => castActivePerk(me, pid));
+        const wrap = document.createElement('div');
+        wrap.className = 'perk-chip-group';
+        const infoBtn = document.createElement('button');
+        infoBtn.type = 'button';
+        infoBtn.className = `perk-chip-info ${isSelected ? 'is-selected' : ''}`;
+        infoBtn.textContent = '?';
+        infoBtn.title = `Inspect ${p.name}`;
+        infoBtn.setAttribute('aria-label', `Inspect ${p.name}`);
+        infoBtn.setAttribute('aria-expanded', String(isSelected));
+        infoBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (ui.activeTooltip && ui.activeTooltip.kind === 'perk' && ui.activeTooltip.perkId === pid) closePerkTooltip();
+          else { ui.activeTooltip = { kind: 'perk', perkId: pid }; renderPerksTray(); renderPerkTooltip(); }
+        });
+        wrap.appendChild(btn);
+        wrap.appendChild(infoBtn);
+        el.perksList.appendChild(wrap);
+      } else {
+        btn.setAttribute('aria-expanded', String(isSelected));
+        btn.addEventListener('click', () => {
+          if (ui.activeTooltip && ui.activeTooltip.kind === 'perk' && ui.activeTooltip.perkId === pid) closePerkTooltip();
+          else { ui.activeTooltip = { kind: 'perk', perkId: pid }; renderPerksTray(); renderPerkTooltip(); }
+        });
+        el.perksList.appendChild(btn);
+      }
     });
+    renderPerkTooltip();
   }
 
   function renderControlsOnly() {
@@ -1490,7 +1632,98 @@
     const tab = ui.activeProfileTab;
     const onlyUnlocked = ui.collectionFilter === 'unlocked';
 
-    if (tab === 'cards') {
+    if (tab === 'perks') {
+      const allPerks = Object.values(PERKS);
+      const mySeat = room ? getMySeat() : null;
+      const myPerkIds = new Set(mySeat ? mySeat.perks : []);
+      const seatOwners = new Map();
+      if (room && room.players) {
+        room.players.forEach((pl) => {
+          if (mySeat && pl.id === mySeat.id) return;
+          (pl.perks || []).forEach((pid) => {
+            if (!seatOwners.has(pid)) seatOwners.set(pid, []);
+            seatOwners.get(pid).push(pl.name);
+          });
+        });
+      }
+      const tablePerkIds = new Set([...myPerkIds, ...seatOwners.keys()]);
+      if (ui.perkFilter === 'table' && tablePerkIds.size === 0) ui.perkFilter = 'all';
+
+      const activeCount = allPerks.filter((p) => p.kind === 'active').length;
+      const passiveCount = allPerks.length - activeCount;
+
+      const buildPerkCardsHtml = () => {
+        const q = (ui.perkQuery || '').trim().toLowerCase();
+        const filtered = allPerks.filter((p) => {
+          if (ui.perkFilter === 'table' && !tablePerkIds.has(p.id)) return false;
+          if (ui.perkFilter === 'active' && p.kind !== 'active') return false;
+          if (ui.perkFilter === 'passive' && p.kind !== 'passive') return false;
+          if (!q) return true;
+          return p.name.toLowerCase().includes(q)
+            || p.desc.toLowerCase().includes(q)
+            || p.rarity.toLowerCase().includes(q)
+            || p.kind.toLowerCase().includes(q);
+        });
+        filtered.sort((a, b) => {
+          const aScore = (myPerkIds.has(a.id) ? 2 : 0) + (seatOwners.has(a.id) ? 1 : 0);
+          const bScore = (myPerkIds.has(b.id) ? 2 : 0) + (seatOwners.has(b.id) ? 1 : 0);
+          return bScore - aScore;
+        });
+        if (!filtered.length) {
+          return `<div class="perk-index-empty">No perks match "${escapeHtml(ui.perkQuery)}".</div>`;
+        }
+        return filtered.map((p) => {
+          const isEq = myPerkIds.has(p.id);
+          const owners = seatOwners.get(p.id) || [];
+          const seen = (acct.seenPerks || []).includes(p.id);
+          const typeLabel = p.kind === 'active' ? `Active · ${p.uses || 1}×/rd` : 'Passive';
+          return `
+            <div class="perk-index-card frame-${p.rarity} ${isEq ? 'is-equipped' : ''}">
+              <div class="perk-index-head">
+                <span class="perk-index-name">${p.icon} ${escapeHtml(p.name)}</span>
+                <span class="perk-tag" style="color:var(--rarity-${p.rarity})">${escapeHtml(p.rarity)}</span>
+              </div>
+              <div class="perk-index-tags">
+                <span class="perk-tag ${p.kind === 'active' ? 'perk-tag-active' : 'perk-tag-passive'}">${escapeHtml(typeLabel)}</span>
+                ${isEq ? `<span class="perk-tag perk-tag-equipped">Equipped</span>` : ''}
+                ${owners.length ? `<span class="perk-tag perk-tag-table">On ${escapeHtml(owners.join(', '))}</span>` : ''}
+                ${!isEq && seen ? `<span class="perk-tag perk-tag-seen">✓ Drafted</span>` : ''}
+              </div>
+              <div class="perk-index-desc">${escapeHtml(p.desc)}</div>
+            </div>`;
+        }).join('');
+      };
+
+      el.profileTabBody.innerHTML = `
+        <div class="perk-index-controls">
+          <div class="filter-row">
+            <span class="field-label">Perks (${allPerks.length} total · ${(acct.seenPerks || []).length}/${allPerks.length} drafted)</span>
+          </div>
+          <input id="perk-search" class="perk-search" type="search" value="${escapeHtml(ui.perkQuery)}" placeholder="Search perks (e.g. ankh, frost, gold, shield)..." aria-label="Search perks" />
+          <div class="filter-pills">
+            <button type="button" class="mini-seg ${ui.perkFilter === 'all' ? 'is-active' : ''}" data-pfilter="all">All (${allPerks.length})</button>
+            ${tablePerkIds.size ? `<button type="button" class="mini-seg ${ui.perkFilter === 'table' ? 'is-active' : ''}" data-pfilter="table">At Table (${tablePerkIds.size})</button>` : ''}
+            <button type="button" class="mini-seg ${ui.perkFilter === 'active' ? 'is-active' : ''}" data-pfilter="active">Active (${activeCount})</button>
+            <button type="button" class="mini-seg ${ui.perkFilter === 'passive' ? 'is-active' : ''}" data-pfilter="passive">Passive (${passiveCount})</button>
+          </div>
+        </div>
+        <div id="perk-index-list" class="perk-index-list">${buildPerkCardsHtml()}</div>`;
+
+      const searchEl = $('perk-search');
+      const listEl = $('perk-index-list');
+      if (searchEl && listEl) {
+        searchEl.addEventListener('input', () => {
+          ui.perkQuery = searchEl.value;
+          listEl.innerHTML = buildPerkCardsHtml();
+        });
+      }
+      el.profileTabBody.querySelectorAll('[data-pfilter]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          ui.perkFilter = btn.dataset.pfilter;
+          renderProfileModal();
+        });
+      });
+    } else if (tab === 'cards') {
       const allCards = Object.values(CALLING_CARDS);
       const shown = onlyUnlocked ? allCards.filter((c) => acct.unlockedCards.includes(c.id)) : allCards;
       el.profileTabBody.innerHTML = `
@@ -1593,6 +1826,7 @@
         acct.unlockedTitles = TITLES.map((t) => t.id);
         acct.unlockedEmblems = Object.keys(EMBLEMS);
         acct.unlockedFrames = FRAMES.map((f) => f.id);
+        acct.seenPerks = Object.keys(PERKS);
         ACHIEVEMENTS.forEach((a) => { if (!acct.achievements.includes(a.id)) acct.achievements.push(a.id); });
         acct.level = Math.max(acct.level, 5);
         saveAccounts(); renderProfileModal(); renderTopbarAccount();
@@ -1724,6 +1958,7 @@
 
   function triggerRoll() {
     if (!room || room.round.finished || ui.animating || room.players.length < 2) return;
+    closePerkTooltip();
     const actor = room.players[room.round.turnIndex]; if (!actor) return;
     if (ui.mode === 'local' || (ui.mode === 'gauntlet' && !actor.isBot)) resolveRollForActor(actor.id);
     else if (ui.mode === 'online' && actor.id === ui.myPeerId) {
@@ -1903,9 +2138,18 @@
     if (ui.mode === 'online') sendPacket('chat', { name: me.name, cls: me.cls, text, emote: false });
   });
 
-  const openProfile = () => { renderProfileModal(); el.modalProfile.showModal(); };
-  el.btnAccount.addEventListener('click', openProfile);
-  el.btnOpenProfile.addEventListener('click', openProfile);
+  function openProfile(tabName = null) {
+    if (typeof tabName === 'string') {
+      ui.activeProfileTab = tabName;
+      if (tabName === 'perks') { ui.perkFilter = 'all'; ui.perkQuery = ''; }
+    }
+    renderProfileModal();
+    el.modalProfile.showModal();
+  }
+  el.btnAccount.addEventListener('click', () => openProfile());
+  el.btnOpenProfile.addEventListener('click', () => openProfile('cards'));
+  if (el.btnLobbyIndex) el.btnLobbyIndex.addEventListener('click', () => openProfile('perks'));
+  if (el.btnTableIndex) el.btnTableIndex.addEventListener('click', () => openProfile('perks'));
   el.btnCloseProfile.addEventListener('click', () => el.modalProfile.close());
   el.btnDoneProfile.addEventListener('click', () => el.modalProfile.close());
   el.btnSignout.addEventListener('click', () => { el.modalProfile.close(); setActiveAccount(null); showAuthView(); });

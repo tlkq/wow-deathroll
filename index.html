@@ -129,9 +129,9 @@
     <main id="view-lobby" class="center-view" hidden aria-label="Deathroll lobby">
       <div class="panel-card">
         <!-- Full-Width Calling Card Hero Banner (tap to customize!) -->
-        <button id="btn-open-profile" type="button" class="card-button" aria-label="Customize calling card, emblem, titles, and achievements">
+        <button id="btn-open-profile" type="button" class="card-button" aria-label="Open collection, calling cards, emblems, titles, achievements, and perk index">
           <div id="lobby-calling-card" class="calling-card frame-common"></div>
-          <span class="card-edit-hint">Tap card to edit Calling Card, Emblems, Titles &amp; Achievements</span>
+          <span class="card-edit-hint">Tap card for Collection, Calling Cards &amp; Perk Index</span>
         </button>
 
         <div id="invite-lobby-banner" class="invite-banner" hidden>
@@ -172,6 +172,8 @@
           <div class="lobby-foot">
             <button id="btn-play-local" class="text-link-btn" type="button">Local 2–3P</button>
             <span class="dot-sep">·</span>
+            <button id="btn-lobby-index" class="text-link-btn" type="button">Perk Index</button>
+            <span class="dot-sep">·</span>
             <button id="btn-switch-account" class="text-link-btn" type="button">Switch account</button>
           </div>
         </div>
@@ -186,7 +188,10 @@
           <span id="summary-text" class="mono-num">100g · 10× · Perks ON</span>
           <span id="conn-label" class="muted-xs">Online</span>
         </div>
-        <button id="btn-toggle-wager" class="chip" type="button" aria-expanded="false">Settings ▾</button>
+        <div class="summary-actions">
+          <button id="btn-table-index" class="chip" type="button" title="Open Collection &amp; Perk Index">Index</button>
+          <button id="btn-toggle-wager" class="chip" type="button" aria-expanded="false">Settings ▾</button>
+        </div>
       </section>
 
       <section id="wager-drawer" class="wager-drawer" hidden aria-label="Wager settings">
@@ -239,6 +244,7 @@
       <!-- Thumb-Zone Sticky Action & Perks Dock -->
       <section class="action-dock" aria-label="Roll and perk actions">
         <div id="perk-callout" class="perk-callout" hidden aria-live="polite"></div>
+        <div id="perk-tooltip" class="perk-tooltip" hidden role="region" aria-label="Perk details"></div>
         <div id="perks-tray" class="perks-bar" hidden>
           <div id="perks-list" class="perks-scroll"></div>
           <button id="btn-draft-perk" class="mini-gold-btn" type="button" hidden>+ Draft</button>
@@ -272,12 +278,12 @@
     </div>
   </div>
 
-  <!-- BOTTOM-SHEET MODAL: CALLING CARDS, EMBLEMS, TITLES, ACHIEVEMENTS & SANDBOX -->
+  <!-- BOTTOM-SHEET MODAL: COLLECTION, PERK INDEX, CALLING CARDS, EMBLEMS, TITLES & ACHIEVEMENTS -->
   <dialog id="modal-profile" class="modal sheet-modal" aria-labelledby="profile-modal-title">
     <div class="modal-card">
       <div class="modal-head">
         <div>
-          <h2 id="profile-modal-title">Identity &amp; Unlocks</h2>
+          <h2 id="profile-modal-title">Collection &amp; Perk Index</h2>
           <p id="profile-level-line" class="muted-xs" style="margin:2px 0 0">Level 1 · 0 / 100 XP</p>
         </div>
         <button id="btn-close-profile" type="button" class="icon-btn" aria-label="Close">✕</button>
@@ -292,6 +298,7 @@
       </div>
 
       <div class="modal-tabs" role="tablist">
+        <button type="button" role="tab" class="modal-tab" data-ptab="perks">Perks</button>
         <button type="button" role="tab" class="modal-tab is-active" data-ptab="cards">Calling Cards</button>
         <button type="button" role="tab" class="modal-tab" data-ptab="emblems">Emblems &amp; Frames</button>
         <button type="button" role="tab" class="modal-tab" data-ptab="titles">Titles</button>

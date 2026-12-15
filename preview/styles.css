@@ -389,6 +389,17 @@ button, input, select { font: inherit; color: inherit; }
   font-size: 13px;
   letter-spacing: 2px;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+  background: rgba(16, 14, 12, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 6px;
+  padding: 2px 6px;
+  color: #fff;
+  cursor: pointer;
+  line-height: 1.25;
+}
+.cc-perks:hover {
+  border-color: var(--gold-bright);
+  background: rgba(16, 14, 12, 0.85);
 }
 
 .frame-common { border-color: var(--rarity-common) !important; }
@@ -641,7 +652,8 @@ button, input, select { font: inherit; color: inherit; }
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
 }
-.summary-main { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 12.5px; font-weight: 600; }
+.summary-main { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 12.5px; font-weight: 600; min-width: 0; }
+.summary-actions { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; }
 
 .wager-drawer {
   display: flex;
@@ -760,6 +772,110 @@ button, input, select { font: inherit; color: inherit; }
   color: var(--text);
 }
 
+/* Interactive Perk Tap Tooltip Popover */
+.perk-tooltip {
+  padding: 10px 11px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1.5px solid var(--gold);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.perk-tip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.perk-tip-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+  font-size: 13px;
+}
+.perk-tip-actions-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.perk-tip-link {
+  border: 0;
+  background: transparent;
+  color: var(--gold);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 2px 4px;
+  white-space: nowrap;
+}
+.perk-tip-close {
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  border-radius: 5px;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  cursor: pointer;
+}
+.perk-tip-desc {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--text);
+}
+.perk-tip-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 2px;
+}
+.perk-tip-status {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+.perk-tip-cast-btn {
+  padding: 6px 12px;
+  border-radius: 7px;
+  border: 1px solid var(--gold);
+  background: var(--gold);
+  color: #16130e;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.perk-tip-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 190px;
+  overflow-y: auto;
+}
+.perk-tip-seat-row {
+  padding: 6px 8px;
+  border-radius: 7px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  line-height: 1.35;
+}
+.perk-tip-seat-row-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 2px;
+}
+
 .perks-bar {
   display: flex;
   align-items: center;
@@ -789,9 +905,35 @@ button, input, select { font: inherit; color: inherit; }
   cursor: pointer;
 }
 .perk-chip.is-usable { background: var(--surface-2); border-color: var(--gold); }
-.perk-chip.is-inactive { opacity: 0.85; }
-.perk-chip.is-spent { opacity: 0.45; }
+.perk-chip.is-selected { box-shadow: 0 0 0 2px var(--gold-bright); background: var(--gold-soft); }
+.perk-chip.is-inactive { opacity: 0.88; }
+.perk-chip.is-spent { opacity: 0.48; }
 .perk-chip-meta { font-size: 10.5px; color: var(--text-muted); }
+.perk-chip-group {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: stretch;
+}
+.perk-chip-group .perk-chip {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+  border-right-width: 0;
+}
+.perk-chip-info {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 7px;
+  border-radius: 0 7px 7px 0;
+  border: 1.5px solid var(--gold);
+  border-left: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--gold);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.perk-chip-info.is-selected { background: var(--gold-soft); }
 
 .mini-gold-btn {
   flex-shrink: 0;
@@ -948,6 +1090,87 @@ button, input, select { font: inherit; color: inherit; }
 .draft-rarity { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
 .draft-desc { font-size: 12.5px; color: var(--text-muted); line-height: 1.4; }
 .draft-type { font-size: 11px; font-weight: 600; color: var(--gold); }
+
+/* Perk Index Tab inside Collection Modal */
+.perk-index-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.perk-search {
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 13px;
+}
+.perk-search:focus { outline: none; border-color: var(--gold); }
+.perk-index-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.perk-index-card {
+  padding: 9px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  border-left-width: 3px;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.perk-index-card.is-equipped { background: var(--gold-soft); }
+.perk-index-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.perk-index-name {
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.perk-index-tags {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.perk-tag {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.perk-tag-active { color: var(--gold); border-color: rgba(217, 164, 65, 0.45); }
+.perk-tag-passive { color: var(--text-muted); }
+.perk-tag-equipped { background: var(--gold); border-color: var(--gold); color: #16130e; }
+.perk-tag-table { background: rgba(74, 158, 255, 0.16); border-color: rgba(74, 158, 255, 0.5); color: #6bb5ff; }
+.perk-tag-seen { color: var(--green, #38a169); border-color: rgba(56, 161, 105, 0.4); }
+.perk-index-desc {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+.perk-index-empty {
+  padding: 18px 10px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
 
 .loaded-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .loaded-btn { padding: 16px 12px; border-radius: var(--radius-md); border: 1.5px solid var(--border-strong); background: var(--bg); display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; }

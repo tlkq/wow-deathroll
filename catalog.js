@@ -212,7 +212,7 @@ window.DR_CATALOG = (() => {
     { name: 'Innkeeper Allison', cls: 'paladin',     botTitle: 'of Lion\'s Pride',    emblem: 'shield', card: 'scarlet',     frame: 'uncommon',  wager: 250,  perks: ['execute'] },
     { name: 'Millhouse',         cls: 'mage',        botTitle: 'Manastorm',           emblem: 'star',   card: 'dalaran',     frame: 'rare',      wager: 500,  perks: ['divine_shield'] },
     { name: 'Gallywix',          cls: 'rogue',       botTitle: 'Trade Prince',        emblem: 'crown',  card: 'goblinvault', frame: 'epic',      wager: 1000, perks: ['execute', 'cheat_death'] },
-    { name: 'The Lich King',     cls: 'deathknight', botTitle: 'Lord of the Scourge', emblem: 'frost',  card: 'icecrown',    frame: 'legendary', wager: 2500, perks: ['divine_shield', 'execute', 'reincarnation'] }
+    { name: 'The Lich King',     cls: 'deathknight', botTitle: 'Lord of the Scourge', emblem: 'frost',  card: 'icecrown',    frame: 'legendary', wager: 2500, perks: ['frost_armor', 'execute', 'reincarnation'] }
   ];
 
   return { WOW_CLASSES, CALLING_CARDS, EMBLEMS, TITLES, FRAMES, ACHIEVEMENTS, PERKS, GAUNTLET_BOSSES };
