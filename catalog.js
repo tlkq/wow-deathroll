@@ -154,7 +154,7 @@ window.DR_CATALOG = (() => {
     polymorph:     { id: 'polymorph',     name: 'Polymorph',          rarity: 'epic',      kind: 'active',  icon: '🐑', desc: 'Scramble the ceiling randomly to 50%–125% of current (min 3).' },
     lay_on_hands:  { id: 'lay_on_hands',  name: 'Lay on Hands',       rarity: 'legendary', kind: 'active',  icon: '🙏', desc: 'At ceiling ≤ 20, heal ceiling halfway back to starting max for everyone.' },
     divine_shield: { id: 'divine_shield', name: 'Divine Shield',      rarity: 'rare',      kind: 'passive', icon: '🛡', desc: 'Once/round: absorb a rolled 1 and survive at 3 (or 2 if ceiling was 2).' },
-    reincarnation: { id: 'reincarnation', name: 'Reincarnation',      rarity: 'epic',      kind: 'passive', icon: '⚡', desc: 'Once/round: if you roll 1, automatically Ankh-reroll once.' },
+    reincarnation: { id: 'reincarnation', name: 'Reincarnation',      rarity: 'epic',      kind: 'passive', icon: '⚡', desc: 'Once/round: if you roll 1, Ankh revives you with a safe reroll (2 to ceiling+2).' },
     execute:       { id: 'execute',       name: 'Execute',            rarity: 'uncommon',  kind: 'passive', icon: '⚔', desc: 'At ceiling ≤ 15, your safe rolls shave -1 extra off ceiling (min 2).' },
     goblin_tax:    { id: 'goblin_tax',    name: 'Goblin Tax',         rarity: 'uncommon',  kind: 'passive', icon: '💰', desc: 'Earn +20% bonus gold from the tavern chest on victories.' },
     soulstone:     { id: 'soulstone',     name: 'Soulstone',          rarity: 'uncommon',  kind: 'passive', icon: '💎', desc: 'Recover 35% of your wager from the Nether whenever you lose.' },

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Deathroll — Azeroth Tavern Dice</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect width='28' height='28' rx='6' fill='%23181715'/%3E%3Cpath d='M14 3.5L23.5 9V19L14 24.5L4.5 19V9L14 3.5Z' fill='none' stroke='%23d9a441' stroke-width='2'/%3E%3Ccircle cx='14' cy='14' r='3.4' fill='%23d9a441'/%3E%3C/svg%3E" />
-  <meta name="description" content="Mobile-first 2–3 player World of Warcraft Deathroll with shareable room links, calling cards, emblems, titles, achievements, and 16 roguelike perks." />
+  <meta name="description" content="Mobile-first 2–3 player World of Warcraft Deathroll with shareable room links, calling cards, emblems, titles, achievements, and 32 roguelike perks." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
@@ -238,6 +238,7 @@
 
       <!-- Thumb-Zone Sticky Action & Perks Dock -->
       <section class="action-dock" aria-label="Roll and perk actions">
+        <div id="perk-callout" class="perk-callout" hidden aria-live="polite"></div>
         <div id="perks-tray" class="perks-bar" hidden>
           <div id="perks-list" class="perks-scroll"></div>
           <button id="btn-draft-perk" class="mini-gold-btn" type="button" hidden>+ Draft</button>
@@ -307,17 +308,21 @@
     </div>
   </dialog>
 
-  <!-- MODAL: PERK DRAFT -->
+  <!-- MODAL: PERK DRAFT & SLOT SWAP -->
   <dialog id="modal-draft" class="modal sheet-modal" aria-labelledby="draft-title">
     <div class="modal-card">
       <div class="modal-head">
         <div>
           <h2 id="draft-title">Draft a Roguelike Perk</h2>
-          <p class="muted-xs" style="margin:2px 0 0">Choose 1 of 3 boons (max 3 equipped).</p>
+          <p id="draft-sub" class="muted-xs" style="margin:2px 0 0">Choose 1 of 3 boons (3 perk slots max).</p>
         </div>
         <button id="btn-close-draft" type="button" class="icon-btn" aria-label="Close">✕</button>
       </div>
       <div id="draft-choices" class="draft-grid"></div>
+      <div class="modal-foot">
+        <button id="btn-draft-back" type="button" class="ghost-btn" hidden>← Back</button>
+        <button id="btn-skip-draft" type="button" class="ghost-btn" style="margin-left:auto">Skip Draft</button>
+      </div>
     </div>
   </dialog>
 

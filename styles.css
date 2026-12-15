@@ -750,6 +750,16 @@ button, input, select { font: inherit; color: inherit; }
   gap: 7px;
 }
 
+.perk-callout {
+  padding: 6px 10px;
+  border-radius: 7px;
+  background: var(--surface-2);
+  border: 1px solid var(--gold);
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--text);
+}
+
 .perks-bar {
   display: flex;
   align-items: center;
@@ -776,10 +786,11 @@ button, input, select { font: inherit; color: inherit; }
   border: 1.5px solid var(--border);
   background: var(--surface);
   font-size: 12px;
-  cursor: default;
+  cursor: pointer;
 }
-.perk-chip.is-usable { cursor: pointer; background: var(--surface-2); border-color: var(--gold); }
-.perk-chip.is-spent { opacity: 0.42; }
+.perk-chip.is-usable { background: var(--surface-2); border-color: var(--gold); }
+.perk-chip.is-inactive { opacity: 0.85; }
+.perk-chip.is-spent { opacity: 0.45; }
 .perk-chip-meta { font-size: 10.5px; color: var(--text-muted); }
 
 .mini-gold-btn {
