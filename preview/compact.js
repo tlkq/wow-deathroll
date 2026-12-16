@@ -3,20 +3,35 @@
   const rail=document.querySelector('.table-rail'), log=rail.querySelector('.log-card');
   const button=document.createElement('button');
   button.type='button';button.textContent='Log';button.className='chip';
-  button.setAttribute('aria-label','Open tavern log and chat');
+  const label=(n)=>button.setAttribute('aria-label',n?'Open tavern log and chat, new message':'Open tavern log and chat');
+  label();
   document.querySelector('.summary-actions').prepend(button);
   const dialog=document.createElement('dialog');
   dialog.id='pocket-log';dialog.className='modal sheet-modal';
   dialog.setAttribute('aria-label','Tavern log and chat');
   dialog.innerHTML='<div class="modal-card"><div class="modal-head"><h2>Tavern log</h2><button type="button" class="ghost-btn">Done</button></div></div>';
   document.body.append(dialog);
-  button.onclick=()=>{
+  let said, timer;
+  function clear(){said?.remove();said=null;clearTimeout(timer);}
+  function open(){
+    clear();button.classList.remove('has-unread');label();
     dialog.firstElementChild.append(log);dialog.showModal();
     const list=log.querySelector('ol');list.scrollTop=list.scrollHeight;
-  };
+  }
+  button.onclick=open;
+  // A friend's message shows for a moment over the table, then leaves a dot on Log until it's read.
+  document.addEventListener('deathroll:said',e=>{
+    if(!portrait.matches||dialog.open)return;
+    clear();button.classList.add('has-unread');label(true);
+    if(document.querySelector('dialog[open]'))return;
+    said=document.createElement('button');said.type='button';said.className='said';said.setAttribute('role','status');
+    said.textContent=e.detail;said.onclick=open;document.body.append(said);
+    timer=setTimeout(clear,5000);
+  });
   dialog.querySelector('button').onclick=()=>dialog.close();
   dialog.addEventListener('keydown',e=>e.stopPropagation());
   dialog.onclose=()=>rail.append(log);
-  function update(){button.hidden=!portrait.matches;if(button.hidden&&dialog.open)dialog.close();}
+  new MutationObserver(()=>{if(document.querySelector('#view-table').hidden){clear();button.classList.remove('has-unread');label();if(dialog.open)dialog.close();}}).observe(document.querySelector('#view-table'),{attributes:true,attributeFilter:['hidden']});
+  function update(){button.hidden=!portrait.matches;if(button.hidden&&dialog.open)dialog.close();if(button.hidden)clear();}
   update();portrait.addEventListener('change',update);
 })();

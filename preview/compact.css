@@ -54,4 +54,22 @@
     .perk-callout {bottom:calc(100% + 59px)}
     .roll-btn {min-height:46px}
   }
+  /* Short phones (an iPhone SE with the browser bars showing): the roll button must stay on screen. */
+  @media (max-height:620px) {
+    .topbar.in-table {min-height:34px;padding-block:1px}
+    .summary-bar {padding:1px 6px}
+    .summary-actions .chip {min-height:28px;padding:3px 7px}
+    .seats-row {gap:4px}
+    .seats-row .calling-card {min-height:38px;padding-block:1px}
+    .seats-row .cc-emblem {width:27px;height:27px}
+    .stage {gap:2px;padding-block:3px}
+    .stage-meta {padding-bottom:2px}
+    .turn-banner {font-size:12.5px}
+    .roll-subline {font-size:12px}
+    .dice-tray, .has-dice .dice-tray {flex-basis:84px;min-height:84px}
+    .build-line {flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;white-space:nowrap}
+    .build-line > * {flex:none}
+    .perks-scroll.is-grid .perk-chip {min-height:54px}
+    .roll-btn {min-height:44px}
+  }
 }

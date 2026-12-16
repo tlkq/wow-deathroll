@@ -160,8 +160,8 @@ window.DeathrollSaves = (() => {
     function panel(root,key) {
       const area = document.createElement('section');
       area.className='acct-section';
-      area.innerHTML = '<span class="field-label">Character backup</span>' +
-        '<p class="mode-desc">Includes progress, cosmetics and both Gauntlet slots. Keep the file private. Your PIN stays on this device.</p>' +
+      area.innerHTML = '<span class="field-label">Backup file</span>' +
+        (key ? '<p class="mode-desc">A file with all of this character’s progress. Keep it private.</p>' : '') +
         '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
         (key ? '<button type="button" class="secondary-btn" data-export>Download backup</button>' : '') +
         '<button type="button" class="ghost-btn" data-import>Restore file</button>' +

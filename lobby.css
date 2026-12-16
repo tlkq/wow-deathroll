@@ -1,0 +1,18 @@
+/* Character screen */
+.auth-title { margin: 2px 0 0; font-family: var(--font-display); font-size: 21px; line-height: 1.2; }
+.auth-foot { display: flex; gap: 8px; }
+.auth-foot > button { flex: 1; min-height: 42px; font-size: 13.5px; }
+.saved-item { border-radius: var(--radius-md); }
+.saved-item:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 2px; }
+.pin-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.pin-row[hidden] { display: none; }
+.pin-row input[type='password'] { flex: 1; min-width: 0; padding: 9px 12px; border-radius: var(--radius-md); border: 1px solid var(--border-strong); background: var(--bg); color: var(--text); outline: none; }
+.pin-row input[type='password']:focus { border-color: var(--gold); }
+.pin-row .cta-sm-btn { min-width: 84px; font-size: 14px; }
+.pin-row .form-error { flex-basis: 100%; margin: 0; }
+#auth-load { display: flex; flex-direction: column; gap: 16px; }
+#auth-load[hidden] { display: none; }
+#auth-load .acct-section { padding: 0; border: 0; }
+#auth-load .save-code-input { min-height: 46px; }
+#auth-load [role='status']:empty, #auth-load [data-review]:empty { display: none; }
+@media (min-width: 900px) { #view-auth .panel-card { max-width: 620px; margin-inline: auto; } }

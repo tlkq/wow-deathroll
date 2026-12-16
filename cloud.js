@@ -226,7 +226,7 @@ window.DeathrollCloud = (() => {
         box.replaceChildren(); line(box, 'Cloud save', 'field-label');
         const link = key && meta(key);
         if (!key) {
-          line(box, 'Playing on another device? Enter the save code from your character’s Account tab.');
+          line(box, 'On your other device, open your character’s Account tab and turn on cloud save. Enter that code here.');
           codeEntry(box, 'Load character'); return;
         }
         if (!link) {

@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="finishes.css?v=1" />
   <link rel="stylesheet" href="styles.css?v=cloud1" />
   <link rel="stylesheet" href="compact.css?v=1" />
+  <link rel="stylesheet" href="lobby.css?v=1" />
 </head>
 <body>
   <div class="shell">
@@ -61,26 +62,33 @@
       </div>
     </header>
 
-    <!-- VIEW 1: ACCOUNT GATE -->
-    <main id="view-auth" class="center-view" aria-label="Account sign in">
+    <!-- VIEW 1: CHARACTERS -->
+    <main id="view-auth" class="center-view" aria-labelledby="auth-title">
       <div class="panel-card">
-        <div class="auth-tabs" role="tablist">
-          <button id="tab-signup" type="button" class="seg-btn is-active" role="tab" aria-selected="true">Create Account</button>
-          <button id="tab-signin" type="button" class="seg-btn" role="tab" aria-selected="false">Sign In</button>
-        </div>
+        <h1 id="auth-title" class="auth-title">Create your character</h1>
 
         <div id="invite-auth-note" class="invite-banner" hidden>
           <span class="invite-label">Invited to table</span>
           <strong id="invite-auth-code" class="mono-num">A7K4P</strong>
         </div>
 
-        <!-- Live Calling Card Preview while creating account -->
+        <div id="saved-accounts-wrap" class="saved-accounts" hidden>
+          <div id="saved-accounts-list" class="saved-list"></div>
+        </div>
+
+        <form id="form-signin" class="pin-row" autocomplete="off" hidden>
+          <input id="signin-name" type="hidden" />
+          <input id="signin-pin" type="password" maxlength="24" placeholder="PIN" aria-label="PIN" />
+          <button type="submit" class="cta-sm-btn">Play</button>
+          <p id="signin-error" class="form-error" role="alert" hidden></p>
+        </form>
+
         <div id="signup-card-preview" class="calling-card frame-common"></div>
 
         <form id="form-signup" class="stack-form" autocomplete="off">
           <div class="field-row">
             <label class="field">
-              <span class="field-label">Character Name</span>
+              <span class="field-label">Name</span>
               <input id="signup-name" type="text" maxlength="18" placeholder="Thrall" required />
             </label>
             <label class="field">
@@ -90,40 +98,30 @@
           </div>
 
           <div class="field">
-            <span class="field-label">Starter Calling Card</span>
+            <span class="field-label">Calling card</span>
             <div id="signup-cards" class="starter-card-grid"></div>
           </div>
 
           <div class="field">
-            <span class="field-label">Starter Emblem</span>
+            <span class="field-label">Emblem</span>
             <div id="signup-emblems" class="emblem-picker"></div>
           </div>
 
           <label class="field">
-            <span class="field-label">PIN <span class="muted">(optional · saved locally)</span></span>
-            <input id="signup-pin" type="password" maxlength="24" placeholder="Leave blank for no PIN" />
+            <span class="field-label">PIN <span class="muted">(optional, for shared devices)</span></span>
+            <input id="signup-pin" type="password" maxlength="24" />
           </label>
 
-          <p id="signup-error" class="form-error" hidden></p>
-          <button type="submit" class="cta-btn">Create Character</button>
+          <p id="signup-error" class="form-error" role="alert" hidden></p>
+          <button type="submit" class="cta-btn">Create character</button>
         </form>
 
-        <form id="form-signin" class="stack-form" autocomplete="off" hidden>
-          <label class="field">
-            <span class="field-label">Character Name</span>
-            <input id="signin-name" type="text" maxlength="18" placeholder="Existing character name" required />
-          </label>
-          <label class="field">
-            <span class="field-label">PIN</span>
-            <input id="signin-pin" type="password" maxlength="24" placeholder="Leave blank if none set" />
-          </label>
-          <p id="signin-error" class="form-error" hidden></p>
-          <button type="submit" class="cta-btn">Sign In</button>
-        </form>
+        <div id="auth-load" hidden></div>
 
-        <div id="saved-accounts-wrap" class="saved-accounts" hidden>
-          <div class="divider"><span>Saved characters</span></div>
-          <div id="saved-accounts-list" class="saved-list"></div>
+        <div class="auth-foot">
+          <button id="btn-auth-back" type="button" class="ghost-btn" hidden>Back</button>
+          <button id="tab-signup" type="button" class="ghost-btn">New character</button>
+          <button id="tab-signin" type="button" class="ghost-btn">Use a save code</button>
         </div>
       </div>
     </main>
@@ -387,10 +385,10 @@
   <script src="icons.js" defer></script>
   <script src="catalog.js?v=1216-wager" defer></script>
   <script src="finishes.js?v=1" defer></script>
-  <script src="saves.js?v=3" defer></script>
+  <script src="saves.js?v=4" defer></script>
   <script src="cloud-config.js?v=2" defer></script>
-  <script src="cloud.js?v=3" defer></script>
-  <script src="app.js?v=cloud3" defer></script>
+  <script src="cloud.js?v=4" defer></script>
+  <script src="app.js?v=login1" defer></script>
   <script src="compact.js?v=1" defer></script>
 </body>
 </html>

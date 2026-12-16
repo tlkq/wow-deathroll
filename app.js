@@ -352,7 +352,22 @@
     else cloud?.switched();
     if (key) sessionStorage.setItem(SESSION_ACCT_KEY, key);
     else sessionStorage.removeItem(SESSION_ACCT_KEY);
+    try {
+      const { order } = deviceChars();
+      localStorage.setItem(DEVICE_KEY, JSON.stringify({ stay: key || null, order: key ? [key, ...order.filter((k) => k !== key)] : order }));
+    } catch {}
   };
+  // Who played here last, and whether to walk them straight in. Signing out or switching clears `stay`.
+  const DEVICE_KEY = ACCOUNTS_KEY + ':device';
+  function deviceChars() {
+    let d; try { d = JSON.parse(localStorage.getItem(DEVICE_KEY) || 'null'); } catch {}
+    return { known: Boolean(d), stay: (d && d.stay) || null, order: d && Array.isArray(d.order) ? d.order : [] };
+  }
+  function returningChar() {
+    const d = deviceChars(), keys = Object.keys(accounts);
+    const key = d.known ? d.stay : keys.length === 1 ? keys[0] : null;
+    return key && accounts[key] && !accounts[key].pinHash ? key : null; // a PIN is always asked for
+  }
   const achievementPoints = (acct) => acct.achievements.reduce((s, id) => s + ((ACHIEVEMENTS.find((x) => x.id === id) || {}).pts || 0), 0);
   const formatPlayerTitle = (name, titleId) => (TITLES.find((t) => t.id === titleId) || TITLES[0]).format(name);
 
@@ -3658,29 +3673,48 @@
   }
 
   function renderSavedAccounts() {
-    const list = Object.entries(accounts);
-    el.savedAccountsWrap.hidden = list.length === 0;
-    el.savedAccountsList.innerHTML = '';
+    const { order } = deviceChars(), rank = (k) => { const n = order.indexOf(k); return n < 0 ? 99 : n; };
+    const list = Object.entries(accounts).sort((a, b) => rank(a[0]) - rank(b[0]) || b[1].level - a[1].level);
+    el.savedAccountsList.append(el.formSignin); el.formSignin.hidden = true;
+    el.savedAccountsList.querySelectorAll('.saved-item').forEach((x) => x.remove());
     list.forEach(([key, a]) => {
       const btn = document.createElement('button');
-      btn.type = 'button'; btn.className = 'saved-item';
+      btn.type = 'button'; btn.className = 'saved-item'; btn.setAttribute('aria-label', `Play ${a.name}`);
       const cardBox = document.createElement('div');
       renderCallingCard(cardBox, {
         name: a.name, cls: a.cls, title: a.equippedTitle, emblem: a.equippedEmblem,
         card: a.equippedCard, frame: a.equippedFrame, level: a.level, paragon: a.paragon,
         playtester: a.playtester, creator: a.creator,
-        subtitle: `${formatGold(a.gold)} · ${a.achievements.length}/${ACHIEVEMENTS.length} ach`,
-        tagHtml: `<span class="cc-pill">${a.pinHash ? 'Enter PIN' : 'Sign in'}</span>`
+        subtitle: formatGold(a.gold),
+        tagHtml: `<span class="cc-pill">${a.pinHash ? 'PIN' : 'Play'}</span>`
       });
       btn.appendChild(cardBox);
+      const askPin = () => {
+        btn.after(el.formSignin); el.formSignin.hidden = false;
+        el.signinName.value = key; el.signinPin.value = ''; el.signinError.hidden = true;
+        el.signinPin.placeholder = `PIN for ${a.name}`; el.signinPin.focus();
+      };
       btn.addEventListener('click', () => {
-        if (!a.pinHash) { setActiveAccount(key); showLobbyView(); return; }
-        el.tabSignin.click();
-        el.signinName.value = a.name; el.signinPin.value = ''; el.signinError.hidden = true;
-        el.signinPin.focus();
+        if (a.pinHash) { askPin(); return; }
+        setActiveAccount(key); showLobbyView();
       });
-      el.savedAccountsList.appendChild(btn);
+      el.savedAccountsList.insertBefore(btn, el.formSignin);
+      if (list.length === 1 && a.pinHash) askPin();
     });
+  }
+
+  // Three faces of one screen: pick a saved character, make a new one, or bring one from another device.
+  function setAuthMode(mode) {
+    const any = Object.keys(accounts).length > 0;
+    if (mode === 'pick' && !any) mode = 'create';
+    $('auth-title').textContent = { pick: 'Welcome back', create: 'Create your character', load: 'Load your character' }[mode];
+    el.savedAccountsWrap.hidden = mode !== 'pick';
+    el.formSignup.hidden = el.signupCardPreview.hidden = mode !== 'create';
+    $('auth-load').hidden = mode !== 'load';
+    $('btn-auth-back').hidden = mode === 'pick' || (mode === 'create' && !any);
+    el.tabSignup.hidden = mode !== 'pick';
+    el.tabSignin.hidden = mode === 'load';
+    el.signupError.hidden = true;
   }
 
   function showAuthView() {
@@ -3688,7 +3722,7 @@
     el.viewLobby.hidden = true; el.viewTable.hidden = true; el.viewAuth.hidden = false;
     el.inviteAuthNote.hidden = !ui.inviteCode;
     if (ui.inviteCode) el.inviteAuthCode.textContent = ui.inviteCode;
-    renderTopbarAccount(); renderTopbarRoom(); updateSignupPreview(); renderSavedAccounts();
+    renderTopbarAccount(); renderTopbarRoom(); updateSignupPreview(); renderSavedAccounts(); setAuthMode('pick');
   }
 
   function showLobbyView() {
@@ -3940,15 +3974,16 @@
     el.signupEmblems.appendChild(b);
   });
 
-  el.tabSignup.addEventListener('click', () => { el.tabSignup.classList.add('is-active'); el.tabSignin.classList.remove('is-active'); el.formSignup.hidden = false; el.formSignin.hidden = true; el.signupCardPreview.hidden = false; });
-  el.tabSignin.addEventListener('click', () => { el.tabSignin.classList.add('is-active'); el.tabSignup.classList.remove('is-active'); el.formSignin.hidden = false; el.formSignup.hidden = true; el.signupCardPreview.hidden = true; });
+  el.tabSignup.addEventListener('click', () => setAuthMode('create'));
+  el.tabSignin.addEventListener('click', () => setAuthMode('load'));
+  $('btn-auth-back').addEventListener('click', () => setAuthMode('pick'));
 
   el.formSignup.addEventListener('submit', (e) => {
     e.preventDefault();
     const name = el.signupName.value.trim().slice(0, 18);
     if (name.length < 2) { el.signupError.textContent = 'Name must be at least 2 characters.'; el.signupError.hidden = false; return; }
     const key = name.toLowerCase();
-    if (accounts[key]) { el.signupError.textContent = 'That character exists. Use Sign In.'; el.signupError.hidden = false; return; }
+    if (accounts[key]) { el.signupError.textContent = 'You already have a character with that name on this device.'; el.signupError.hidden = false; return; }
     el.signupError.hidden = true;
     accounts[key] = createAccountRecord(name, el.signupClass.value, el.signupPin.value, ui.selectedStarterEmblem, ui.selectedStarterCard);
     saveAccounts(key); setActiveAccount(key);
@@ -3960,8 +3995,8 @@
     e.preventDefault();
     const key = el.signinName.value.trim().toLowerCase();
     const acct = accounts[key];
-    if (!acct) { el.signinError.textContent = 'Account not found in this browser.'; el.signinError.hidden = false; return; }
-    if (acct.pinHash && simpleHash(el.signinPin.value) !== acct.pinHash) { el.signinError.textContent = 'Incorrect PIN.'; el.signinError.hidden = false; return; }
+    if (!acct) { el.signinError.textContent = 'That character isn’t on this device.'; el.signinError.hidden = false; return; }
+    if (acct.pinHash && simpleHash(el.signinPin.value) !== acct.pinHash) { el.signinError.textContent = 'Wrong PIN. Try again.'; el.signinError.hidden = false; return; }
     el.signinError.hidden = true; setActiveAccount(key); el.signinName.value = ''; el.signinPin.value = ''; showLobbyView();
   });
 
@@ -4192,11 +4227,7 @@
       }
     };
     transfers=DeathrollSaves.init(game);
-    const restore=document.createElement('div');
-    el.formSignin.after(restore);
-    restore.hidden=true;
-    el.tabSignin.addEventListener('click',()=>{restore.hidden=false;});
-    el.tabSignup.addEventListener('click',()=>{restore.hidden=true;});
+    const restore=$('auth-load');
     transfers.panel(restore,null);
     if(window.DeathrollCloud) cloud=DeathrollCloud.init(game,transfers,restore);
   }
@@ -4219,6 +4250,7 @@
   ['gesturestart', 'gesturechange'].forEach((t) => document.addEventListener(t, (e) => e.preventDefault(), { passive: false }));
 
   try { initTransfers(); } catch (err) { console.warn('Character transfers unavailable', err); }
+  if (!activeAccount()) { const back = returningChar(); if (back) setActiveAccount(back); }
   if (ui.inviteCode && resumeHostedRoom(ui.inviteCode)) runPendingClaim();
   else if (activeAccount()) {
     const open = sessionStorage.getItem(OPEN_RUN_KEY);

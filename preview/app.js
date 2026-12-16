@@ -352,7 +352,22 @@
     else cloud?.switched();
     if (key) sessionStorage.setItem(SESSION_ACCT_KEY, key);
     else sessionStorage.removeItem(SESSION_ACCT_KEY);
+    try {
+      const { order } = deviceChars();
+      localStorage.setItem(DEVICE_KEY, JSON.stringify({ stay: key || null, order: key ? [key, ...order.filter((k) => k !== key)] : order }));
+    } catch {}
   };
+  // Who played here last, and whether to walk them straight in. Signing out or switching clears `stay`.
+  const DEVICE_KEY = ACCOUNTS_KEY + ':device';
+  function deviceChars() {
+    let d; try { d = JSON.parse(localStorage.getItem(DEVICE_KEY) || 'null'); } catch {}
+    return { known: Boolean(d), stay: (d && d.stay) || null, order: d && Array.isArray(d.order) ? d.order : [] };
+  }
+  function returningChar() {
+    const d = deviceChars(), keys = Object.keys(accounts);
+    const key = d.known ? d.stay : keys.length === 1 ? keys[0] : null;
+    return key && accounts[key] && !accounts[key].pinHash ? key : null; // a PIN is always asked for
+  }
   const achievementPoints = (acct) => acct.achievements.reduce((s, id) => s + ((ACHIEVEMENTS.find((x) => x.id === id) || {}).pts || 0), 0);
   const formatPlayerTitle = (name, titleId) => (TITLES.find((t) => t.id === titleId) || TITLES[0]).format(name);
 
@@ -934,36 +949,20 @@
     const bounties = ensureDailyBounties(acct);
     const doneCount = bounties.items.filter((x) => x.done).length;
 
-    if (el.dailyStreakPill) {
-      el.dailyStreakPill.textContent = acct.bountyStreak > 0 ? `${acct.bountyStreak}-day streak` : 'Resets midnight ET';
-    }
-
-    const statusTag = saved
-      ? `<span class="daily-status-pill">Boss ${saved.bossNo} of ${saved.run.bosses.length}</span>`
-      : runRec.cleared
-      ? '<span class="daily-status-pill is-done">Cleared ✓</span>'
-      : freeRun ? '<span class="daily-status-pill is-free">Free 1st Run</span>'
-      : `<span class="daily-status-pill">Best: Boss ${runRec.bestStage}/7</span>`;
-
+    const tips = ['tip-daily', 'tip-contracts'].filter((id) => $(id) && !$(id).hidden), tip = (id) => tips.includes(id) ? '' : 'hidden';
+    const best = runRec.cleared ? 'Cleared' : runRec.attempts ? `Boss ${runRec.bestStage} of 7` : 'Not played';
     el.dailyGauntletSlot.innerHTML = `
-      <div class="daily-g-top">
-        <div class="daily-g-meta">
-          <div class="daily-g-title">
-            <strong>Daily Seeded Gauntlet</strong>
-            ${statusTag}
-          </div>
-          <div class="daily-mod-row">
-            <span class="mod-pill">${escapeHtml(shownMod.name)}</span>
-            <span class="muted-xs">${escapeHtml(shownMod.desc)}</span>
-          </div>
-          <div class="muted-xs">${saved ? escapeHtml(resumeLabel(saved)) + ' · ' : ''}Same 7 bosses and perk drafts for everyone · No wagers · First clear: <strong class="gold-text">+${formatGold(daily.chest)} &amp; 400 XP</strong></div>
-        </div>
-        <div class="daily-g-actions">
-          <button id="btn-start-daily" type="button" class="cta-sm-btn daily-play-btn" ${saved || canAfford ? '' : 'disabled'}>${saved ? `Continue${saved.run.date === today ? '' : ' Last Run'}` : runRec.cleared ? `Replay · ${formatGold(fee)}` : freeRun ? 'Play Free' : canAfford ? `Retry · ${formatGold(fee)}` : `Need ${formatGold(fee)}`}</button>
-          ${saved ? '<button id="btn-end-daily" type="button" class="ghost-btn daily-share-btn">End This Run</button>' : ''}
-          ${runRec.shareText && !saved ? '<button id="btn-lobby-share-daily" type="button" class="ghost-btn daily-share-btn">Share Result</button>' : ''}
-        </div>
-      </div>`;
+      <header class="mode-scene" style="--scene:url('${new URL(CALLING_CARDS.darkmoon.img, location.href)}')">
+        <h2>Daily <button type="button" class="tip-btn" aria-label="How the Daily works" aria-expanded="${!tip('tip-daily')}" aria-controls="tip-daily">?</button></h2>
+        <p><strong>${escapeHtml(shownMod.name)}</strong> ${escapeHtml(shownMod.desc)}</p>
+      </header>
+      <p id="tip-daily" class="tip-text" ${tip('tip-daily')}>Everyone gets the same 7 bosses and perk drafts. No wagers. The first try is free, and a new one starts at midnight Eastern.</p>
+      <dl class="mode-facts">${factsHtml(saved
+        ? [['Boss', `${saved.bossNo} of ${saved.run.bosses.length}`], ['Perks', saved.room.players[0].perks.length], ['First clear', formatGold(daily.chest)]]
+        : [['Today', best], ['First clear', formatGold(daily.chest)], acct.bountyStreak > 0 ? ['Streak', `${acct.bountyStreak} ${acct.bountyStreak === 1 ? 'day' : 'days'}`] : ['Entry', fee ? formatGold(fee) : 'Free']])}</dl>
+      <button id="btn-start-daily" type="button" class="cta-btn" ${saved || canAfford ? '' : 'disabled'}>${saved ? (saved.run.date === today ? 'Continue run' : 'Continue last run') : runRec.cleared ? `Play again for ${formatGold(fee)}` : freeRun ? 'Play today’s Daily' : canAfford ? `Try again for ${formatGold(fee)}` : `Need ${formatGold(fee)}`}</button>
+      ${saved ? '<button id="btn-end-daily" type="button" class="text-link-btn">End run</button>' : ''}
+      ${runRec.shareText && !saved ? '<button id="btn-lobby-share-daily" type="button" class="secondary-btn full-btn">Share result</button>' : ''}`;
 
     const playBtn = $('btn-start-daily');
     if (playBtn) playBtn.addEventListener('click', () => { if (!resumeRun('daily')) startDailyGauntletRun(); });
@@ -973,25 +972,20 @@
     if (shareBtn) shareBtn.addEventListener('click', () => copyShareText(runRec.shareText, today));
 
     el.dailyBountiesSlot.innerHTML = `
-      <div class="bounties-head">
-        <span class="muted-xs"><strong>Daily Contracts</strong> (${doneCount}/3 · 3/3 Bonus: <span class="gold-text">+${formatGold(2500 + Math.min(5000, ((acct.bountyStreak || 0) + (bounties.bonusClaimed ? 0 : 1)) * 500))}</span>)</span>
+      <div class="contracts-head">
+        <h3>Contracts <button type="button" class="tip-btn" aria-label="How contracts work" aria-expanded="${!tip('tip-contracts')}" aria-controls="tip-contracts">?</button></h3>
+        <span>${bounties.bonusClaimed || doneCount === 3 ? 'All done' : `All 3: <strong class="gold-text">+${formatGold(2500 + Math.min(5000, ((acct.bountyStreak || 0) + 1) * 500))}</strong>`}</span>
       </div>
+      <p id="tip-contracts" class="tip-text" ${tip('tip-contracts')}>They count in the Daily, the Gauntlet and online tables, and pay XP too. Finish all 3 each day to build your streak bonus.</p>
       ${bounties.items.map((item) => {
         const def = BOUNTY_POOL.find((x) => x.id === item.id) || { title: item.id, gold: 1000, xp: 100 };
         const pct = Math.min(100, Math.round((item.progress / item.target) * 100));
-        return `
-          <div class="bounty-row ${item.done ? 'is-done' : ''}">
-            <div class="bounty-main">
-              <span class="bounty-title">${item.done ? '✓ ' : ''}${escapeHtml(def.title)}</span>
-              <span class="bounty-reward mono-num">${formatGold(def.gold)} · ${def.xp} XP</span>
-            </div>
-            <div class="bounty-prog">
-              <div class="bounty-bar"><div class="bounty-fill" style="width:${pct}%"></div></div>
-              <span class="bounty-count mono-num">${item.progress}/${item.target}</span>
-            </div>
+        return `<div class="contract ${item.done ? 'is-done' : ''}" style="--done:${pct}%">
+            <span class="contract-title">${escapeHtml(def.title)}</span>
+            <span class="contract-count">${item.done ? 'Done' : `${item.progress}/${item.target}`}</span>
+            <span class="contract-gold">${formatGold(def.gold)}</span>
           </div>`;
-      }).join('')}
-      <span class="muted-xs">Local tables don't count toward contracts.</span>`;
+      }).join('')}`;
   }
 
   function renderTopbarAccount() {
@@ -1127,9 +1121,9 @@
     btn.onclick = () => {
       if (armed) { endSavedRun(slot); return; }
       armed = true; btn.textContent = 'Tap again to end it'; btn.classList.add('is-danger');
-      setTimeout(() => { armed = false; btn.textContent = 'End This Run'; btn.classList.remove('is-danger'); }, 4000);
+      setTimeout(() => { armed = false; btn.textContent = 'End run'; btn.classList.remove('is-danger'); }, 4000);
     };
-    btn.textContent = 'End This Run'; btn.classList.remove('is-danger');
+    btn.textContent = 'End run'; btn.classList.remove('is-danger');
   }
 
   let calloutTimer = null;
@@ -1701,6 +1695,7 @@
     if (msg.kind === 'chat') {
       const raw = msg.payload || {};
       const p = { name: cleanText(raw.name, 18), cls: raw.cls, text: cleanText(raw.text, 240), emote: raw.emote === true };
+      if (p.text) document.dispatchEvent(new CustomEvent('deathroll:said', { detail: `${p.name}${p.emote ? '' : ':'} ${p.text}` }));
       if (p.text) appendLog(p.emote ? 'emote' : 'say', p.emote ? `${styledName(p)} ${escapeHtml(p.text)}` : `${styledName(p)}: ${escapeHtml(p.text)}`);
       return;
     }
@@ -2781,7 +2776,7 @@
     const limit = canEdit ? wagerLimit() : MAX_WAGER;
 
     el.summaryText.textContent = isGauntlet
-      ? `${ui.gauntletRun.isDaily ? `Daily (${ui.gauntletRun.mod.name})` : TIERS[ui.gauntletRun.tier].name} ${ui.gauntletStage + 1}/${runStages()} · ${room.noWager ? 'Challenge' : formatGold(room.wager)} · ${chancesText()}`
+      ? `${ui.gauntletRun.isDaily ? ui.gauntletRun.mod.name : `${TIERS[ui.gauntletRun.tier].name} · ${formatGold(room.wager)}`} · ${chancesText()}`
       : `${formatGold(room.wager)} · ${room.mult}× · ${room.ruleset === 'perks' ? 'Perks ON' : 'Classic'}`;
 
     el.btnToggleWager.hidden = isGauntlet || !canEdit;
@@ -2896,7 +2891,7 @@
     el.rollWarning.hidden = !alerts.length;
     el.rollWarning.classList.toggle('is-danger', Boolean(next.doom || next.marked || next.saves?.blocked));
     el.rollWarning.textContent = alerts.join(' · ');
-    el.potReadout.textContent = room.noWager ? 'Challenge' : formatGold(pot);
+    el.potReadout.textContent = room.noWager ? 'No wager' : formatGold(pot);
     syncDice(next.max);
 
     el.stage.setAttribute('data-danger', r.finished ? 'dead' : next.doom || next.marked || next.max <= 10 ? 'high' : 'low');
@@ -2920,17 +2915,15 @@
       const actor = room.players[r.turnIndex];
       const isMe = (ui.mode === 'online' && actor.id === ui.myPeerId) || (ui.mode === 'gauntlet' && !actor.isBot);
       el.rollNumber.textContent = formatNum(r.currentMax);
-      el.turnBanner.textContent = isMe ? 'Your turn to open' : `${actor.name} opens`;
-      el.rollSubline.textContent = room.noWager
-        ? `Roll 1–${formatNum(r.currentMax)} · Daily Challenge (no boss wagers)`
-        : `Roll 1–${formatNum(r.currentMax)} · First to 1 pays ${formatGold(pot)}`;
+      el.turnBanner.textContent = isMe ? 'Your turn' : `${actor.name}'s turn`;
+      el.rollSubline.textContent = '';
     } else {
       const actor = room.players[r.turnIndex];
       const isMe = (ui.mode === 'online' && actor.id === ui.myPeerId) || (ui.mode === 'gauntlet' && !actor.isBot);
       el.rollNumber.textContent = formatNum(r.lastRoll.value);
       if (r.lastRoll.value === 2) el.rollNumber.classList.add('is-clutch');
       const doomIn = r.doom ? r.doom - r.rollCount : 0;
-      el.turnBanner.textContent = `${isMe ? 'Your turn!' : `${actor.name}'s turn`}${doomIn > 0 ? ` · Doom ${doomIn === 1 ? 'is on this roll' : `in ${doomIn} rolls`}` : ''}`;
+      el.turnBanner.textContent = `${isMe ? 'Your turn' : `${actor.name}'s turn`}${doomIn > 0 ? ` · Doom ${doomIn === 1 ? 'is on this roll' : `in ${doomIn} rolls`}` : ''}`;
       el.rollSubline.textContent = r.lastRoll.perkEvent || `${r.lastRoll.name} rolled ${formatNum(r.lastRoll.value)} (1–${formatNum(r.lastRoll.max)})`;
     }
 
@@ -3658,29 +3651,48 @@
   }
 
   function renderSavedAccounts() {
-    const list = Object.entries(accounts);
-    el.savedAccountsWrap.hidden = list.length === 0;
-    el.savedAccountsList.innerHTML = '';
+    const { order } = deviceChars(), rank = (k) => { const n = order.indexOf(k); return n < 0 ? 99 : n; };
+    const list = Object.entries(accounts).sort((a, b) => rank(a[0]) - rank(b[0]) || b[1].level - a[1].level);
+    el.savedAccountsList.append(el.formSignin); el.formSignin.hidden = true;
+    el.savedAccountsList.querySelectorAll('.saved-item').forEach((x) => x.remove());
     list.forEach(([key, a]) => {
       const btn = document.createElement('button');
-      btn.type = 'button'; btn.className = 'saved-item';
+      btn.type = 'button'; btn.className = 'saved-item'; btn.setAttribute('aria-label', `Play ${a.name}`);
       const cardBox = document.createElement('div');
       renderCallingCard(cardBox, {
         name: a.name, cls: a.cls, title: a.equippedTitle, emblem: a.equippedEmblem,
         card: a.equippedCard, frame: a.equippedFrame, level: a.level, paragon: a.paragon,
         playtester: a.playtester, creator: a.creator,
-        subtitle: `${formatGold(a.gold)} · ${a.achievements.length}/${ACHIEVEMENTS.length} ach`,
-        tagHtml: `<span class="cc-pill">${a.pinHash ? 'Enter PIN' : 'Sign in'}</span>`
+        subtitle: formatGold(a.gold),
+        tagHtml: `<span class="cc-pill">${a.pinHash ? 'PIN' : 'Play'}</span>`
       });
       btn.appendChild(cardBox);
+      const askPin = () => {
+        btn.after(el.formSignin); el.formSignin.hidden = false;
+        el.signinName.value = key; el.signinPin.value = ''; el.signinError.hidden = true;
+        el.signinPin.placeholder = `PIN for ${a.name}`; el.signinPin.focus();
+      };
       btn.addEventListener('click', () => {
-        if (!a.pinHash) { setActiveAccount(key); showLobbyView(); return; }
-        el.tabSignin.click();
-        el.signinName.value = a.name; el.signinPin.value = ''; el.signinError.hidden = true;
-        el.signinPin.focus();
+        if (a.pinHash) { askPin(); return; }
+        setActiveAccount(key); showLobbyView();
       });
-      el.savedAccountsList.appendChild(btn);
+      el.savedAccountsList.insertBefore(btn, el.formSignin);
+      if (list.length === 1 && a.pinHash) askPin();
     });
+  }
+
+  // Three faces of one screen: pick a saved character, make a new one, or bring one from another device.
+  function setAuthMode(mode) {
+    const any = Object.keys(accounts).length > 0;
+    if (mode === 'pick' && !any) mode = 'create';
+    $('auth-title').textContent = { pick: 'Welcome back', create: 'Create your character', load: 'Load your character' }[mode];
+    el.savedAccountsWrap.hidden = mode !== 'pick';
+    el.formSignup.hidden = el.signupCardPreview.hidden = mode !== 'create';
+    $('auth-load').hidden = mode !== 'load';
+    $('btn-auth-back').hidden = mode === 'pick' || (mode === 'create' && !any);
+    el.tabSignup.hidden = mode !== 'pick';
+    el.tabSignin.hidden = mode === 'load';
+    el.signupError.hidden = true;
   }
 
   function showAuthView() {
@@ -3688,7 +3700,7 @@
     el.viewLobby.hidden = true; el.viewTable.hidden = true; el.viewAuth.hidden = false;
     el.inviteAuthNote.hidden = !ui.inviteCode;
     if (ui.inviteCode) el.inviteAuthCode.textContent = ui.inviteCode;
-    renderTopbarAccount(); renderTopbarRoom(); updateSignupPreview(); renderSavedAccounts();
+    renderTopbarAccount(); renderTopbarRoom(); updateSignupPreview(); renderSavedAccounts(); setAuthMode('pick');
   }
 
   function showLobbyView() {
@@ -3703,10 +3715,57 @@
     el.lobbyDefaultActions.hidden = hasInvite;
     if (hasInvite) { el.inviteLobbyCode.textContent = ui.inviteCode; el.btnJoinInvite.textContent = `Join Table ${ui.inviteCode}`; }
     else syncUrl(null);
+    el.viewLobby.querySelectorAll('.tip-text').forEach((t) => { t.hidden = true; });
+    el.viewLobby.querySelectorAll('.tip-btn').forEach((t) => t.setAttribute('aria-expanded', 'false'));
     renderTierPicker();
     renderDailyBoard();
+    if (!hasInvite) openMode(savedRun('daily') ? 'daily' : savedRun('tier') ? 'gauntlet' : lobbyMode || 'daily');
     runPendingClaim();
   }
+
+  // Daily, Gauntlet and Multiplayer sit side by side: tap a tab or swipe. Wide screens show all three.
+  const modeTabs = [...document.querySelectorAll('.mode-tabs [data-mode]')], modeTrack = $('mode-track'), modePanels = [...modeTrack.children];
+  let lobbyMode = null;
+  function markMode(mode) {
+    lobbyMode = mode;
+    modeTabs.forEach((t) => { const on = t.dataset.mode === mode; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; });
+    fitMode();
+  }
+  function fitMode() {
+    const panel = modePanels.find((x) => x.dataset.mode === lobbyMode);
+    const swipes = modeTrack.scrollWidth > modeTrack.clientWidth + 2;
+    modeTrack.style.height = panel && swipes ? `${panel.offsetHeight}px` : '';
+  }
+  function openMode(mode, smooth = false) {
+    const i = modePanels.findIndex((x) => x.dataset.mode === mode);
+    markMode(mode);
+    const left = modePanels[i].offsetLeft - modePanels[0].offsetLeft;
+    modeTrack.scrollTo({ left, behavior: smooth && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'instant' });
+  }
+  modeTabs.forEach((t, i) => {
+    t.addEventListener('click', () => openMode(t.dataset.mode, true));
+    t.addEventListener('keydown', (e) => {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!step) return;
+      e.preventDefault(); const next = modeTabs[(i + step + modeTabs.length) % modeTabs.length]; next.focus(); openMode(next.dataset.mode, true);
+    });
+  });
+  let modeSettle = null;
+  modeTrack.addEventListener('scroll', () => {
+    clearTimeout(modeSettle);
+    modeSettle = setTimeout(() => {
+      if (el.viewLobby.hidden || modeTrack.scrollWidth <= modeTrack.clientWidth + 2) return;
+      const near = modePanels.reduce((a, b) => Math.abs(b.offsetLeft - modePanels[0].offsetLeft - modeTrack.scrollLeft) < Math.abs(a.offsetLeft - modePanels[0].offsetLeft - modeTrack.scrollLeft) ? b : a);
+      if (near.dataset.mode !== lobbyMode) markMode(near.dataset.mode);
+    }, 60);
+  }, { passive: true });
+  const modeSize = new ResizeObserver(() => fitMode()); modePanels.forEach((x) => modeSize.observe(x));
+  window.addEventListener('resize', () => { if (!el.viewLobby.hidden && lobbyMode) openMode(lobbyMode); });
+  // "?" opens one line of help right where it's needed.
+  el.viewLobby.addEventListener('click', (e) => {
+    const b = e.target.closest('.tip-btn'); if (!b) return;
+    const tip = $(b.getAttribute('aria-controls')); tip.hidden = !tip.hidden; b.setAttribute('aria-expanded', String(!tip.hidden));
+  });
+  $('table-scene').style.setProperty('--scene', `url("${new URL(CALLING_CARDS.goldshire.img, location.href)}")`);
 
   function showTableView() {
     hideOutcome();
@@ -3742,35 +3801,37 @@
   }
 
   const tierOpen = (tier) => IS_PREVIEW || TIER_IDS.indexOf(tier) <= ((activeAccount() || {}).tiersCleared || 0);
+  const TIER_SCENES = {
+    normal: ['frozenthrone', 'The Lich King waits at the end.'], hard: ['obsidian', 'Deathwing waits at the end.'],
+    expert: ['nyalotha', 'Yogg-Saron waits at the end.'], titan: ['celestial', 'Algalon waits at the end.']
+  };
+  const factsHtml = (rows) => rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
   function renderTierPicker() {
     if (!tierOpen(prefs.tier)) prefs.tier = 'normal';
-    el.tierPicker.innerHTML = TIER_IDS.map((t) => `<button type="button" class="seg-btn ${t === prefs.tier ? 'is-active' : ''}" data-tier="${t}" aria-pressed="${t === prefs.tier}" ${tierOpen(t) ? '' : 'disabled'}>${TIERS[t].name}</button>`).join('');
-    const saved = savedRun('tier');
+    const saved = savedRun('tier'), shown = saved ? saved.run.tier : prefs.tier, t = TIERS[shown];
+    $('tier-scene').style.setProperty('--scene', `url("${new URL(CALLING_CARDS[TIER_SCENES[shown][0]].img, location.href)}")`);
+    $('tip-gauntlet').textContent = `Draft perks between bosses and hold up to 5. ${t.lives === 1 ? 'One second chance' : `${t.lives} second chances`} if you fall.${t.forgeOffer ? ' Titanforged perks are stronger versions, and some bosses have them too.' : ''} Each clear opens the next difficulty.`;
     el.btnEndRun.hidden = !saved;
+    el.tierPicker.hidden = Boolean(saved);
     if (saved) {
-      const n = saved.run.lives, held = saved.room.players[0].perks.length;
-      el.tierPicker.querySelectorAll('[data-tier]').forEach((b) => { const here = b.dataset.tier === saved.run.tier; b.disabled = true; b.classList.toggle('is-active', here); b.setAttribute('aria-pressed', String(here)); });
-      el.tierBlurb.textContent = `${resumeLabel(saved)} · ${held} perk${held === 1 ? '' : 's'}, ${n > 0 ? `${n} second chance${n > 1 ? 's' : ''}` : 'no second chances'} left.`;
+      const n = saved.run.lives;
+      el.tierBlurb.textContent = `${t.name}, boss ${saved.bossNo} of ${saved.run.bosses.length}: ${saved.run.bosses[saved.bossNo - 1].name}`;
+      $('tier-facts').innerHTML = factsHtml([['Perks', saved.room.players[0].perks.length], ['Second chances', n], ['Clear reward', formatGold(t.chest || 0)]]);
       el.btnStartGauntlet.disabled = false;
-      el.btnStartGauntlet.textContent = `Continue ${TIERS[saved.run.tier].name} Run · Boss ${saved.bossNo} of ${saved.run.bosses.length}`;
+      el.btnStartGauntlet.textContent = 'Continue run';
       wireEndRun(el.btnEndRun, 'tier');
       return;
     }
-    const t = TIERS[prefs.tier];
-    const lives = t.lives;
-    const entry = t.entry || 0;
-    const chest = t.chest || 0;
-    const acct = activeAccount();
-    const canAfford = !entry || (acct && acct.gold >= entry);
-    const cpText = t.checkpoint ? ` (+${t.checkpoint} after Stage 5)` : '';
-    const entryText = entry > 0 ? `Entry: ${formatGold(entry)}` : 'Free entry';
-    const chestText = chest > 0 ? ` · Clear Chest: +${formatGold(chest)}` : '';
-    el.tierBlurb.textContent = `${t.blurb} ${lives === 1 ? '1 second chance' : `${lives} second chances`}${cpText} · ${entryText}${chestText}.`;
+    el.tierPicker.innerHTML = TIER_IDS.map((id) => `<button type="button" class="seg-btn ${id === shown ? 'is-active' : ''} ${tierOpen(id) ? '' : 'is-locked'}" data-tier="${id}" aria-pressed="${id === shown}" ${tierOpen(id) ? '' : 'aria-disabled="true"'}>${TIERS[id].name}</button>`).join('');
+    const entry = t.entry || 0, acct = activeAccount(), canAfford = !entry || (acct && acct.gold >= entry);
+    el.tierBlurb.textContent = TIER_SCENES[shown][1];
+    $('tier-facts').innerHTML = factsHtml([['Bosses', t.stages], ['Entry', entry ? formatGold(entry) : 'Free'], ['Clear reward', formatGold(t.chest || 0)]]);
     el.btnStartGauntlet.disabled = !canAfford;
-    el.btnStartGauntlet.textContent = canAfford
-      ? (entry > 0 ? `Start ${t.name} Run · ${formatGold(entry)}` : `Start ${t.name} Run`)
-      : `Need ${formatGold(entry)} for ${t.name}`;
-    el.tierPicker.querySelectorAll('[data-tier]').forEach((b) => b.addEventListener('click', () => { prefs.tier = b.dataset.tier; savePrefs(); renderTierPicker(); }));
+    el.btnStartGauntlet.textContent = canAfford ? `Start ${t.name}` : `Need ${formatGold(entry)}`;
+    el.tierPicker.querySelectorAll('[data-tier]').forEach((b) => b.addEventListener('click', () => {
+      if (!tierOpen(b.dataset.tier)) { el.tierBlurb.textContent = `Clear ${TIERS[TIER_IDS[TIER_IDS.indexOf(b.dataset.tier) - 1]].name} to unlock ${TIERS[b.dataset.tier].name}.`; return; }
+      prefs.tier = b.dataset.tier; savePrefs(); renderTierPicker();
+    }));
   }
 
   function startDailyGauntletRun() {
@@ -3940,15 +4001,16 @@
     el.signupEmblems.appendChild(b);
   });
 
-  el.tabSignup.addEventListener('click', () => { el.tabSignup.classList.add('is-active'); el.tabSignin.classList.remove('is-active'); el.formSignup.hidden = false; el.formSignin.hidden = true; el.signupCardPreview.hidden = false; });
-  el.tabSignin.addEventListener('click', () => { el.tabSignin.classList.add('is-active'); el.tabSignup.classList.remove('is-active'); el.formSignin.hidden = false; el.formSignup.hidden = true; el.signupCardPreview.hidden = true; });
+  el.tabSignup.addEventListener('click', () => setAuthMode('create'));
+  el.tabSignin.addEventListener('click', () => setAuthMode('load'));
+  $('btn-auth-back').addEventListener('click', () => setAuthMode('pick'));
 
   el.formSignup.addEventListener('submit', (e) => {
     e.preventDefault();
     const name = el.signupName.value.trim().slice(0, 18);
     if (name.length < 2) { el.signupError.textContent = 'Name must be at least 2 characters.'; el.signupError.hidden = false; return; }
     const key = name.toLowerCase();
-    if (accounts[key]) { el.signupError.textContent = 'That character exists. Use Sign In.'; el.signupError.hidden = false; return; }
+    if (accounts[key]) { el.signupError.textContent = 'You already have a character with that name on this device.'; el.signupError.hidden = false; return; }
     el.signupError.hidden = true;
     accounts[key] = createAccountRecord(name, el.signupClass.value, el.signupPin.value, ui.selectedStarterEmblem, ui.selectedStarterCard);
     saveAccounts(key); setActiveAccount(key);
@@ -3960,8 +4022,8 @@
     e.preventDefault();
     const key = el.signinName.value.trim().toLowerCase();
     const acct = accounts[key];
-    if (!acct) { el.signinError.textContent = 'Account not found in this browser.'; el.signinError.hidden = false; return; }
-    if (acct.pinHash && simpleHash(el.signinPin.value) !== acct.pinHash) { el.signinError.textContent = 'Incorrect PIN.'; el.signinError.hidden = false; return; }
+    if (!acct) { el.signinError.textContent = 'That character isn’t on this device.'; el.signinError.hidden = false; return; }
+    if (acct.pinHash && simpleHash(el.signinPin.value) !== acct.pinHash) { el.signinError.textContent = 'Wrong PIN. Try again.'; el.signinError.hidden = false; return; }
     el.signinError.hidden = true; setActiveAccount(key); el.signinName.value = ''; el.signinPin.value = ''; showLobbyView();
   });
 
@@ -4192,11 +4254,7 @@
       }
     };
     transfers=DeathrollSaves.init(game);
-    const restore=document.createElement('div');
-    el.formSignin.after(restore);
-    restore.hidden=true;
-    el.tabSignin.addEventListener('click',()=>{restore.hidden=false;});
-    el.tabSignup.addEventListener('click',()=>{restore.hidden=true;});
+    const restore=$('auth-load');
     transfers.panel(restore,null);
     if(window.DeathrollCloud) cloud=DeathrollCloud.init(game,transfers,restore);
   }
@@ -4219,6 +4277,7 @@
   ['gesturestart', 'gesturechange'].forEach((t) => document.addEventListener(t, (e) => e.preventDefault(), { passive: false }));
 
   try { initTransfers(); } catch (err) { console.warn('Character transfers unavailable', err); }
+  if (!activeAccount()) { const back = returningChar(); if (back) setActiveAccount(back); }
   if (ui.inviteCode && resumeHostedRoom(ui.inviteCode)) runPendingClaim();
   else if (activeAccount()) {
     const open = sessionStorage.getItem(OPEN_RUN_KEY);
