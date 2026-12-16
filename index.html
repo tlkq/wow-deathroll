@@ -10,7 +10,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="finishes.css?v=1" />
-  <link rel="stylesheet" href="styles.css?v=1216-wager" />
+  <link rel="stylesheet" href="styles.css?v=desk1" />
+  <link rel="stylesheet" href="compact.css?v=1" />
 </head>
 <body>
   <div class="shell">
@@ -232,7 +233,18 @@
       </section>
 
       <!-- 2–3 CoD-Style Calling Card Player Seats -->
-      <section id="seats-row" class="seats-row" aria-label="Players at table" aria-live="polite"></section>
+      <div class="table-rail">
+        <section id="seats-row" class="seats-row" aria-label="Players at table" aria-live="polite"></section>
+        <!-- Compact Tavern Roll Log -->
+        <section class="log-card" aria-label="Tavern log">
+          <div class="desk-log-title" aria-hidden="true">Tavern log</div>
+          <ol id="chat-log" class="chat-log" aria-live="polite"></ol>
+          <form id="chat-form" class="chat-form" autocomplete="off">
+            <input id="chat-input" type="text" placeholder="Chat or /laugh..." aria-label="Chat and slash commands" />
+            <button type="submit" class="send-btn">Send</button>
+          </form>
+        </section>
+      </div>
 
       <!-- Center Roll Stage -->
       <section id="roll-stage" class="stage" data-danger="low" aria-label="Roll arena">
@@ -288,15 +300,6 @@
             <span>Share Daily</span>
           </button>
         </div>
-      </section>
-
-      <!-- Compact Tavern Roll Log -->
-      <section class="log-card" aria-label="Tavern log">
-        <ol id="chat-log" class="chat-log" aria-live="polite"></ol>
-        <form id="chat-form" class="chat-form" autocomplete="off">
-          <input id="chat-input" type="text" placeholder="Chat or /laugh..." aria-label="Chat and slash commands" />
-          <button type="submit" class="send-btn">Send</button>
-        </form>
       </section>
     </div>
   </div>
@@ -385,5 +388,6 @@
   <script src="catalog.js?v=1216-wager" defer></script>
   <script src="finishes.js?v=1" defer></script>
   <script src="app.js?v=finishes2" defer></script>
+  <script src="compact.js?v=1" defer></script>
 </body>
 </html>
