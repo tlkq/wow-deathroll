@@ -1076,7 +1076,7 @@
     renderTable(); scheduleBotIfNeeded();
     if (draftPending()) openPerkDraft();
     else if (!room.round.finished && ui.runPeek) {
-      const id = ['loaded_bone', 'far_sight'].find((pid) => ui.runPeek.key === [ui.roundId, room.round.rollSeq, pid].join('|'));
+      const id = ENGINE.CHOICE.find((pid) => ui.runPeek.key === [ui.roundId, room.round.rollSeq, pid].join('|'));
       if (id) useActivePerk('hero', id);
     }
     return true;
@@ -1160,7 +1160,7 @@
   function castActivePerk(me, pid) {
     closePerkTooltip();
     if (ui.mode === 'online' && !ui.isHost) {
-      if (pid === 'loaded_bone' || pid === 'far_sight') sendPacket('perk_choice_req', { perkId: pid });
+      if (ENGINE.CHOICE.includes(pid)) sendPacket('perk_choice_req', { perkId: pid });
       else { recordActivePerkCast(me.id, pid); sendPacket('perk_use', { id: ui.myPeerId, perkId: pid }); }
     } else {
       useActivePerk(me.id, pid);
@@ -1592,14 +1592,22 @@
   function showChoiceDialog(perkId, max, dice, onSelect) {
     const prediction = ENGINE.forecast(room);
     const { lethalMax, saves } = prediction;
+    const actor = room.players[room.round.turnIndex];
     const verdict = (v) => {
-      if (v > lethalMax && !(prediction.marked && v === 3)) return v <= 3 ? 'Pressure' : 'Survive';
+      if (v > lethalMax && !(prediction.marked && v === 3)) {
+        if (actor.fx?.pyro) return v * 2 <= max ? 'Leave 2' : 'Roll again';
+        return v <= 3 ? 'Pressure' : 'Survive';
+      }
       if (v === 1 && saves.reroll) return 'Shield reroll';
       if (saves.guaranteed) return `Saved by ${saves.guaranteed}`;
       return saves.chance ? `Lethal · ${saves.chance} chance` : 'Lethal';
     };
-    const warning = prediction.marked ? 'Eye Beam makes 1 and 3 lethal before saves. ' : prediction.doom ? `Doom makes 1–${lethalMax} lethal before saves. ` : '';
-    if (perkId === 'loaded_bone') {
+    const warning = (actor.fx?.bomb ? 'Casting triggers Living Bomb. You owe an extra roll. ' : '') + (prediction.marked ? 'Eye Beam makes 1 and 3 lethal before saves. ' : prediction.doom ? `Doom makes 1–${lethalMax} lethal before saves. ` : '');
+    if (perkId === 'deep_freeze') {
+      offerChoice('Split Ice', warning + `Keep your roll or flip the die. The two faces add up to ${formatNum(max + 1)}.`,
+        dice.map((v, i) => ({ top: i ? 'Flip' : 'Keep', big: formatNum(v), sub: verdict(v), idx: i, v })),
+        (o) => onSelect(o.idx, o.v));
+    } else if (perkId === 'loaded_bone') {
       offerChoice('Loaded Bone Die', warning + 'Pick the roll that counts. Lower surviving rolls put pressure on the next player.',
         dice.map((v, i) => ({ top: `Die ${i + 1} (1–${formatNum(max)})`, big: formatNum(v), sub: verdict(v), idx: i, v })),
         (o) => onSelect(o.idx, o.v));
@@ -1618,7 +1626,7 @@
     const actor = room.players[room.round.turnIndex];
     if (!actor || actor.id !== actorId || !ENGINE.perksOf(actor).includes(perkId) || !perkAvailability(actor, perkId).usable) return;
 
-    if (perkId === 'loaded_bone' || perkId === 'far_sight') {
+    if (ENGINE.CHOICE.includes(perkId)) {
       // In a saved run the dice stay put until one is chosen, so refreshing can't reroll them.
       const peekKey = `${room.round.id}|${room.round.rollSeq}|${perkId}`;
       const kept = ui.mode === 'gauntlet' && ui.runPeek && ui.runPeek.key === peekKey ? ui.runPeek : null;
@@ -1657,7 +1665,7 @@
     if (msg.kind === 'perk_choice') {
       if (ui.isHost || !room || msg.from !== room.hostId) return;
       const { to, perkId, max, dice } = msg.payload || {};
-      if (to !== ui.myPeerId || (perkId !== 'loaded_bone' && perkId !== 'far_sight')) return;
+      if (to !== ui.myPeerId || !ENGINE.CHOICE.includes(perkId)) return;
       if (!Array.isArray(dice) || !dice.length || !Number.isFinite(max)) return;
       const cleanMax = cleanInt(max, 2, MAX_WAGER * 10, 100);
       const cleanDice = dice.slice(0, 3).map((d) => cleanInt(d, 1, cleanMax, 1));
@@ -1729,7 +1737,7 @@
       const { perkId } = msg.payload || {};
       const actor = room.players[room.round.turnIndex];
       if (!actor || actor.id !== msg.from || waitingOnDrafts().blocked) return;
-      if (perkId !== 'loaded_bone' && perkId !== 'far_sight') return;
+      if (!ENGINE.CHOICE.includes(perkId)) return;
       if (!ENGINE.perksOf(actor).includes(perkId) || !perkAvailability(actor, perkId).usable) return;
       const cur = pendingChoices[msg.from];
       const reuse = cur && cur.roundId === room.round.id && cur.rollSeq === room.round.rollSeq && cur.perkId === perkId;
@@ -1743,7 +1751,7 @@
       const actor = room.players[room.round.turnIndex];
       if (!actor || actor.id !== msg.from) return;
       if (!has(PERKS, perkId) || !ENGINE.perksOf(actor).includes(perkId)) return;
-      if (perkId === 'loaded_bone' || perkId === 'far_sight') {
+      if (ENGINE.CHOICE.includes(perkId)) {
         const saved = pendingChoices[msg.from];
         if (!saved || saved.roundId !== room.round.id || saved.rollSeq !== room.round.rollSeq || saved.perkId !== perkId) return;
         let value = null;
@@ -2391,7 +2399,7 @@
     const allowUpgrades = forgeChance > 0 && ui.gauntletStage >= 4;
     // Daily drafts are seeded: the same picks lead to the same offers for everyone.
     const daily = run && run.isDaily ? `daily-draft:${run.date}:${ui.gauntletStage}:${ui.pendingDrafts}:${(ui.draftOffer && ui.draftOffer.rerolls) || 0}` : null;
-    return ENGINE.draftOffers(me.perks, { rand: daily ? ENGINE.seededRand(daily) : rand01, forged: me.forged || [], forgeChance, upgrades: allowUpgrades, slots: slotsFor(room) });
+    return ENGINE.draftOffers(me.perks, { rand: daily ? ENGINE.seededRand(daily) : rand01, forged: me.forged || [], forgeChance, upgrades: allowUpgrades, slots: slotsFor(room), opponent: run ? room.players[1].perks : null });
   }
   function rerollDraft() {
     const acct = activeAccount(), me = getMySeat();
@@ -2725,6 +2733,10 @@
     if (active) {
       const { saves, lethalMax } = next;
       if (next.doom) alerts.push(`Doom · 1–${lethalMax} lethal`);
+      const effects = room.players[r.turnIndex].fx || {};
+      if (effects.bomb) alerts.push('Living Bomb · Roll to defuse or cast and owe an extra roll');
+      if (effects.pyro) alerts.push(`Pyroblast · Above ${formatNum(Math.floor(next.max / 2))} forces another roll`);
+      if (next.reflect) alerts.push('Aegis reflects the low dice on a normal roll');
       if (saves.blocked) alerts.push('Saves blocked');
       if (saves.reroll) alerts.push('Shield rerolls a 1');
       if (saves.guaranteed) alerts.push(`${saves.guaranteed} ready`);

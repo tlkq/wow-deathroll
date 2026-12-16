@@ -29,6 +29,8 @@
   const active = (school, id, name, desc, extra = {}) => add(school, 'active', id, name, extra.n || [1, 2], () => desc, extra);
   const passive = (school, id, name, n, desc) => add(school, 'passive', id, name, n, desc);
 
+  // IDs are persisted in builds, achievements, icons and saved drafts. Keep the
+  // original keys when replacing a card, including cards that changed type.
   // HOLY: refuse to die
   passive('holy', 'divine_shield', 'Divine Shield', [1, 2], (n) => `${times(n)}, a 1 rolled at ceiling 6 or higher becomes an 8.`);
   active('holy', 'pw_shield', 'Power Word: Shield', 'Reroll a 1 once on your next roll. Blocked by silence or No saves.', { ai: 5 });
@@ -36,7 +38,7 @@
   passive('holy', 'guardian_spirit', 'Guardian Spirit', [1, 3], (n) => `${times(n)}, when you face a ceiling of 4 or lower, roll 2 dice and keep the highest.`);
   passive('holy', 'prayer_mending', 'Prayer of Mending', [2, 4], (n) => `${times(n)}, surviving a ceiling of 6 or lower grants a recharge and raises your next ceiling by 2.`);
   active('holy', 'judgment', 'Judgment', 'The next player rolls 2 dice and keeps the lowest.', { ai: 10 });
-  passive('holy', 'retribution', 'Retribution Aura', [2, 4], (n) => `${times(n)}, when another player uses a perk, gain a recharge.`);
+  passive('holy', 'retribution', 'Aegis', [1, 2], (n) => `${times(n)}, if a normal roll would keep the lowest, cancel that penalty and give the next player one extra low die.`);
   passive('holy', 'kings', 'Blessing of Kings', [1, 2], (n) => `${times(n)}, survive a roll at the exact maximum to skip your next turn.`);
 
   // SHADOW: make them pay
@@ -52,7 +54,7 @@
   // FROST: control the number
   active('frost', 'ice_block', 'Ice Block', 'At ceiling 3 or higher, roll with no chance of a 1.', { ai: 5, order: 9 });
   passive('frost', 'frost_armor', 'Frost Armor', [3, 4], (n) => `You never face a ceiling below ${n}.`);
-  active('frost', 'deep_freeze', 'Deep Freeze', 'The next player\'s roll doesn\'t lower the ceiling. Gain a recharge.', { ai: 12 });
+  active('frost', 'deep_freeze', 'Split Ice', 'Roll once. Choose the result or its opposite face. On a d10, a 2 flips to 9.', { ai: 8, order: 9 });
   active('frost', 'blizzard', 'Blizzard', 'At ceiling 5 or higher, every other player rolls that die right now. A 1 kills them.', { ai: 6 });
   active('frost', 'cold_snap', 'Cold Snap', 'Refill all spent rechargeable actives to their starting uses. Roll 2 dice and keep the highest this turn.', { ai: 10, order: 10 });
   active('frost', 'frostbolt', 'Frostbolt', 'Your ceiling goes up by 2 this turn, and the ceiling you leave is cut in half.', { n: [2, 3], ai: 14 });
@@ -61,22 +63,22 @@
 
   // FIRE: speed everything up
   active('fire', 'bloodlust', 'Bloodlust', 'Double the pot and gain two recharges.', { ai: 1e9, order: 2 });
-  active('fire', 'pyroblast', 'Pyroblast', 'Your ceiling goes up by 2 this turn, and the ceiling you leave is cut to a quarter.', { ai: 20 });
+  active('fire', 'pyroblast', 'Pyroblast', 'At 4 or more, bet on the lower half of your next die. Survive there to leave 2. Roll higher and roll again.', { ai: 30, min: 4 });
   passive('fire', 'ignite', 'Ignite', [3, 6], (n) => `Any ceiling you leave at 10 or lower drops by ${n} more.`);
   active('fire', 'combustion', 'Combustion', 'Flip a coin. Heads, the next player takes your turn at ceiling 2. Tails, you roll at ceiling 2.', { ai: 2, order: 9 });
   passive('fire', 'cauterize', 'Cauterize', [1, 2], (n) => `${times(n)}, when another player survives a ceiling of 5 or lower, the ceiling you face goes up by 6.`);
   active('fire', 'fire_blast', 'Fire Blast', 'Above 6, cut the ceiling to 6 now. Survive your next roll to leave a 2.', { min: 7, ai: 30 });
-  passive('fire', 'hot_streak', 'Hot Streak', [2, 4], (n) => `${times(n)}, surviving on less than half the ceiling grants a recharge and raises your next ceiling by 2.`);
+  active('fire', 'hot_streak', 'Living Bomb', 'Trap the next player if they have an active use left. Casting makes them roll twice. Rolling first defuses it.', { ai: 15, order: 1 });
   passive('fire', 'backdraft', 'Backdraft', [1, 2], (n) => `${times(n)}, using a perk also makes the next player roll 2 dice and keep the lowest.`);
 
   // NATURE: keep going
   active('nature', 'innervate', 'Innervate', 'Gain two recharges and raise the ceiling by 3.', { ai: 12, order: 2 });
   passive('nature', 'reincarnation', 'Reincarnation', [1, 2], (n) => `${times(n)}, a 1 rolled at ceiling 4 or lower flips a coin. Heads, it becomes a 4.`);
-  passive('nature', 'thorns', 'Thorns', [7, 4], (n) => `When you roll a 1, there's a 1 in ${n} chance the next player dies instead.`);
+  passive('nature', 'thorns', 'Thorns', [1, 2], (n) => `${times(n)}, survive on 2–5 to cap the next player’s next die at 5, even after boosts.`);
   passive('nature', 'mark_wild', 'Mark of the Wild', [2, 4], (n) => `${times(n)}, when one of your passive perks runs out, it works one more time.`);
   passive('nature', 'windfury', 'Windfury', [1, 2], (n) => `${times(n)}, surviving on 10 or lower has a 1 in 2 chance to make the next player roll twice in a row.`);
   active('nature', 'rejuvenation', 'Rejuvenation', 'The next 2 ceilings you face are 3 higher.', { ai: 8 });
-  active('nature', 'wild_growth', 'Wild Growth', 'Triple the ceiling.', { ai: 3 });
+  active('nature', 'wild_growth', 'Seed of Life', 'Above 4, bank the ceiling (up to 20). Restore it on your next roll at 4 or less, unless silenced or capped by Thorns.', { min: 5, ai: 1e9, order: 1 });
   passive('nature', 'eclipse', 'Eclipse', [2, 4], (n) => `${times(n)}, survive on 10 or less. Even: roll an extra die next time and keep the highest. Odd: the next player rolls an extra die and keeps the lowest.`);
 
   // ARCANE: break the rules
@@ -85,7 +87,7 @@
   active('arcane', 'polymorph', 'Polymorph', 'The ceiling becomes a random number from 2 to 30.', { ai: 3 });
   passive('arcane', 'arcane_bril', 'Arcane Brilliance', [1, 2], (n) => `Start each round with a recharge. ${times(n)}, using a perk doesn't use it up.`);
   active('arcane', 'far_sight', 'Far Sight', 'See your roll first. Keep it or roll again.', { ai: 6, order: 9 });
-  active('arcane', 'time_warp', 'Time Warp', 'Undo the last roll. The ceiling goes back to what it was before.', { ai: 3 });
+  active('arcane', 'time_warp', 'Time Warp', 'Restore the ceiling from before the last roll. Other effects stay.', { ai: 3 });
   active('arcane', 'mirror_image', 'Mirror Image', 'Copy the last active cast, skipping Mirror Image and choice perks. Gain +2 on your next roll.', { ai: 8, order: 4 });
   passive('arcane', 'presence', 'Presence of Mind', [1, 3], (n) => `${times(n)}, using a perk at ceiling 10 or lower lets you roll 2 dice and keep the highest.`);
 
@@ -110,14 +112,14 @@
   passive('trick', 'lucky_sevens', 'Lucky Sevens', [3, 5], (n) => `${times(n)}, rolling any number with a 7 in it pays bonus gold and makes the next player roll twice in a row.`);
 
   // Recharge effects cannot refill one another. Mirror Image can copy them.
-  const NO_CHARGE = ['cold_snap', 'dark_pact', 'innervate', 'bloodlust', 'pick_pocket', 'mirror_image', 'deep_freeze', 'siphon_soul'];
+  const NO_CHARGE = ['cold_snap', 'dark_pact', 'innervate', 'bloodlust', 'pick_pocket', 'mirror_image', 'siphon_soul'];
   NO_CHARGE.forEach((id) => { PERKS[id].noCharge = true; });
   // Passives that only work a set number of times each round.
   Object.values(PERKS).forEach((p) => { p.limited = p.kind === 'passive' && /^(Once|Twice|\d+ times) a round/.test(p.text(p.n[0])); });
 
   // Some perks only help other perks, so they aren't offered until there's something for them to help.
   const NEEDS_ACTIVE = ['arcane_bril', 'backdraft', 'presence'];
-  const NEEDS_CHARGE = ['innervate', 'cold_snap', 'dark_pact', 'bloodlust', 'retribution'];
+  const NEEDS_CHARGE = ['innervate', 'cold_snap', 'dark_pact', 'bloodlust'];
   const chargeable = (id) => PERKS[id].kind === 'active' && !PERKS[id].noCharge;
   function usefulWith(perks, id) {
     if (NEEDS_ACTIVE.includes(id)) return perks.some((x) => PERKS[x].kind === 'active');
@@ -147,9 +149,9 @@
     { id: 'baad_company', name: 'Baa-d Company', perks: ['polymorph', 'mirror_image'], desc: 'Polymorph rolls from 15 to 60.' },
     { id: 'death_taxes', name: 'Death and Taxes', perks: ['cheat_death', 'goblin_tax'], desc: 'Cheat Death works from ceiling 4.' },
     { id: 'stormstrike', name: 'Stormstrike', perks: ['windfury', 'mortal_strike'], desc: 'After Mortal Strike, Windfury always works.' },
-    { id: 'verdict', name: 'Final Verdict', perks: ['judgment', 'retribution'], desc: 'Judgment makes them roll 3 dice instead of 2.' },
+    { id: 'verdict', name: 'Final Verdict', perks: ['judgment', 'retribution'], desc: 'Aegis reflects two low dice instead of one.' },
     { id: 'firestorm', name: 'Firestorm', perks: ['blizzard', 'backdraft'], desc: 'Blizzard hits with 2 dice. Either 1 kills.' },
-    { id: 'overgrowth', name: 'Overgrowth', perks: ['wild_growth', 'rejuvenation'], desc: 'Rejuvenation adds 5 instead of 3.' },
+    { id: 'overgrowth', name: 'Overgrowth', perks: ['wild_growth', 'rejuvenation'], desc: 'When Seed of Life blooms, your next two rolls get +3 ceiling.' },
     { id: 'doomsday', name: 'Doomsday', perks: ['doom', 'dark_pact'], desc: 'Curse of Doom kills on anything up to 4.' },
     { id: 'smoke_bomb', name: 'Smoke Bomb', perks: ['shadowstep', 'evasion'], desc: 'Shadowstep always works.' },
     { id: 'arcane_power', name: 'Arcane Power', perks: ['presence', 'arcane_bril'], desc: 'Presence of Mind works 3 times a round.' }
@@ -206,7 +208,7 @@
     ] },
     { wager: 500, bosses: [
       boss('Millhouse', 'mage', 'Manastorm', 'star', 'dalaran', 'rare', [['polymorph', 'mirror_image'], ['far_sight', 'presence'], ['counterspell', 'blink']]),
-      boss('Baron Geddon', 'shaman', 'the Living Bomb', 'flame', 'molten', 'rare', [['pyroblast', 'fire_blast'], ['combustion', 'ignite'], ['backdraft', 'cauterize']]),
+      boss('Baron Geddon', 'shaman', 'the Living Bomb', 'flame', 'molten', 'rare', [['pyroblast', 'fire_blast'], ['combustion', 'ignite'], ['backdraft', 'hot_streak']]),
       boss('Archmage Arugal', 'warlock', 'of Shadowfang', 'owl', 'shadowfang', 'rare', [['curse_agony', 'vampiric'], ['doom', 'soulstone'], ['siphon_soul', 'cursed_idol']])
     ] },
     { wager: 1000, bosses: [
@@ -222,7 +224,7 @@
     ] },
     { wager: 3500, bosses: [
       boss('Onyxia', 'warlock', 'Brood Mother', 'wing', 'tanaris', 'epic', [['pyroblast', 'ignite', 'fire_blast', 'cauterize'], ['backdraft', 'sap', 'combustion', 'hot_streak']]),
-      boss('Hakkar', 'shaman', 'the Soulflayer', 'idol', 'zulgurub', 'epic', [['siphon_soul', 'vampiric', 'soulstone', 'curse_agony'], ['thorns', 'soulstone', 'reincarnation', 'windfury']]),
+      boss('Hakkar', 'shaman', 'the Soulflayer', 'idol', 'zulgurub', 'epic', [['siphon_soul', 'vampiric', 'soulstone', 'curse_agony'], ['thorns', 'wild_growth', 'reincarnation', 'windfury']]),
       boss('Kael\'thas', 'mage', 'the Sun King', 'phoenix', 'silvermoon', 'epic', [['presence', 'arcane_bril', 'pyroblast', 'far_sight'], ['mirror_image', 'polymorph', 'time_warp', 'counterspell']])
     ] },
     { wager: 5000, bosses: [
@@ -335,10 +337,18 @@
   const shuffled = (list, rand) => { const a = list.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   // Three offers. Once a build has started, one always connects to it. With a full hand on the
   // harder tiers, one offer upgrades a perk you already hold.
-  function draftOffers(perks, { rand = Math.random, forged = [], forgeChance = 0, upgrades = false, slots = SLOTS } = {}) {
+  function draftOffers(perks, { rand = Math.random, forged = [], forgeChance = 0, upgrades = false, slots = SLOTS, opponent = null } = {}) {
     const all = shuffled(Object.keys(PERKS), rand), luck = {};
     all.forEach((id) => { luck[id] = rand(); }); // settled before looking at the build, so a seeded draft is the same for everyone
-    const pool = all.filter((id) => !perks.includes(id) && usefulWith(perks, id));
+    // Avoid drafting counters into a fight where they cannot trigger.
+    const canCast = !opponent || opponent.some((id) => PERKS[id].kind === 'active');
+    const canPenalize = !opponent || opponent.some((id) => ['judgment', 'vampiric', 'winters_chill', 'backdraft',
+      'execute', 'battle_shout', 'siphon_soul', 'mirror_image', 'retribution'].includes(id))
+      || schoolCount(opponent, 'steel') >= 2 || schoolCount(opponent, 'fire') >= 4
+      || duosFor(opponent).some((d) => d.id === 'grip_agony');
+    const pool = all.filter((id) => !perks.includes(id) && usefulWith(perks, id)
+      && (canCast || !['hot_streak', 'goblin_tax', 'mirror_image', 'pick_pocket'].includes(id))
+      && (canPenalize || id !== 'retribution'));
     const picks = [];
     const plain = perks.filter((id) => !forged.includes(id));
     if (upgrades && perks.length >= slots && plain.length) picks.push({ id: shuffled(plain, rand)[0], forged: true, upgrade: true });
@@ -443,7 +453,7 @@
   }
 
   // Apply pre-roll effects. Forecasts use a private copy of the player state.
-  function face(c, p) {
+  function face(c, p, normal = true) {
     const test = (id) => trigger(c, p, id);
     let max = c.r.currentMax;
     let dice = (p.fx.high || 0) - (p.fx.low || 0);
@@ -451,7 +461,13 @@
       c.room.players.forEach((q) => { if (q !== p && foeOf(c, q) === p && has(c, q, 'curse_agony')) max = Math.max(2, max - rank(q, 'curse_agony')); });
       if (p.fx.selfBump > 0) { max += p.fx.selfBump; p.fx.selfBump = 0; }
       if (p.fx.nextBump > 0) { max += p.fx.nextBump; p.fx.nextBump = 0; }
-      if (p.fx.rejuv > 0) { max += duo(c, p, 'overgrowth') ? 5 : 3; p.fx.rejuv -= 1; }
+      if (p.fx.rejuv > 0) { max += 3; p.fx.rejuv -= 1; }
+      if (max <= 4 && p.fx.seed && !p.fx.silenced && !p.fx.briars) {
+        max = p.fx.seed;
+        p.fx.seed = 0;
+        if (duo(c, p, 'overgrowth')) p.fx.rejuv = 2;
+        c.ev.push(`Seed of Life blooms at ${max}!`);
+      }
       if (p.fx.cauter > 0) { max += 6; p.fx.cauter = 0; }
       if (has(c, p, 'frost_armor')) max = Math.max(max, rank(p, 'frost_armor'));
       if (max <= 3 && test('last_stand')) {
@@ -466,6 +482,18 @@
       if (fight(c.room, 'Hogger') && p.id === 'boss' && max < 20 && once(p, 'enraged')) {
         dice += 1;
         c.ev.push('Enrage! Hogger adds a high die.');
+      }
+      if (normal && dice < 0 && trigger(c, p, 'retribution')) {
+        dice = 0;
+        c.reflect = true;
+        const target = foeOf(c, p);
+        lowDice(target, duo(c, p, 'verdict') ? 2 : 1);
+        c.ev.push(`Aegis reflects the penalty onto ${target.name}!`);
+      }
+      if (p.fx.briars) {
+        max = Math.min(5, max);
+        p.fx.briars = 0;
+        c.ev.push('Thorns caps this die at 5.');
       }
       max = Math.min(Math.max(c.r.startMax, c.r.currentMax), max);
     }
@@ -491,7 +519,7 @@
     if (index >= 0 && room.players.length > 1) {
       const next = room.players[nextIndex(room, index)];
       if (effect === 'blizzard') target = room.players.filter((q) => q.id !== owner.id).map((q) => q.name).join(', ');
-      else if (['judgment', 'siphon_soul', 'deep_freeze', 'combustion', 'counterspell', 'mortal_strike',
+      else if (['judgment', 'siphon_soul', 'hot_streak', 'combustion', 'counterspell', 'mortal_strike',
         'battle_shout', 'duel', 'pick_pocket', 'sap'].includes(effect)
         || (effect === 'death_grip' && !owner.fx?.grip_agony && duosFor(perksOf(owner)).some((d) => d.id === 'grip_agony'))) target = next.name;
     }
@@ -508,7 +536,7 @@
     const chance = max <= 4 && ready('reincarnation') ? 'Reincarnation'
       : set(c, p, 'holy', 2) && !p.fx.set_holy ? 'Holy'
       : max >= 3 && ready('soulstone') ? 'Soul Link'
-      : has(c, p, 'thorns') ? 'Thorns' : set(c, p, 'shadow', 2) ? 'Shadow' : '';
+      : set(c, p, 'shadow', 2) ? 'Shadow' : '';
     return { guaranteed, chance, reroll: Boolean(p.fx.shield) };
   }
 
@@ -528,7 +556,7 @@
     const risk = (fraction) => dice >= 0 ? Math.pow(fraction, k) : 1 - Math.pow(1 - fraction, k);
     const shield = on(c) && p.fx.shield && !p.fx.noSave && !p.fx.silenced;
     const danger = risk(lethalMax / max) + (marked ? risk(3 / max) - risk(2 / max) : 0);
-    return { max, dice, doom, lethalMax, marked, saves: protection(c, p, max), deathChance: danger - (shield ? risk(1 / max) * (1 - bad) : 0) };
+    return { max, dice, doom, lethalMax, marked, reflect: Boolean(c.reflect), saves: protection(c, p, max), deathChance: danger - (shield ? risk(1 / max) * (1 - bad) : 0) };
   }
 
   // Short plain-language notes about what's waiting for a player.
@@ -536,17 +564,21 @@
     if (!p.fx || room.ruleset !== 'perks') return [];
     const out = [];
     if (p.fx.shield && !p.fx.noSave && !p.fx.silenced) out.push({ good: true, text: 'Reroll a 1' });
+    if (p.fx.bomb) out.push({ good: false, text: 'Cast = extra roll' });
+    if (p.fx.briars) out.push({ good: false, text: 'Die capped at 5' });
+    if (p.fx.seed) out.push({ good: true, text: `Seed banked: ${p.fx.seed}` });
+    if (p.fx.pyro) out.push({ good: false, text: 'Upper half = roll again' });
     if (p.fx.blast) out.push({ good: true, text: 'Leaves 2' });
     const dice = (p.fx.high || 0) - (p.fx.low || 0);
     if (dice) out.push({ good: dice > 0, text: `${1 + Math.abs(dice)} dice, keeps ${dice > 0 ? 'highest' : 'lowest'}` });
     if (p.fx.again > 0) out.push({ good: false, text: p.fx.again > 1 ? 'Rolls 3 times' : 'Rolls twice' });
     if (p.fx.silenced) out.push({ good: false, text: 'Perks blocked' });
     if (p.fx.noSave) out.push({ good: false, text: 'No saves' });
+    // Frozen can still be pending in saves from before Split Ice.
     if (p.fx.frozen) out.push({ good: false, text: 'Frozen' });
     if (p.fx.slip) out.push({ good: true, text: 'Skips next turn' });
     if (p.fx.rejuv > 0) {
-      const bonus = !p.fx.silenced && perksOf(p).includes('wild_growth') && perksOf(p).includes('rejuvenation') ? 5 : 3;
-      out.push({ good: true, text: `+${bonus} for ${p.fx.rejuv}` });
+      out.push({ good: true, text: `+3 for ${p.fx.rejuv}` });
     }
     const bump = (p.fx.selfBump || 0) + (p.fx.nextBump || 0);
     if (bump > 0) out.push({ good: true, text: `+${bump} ceiling` });
@@ -584,9 +616,13 @@
       }
     }
 
+    if (on(c) && p.fx.bomb) {
+      p.fx.bomb = 0;
+      c.ev.push(`${p.name} defuses Living Bomb.`);
+    }
     const faced = r.currentMax;
     const opening = !r.rollCount;
-    const { max, dice } = face(c, p);
+    const { max, dice } = face(c, p, forced === null && !safe);
     let value = forced !== null ? Math.max(1, Math.min(max, forced)) : safe ? rng(Math.max(1, max - 1)) + 1 : rollDice(c, max, dice);
     if (safe) value = Math.min(value, Math.max(2, max));
     if (on(c) && p.fx.shield) {
@@ -620,7 +656,6 @@
         c.ev.push(`Soul Link: ${foe.name} rolls ${linked}.`);
         if (linked === 1) victim = foe;
       }
-      if (dead && victim === p && has(c, p, 'thorns') && rng(rank(p, 'thorns')) === 1) { victim = foe; c.ev.push(`Thorns turns the death on ${foe.name}!`); }
       if (dead && victim === p && set(c, p, 'shadow', 2) && rng(20) <= (set(c, p, 'shadow', 4) ? 4 : 2)) { victim = foe; c.ev.push(`The shadows take ${foe.name} instead!`); }
     }
     p.fx.noSave = 0;
@@ -637,6 +672,16 @@
 
     let left = value;
     if (on(c)) {
+      if (p.fx.pyro) {
+        p.fx.pyro = 0;
+        if (value * 2 <= max) {
+          p.fx.blast = 1;
+          c.ev.push('Pyroblast hits! Leave 2.');
+        } else {
+          p.fx.again = Math.min(2, (p.fx.again || 0) + 1);
+          c.ev.push('Pyroblast misses! Roll again.');
+        }
+      }
       left = ceilingLeft(c, p, value, faced);
       afterSurvive(c, p, foe, max, value, left);
     }
@@ -650,6 +695,7 @@
   function ceilingLeft(c, p, value, faced) {
     const f = p.fx;
     let v = value;
+    // Finish effects armed by older saves before the perk replacements.
     if (f.frozen) { f.frozen = 0; v = Math.max(v, faced); }
     if (f.quarter) { v = Math.ceil(v / Math.pow(4, f.quarter)); f.quarter = 0; }
     if (f.half) { v = Math.ceil(v / Math.pow(2, f.half)); f.half = 0; }
@@ -678,7 +724,10 @@
       c.ach.push({ playerId: p.id, id: 'blessed_roll' });
     }
     if (max <= 6 && trigger(c, p, 'prayer_mending')) { charge(c, p); p.fx.nextBump = (p.fx.nextBump || 0) + 2; }
-    if (value < max / 2 && trigger(c, p, 'hot_streak')) { charge(c, p); p.fx.nextBump = (p.fx.nextBump || 0) + 2; }
+    if (value >= 2 && value <= 5 && !foe.fx.briars && trigger(c, p, 'thorns')) {
+      foe.fx.briars = 1;
+      c.ev.push(`Thorns! ${foe.name} faces at most 5 next roll.`);
+    }
     if (value <= 10 && trigger(c, p, 'eclipse')) {
       if (value % 2) { lowDice(foe); c.ev.push(`Eclipse! ${foe.name} gets an extra die and keeps the lowest.`); }
       else { highDice(p); c.ev.push(`Eclipse! ${p.name} gets an extra die and keeps the highest.`); }
@@ -768,13 +817,22 @@
   function checkCastRule(room, p, id) {
     const r = room.round;
     const max = r.currentMax, top = max >= r.startMax;
+    if (id === 'hot_streak') {
+      const foe = room.players[nextIndex(room, r.turnIndex)];
+      if (foe.fx?.bomb) return 'Already armed';
+      if (!perksOf(foe).some((x) => PERKS[x].kind === 'active' && usesLeft(foe, x))) return 'No active target';
+    }
+    if (id === 'wild_growth' && p.fx?.seed) return 'Seed planted';
+    if (id === 'wild_growth' && max <= 4) return '5 or more';
+    if (id === 'pyroblast' && p.fx?.pyro) return 'Bet placed';
+    if (id === 'pyroblast' && forecast(room).max < 4) return '4 or more';
     if (id === 'ice_block' && max < 3) return '3 or more';
     if (id === 'blizzard' && max < 5) return '5 or more';
     if (id === 'lay_on_hands' && max > 20) return '20 or less';
     if (id === 'bloodlust' && (r.potBonusMult || 1) >= 2) return 'Pot is max';
     if (id === 'blink' && max <= 3) return '4 or more';
     if (id === 'vanish' && max < 3) return '3 or more';
-    if (['wild_growth', 'lay_on_hands'].includes(id) && top) return 'At the top';
+    if (id === 'lay_on_hands' && top) return 'At the top';
     if (id === 'pw_shield' && p.fx?.shield) return 'Shield ready';
     if (id === 'fire_blast' && p.fx?.blast) return 'Blast ready';
     if (id === 'fire_blast' && max <= 6) return '7 or more';
@@ -817,6 +875,11 @@
   function spend(c, p, id) {
     const r = c.r;
     p.fx.turn = (p.fx.turn || 0) + 1;
+    if (p.fx.bomb) {
+      p.fx.bomb = 0;
+      p.fx.again = Math.min(2, (p.fx.again || 0) + 1);
+      c.ev.push(`Living Bomb explodes! ${p.name} owes an extra roll.`);
+    }
     const free = trigger(c, p, 'arcane_bril');
     if (free) c.ev.push(`Arcane Brilliance keeps ${PERKS[id].name}.`);
     else setUses(p, id, usesLeft(p, id) - 1);
@@ -827,7 +890,6 @@
     if (r.currentMax <= 10 && !p.fx.high && (trigger(c, p, 'presence') || (duo(c, p, 'arcane_power') && once(p, 'arcane_power', 2)))) highDice(p);
     c.room.players.forEach((q) => {
       if (q === p) return;
-      if (rechargeTarget(q) && trigger(c, q, 'retribution')) charge(c, q);
       if (trigger(c, q, 'goblin_tax')) {
         q.fx.nextBump = (q.fx.nextBump || 0) + 3;
         c.ev.push(`Goblin Tax! ${q.name} banks +3 for the next roll.`);
@@ -835,11 +897,15 @@
     });
   }
 
-  const CHOICE = ['loaded_bone', 'far_sight'];
-  // The dice a player gets to look at for Loaded Bone Die or Far Sight.
+  const CHOICE = ['loaded_bone', 'far_sight', 'deep_freeze'];
+  // Host generates the entire choice, including the opposite face.
   function choiceDice(room, id, rng) {
     const p = room.players[room.round.turnIndex];
     const { max } = forecast(room);
+    if (id === 'deep_freeze') {
+      const roll = rng(max);
+      return { max, dice: [roll, max + 1 - roll] };
+    }
     if (id === 'far_sight') return { max, dice: [rng(max)] };
     const mine = perksOf(p), both = (name) => DUOS.find((d) => d.id === name).perks.every((x) => mine.includes(x));
     const dice = Array.from({ length: both('twin_fates') ? 3 : 2 }, () => rng(max));
@@ -884,11 +950,11 @@
       case 'pw_shield': p.fx.shield = 1; break;
       case 'battle_shout': highDice(p); lowDice(foe); break;
       case 'lay_on_hands': ceiling(Math.max(100, r.currentMax)); break;
-      case 'wild_growth': ceiling(r.currentMax * 3); break;
+      case 'wild_growth': p.fx.seed = Math.min(20, r.currentMax); c.ev.push(`Seed of Life banks ${p.fx.seed}.`); break;
       case 'polymorph': ceiling(duo(c, p, 'baad_company') ? 14 + rng(46) : 1 + rng(29)); break;
       case 'time_warp': if (r.prevMax > r.currentMax) ceiling(r.prevMax); r.prevMax = 0; break;
       case 'cursed_idol': ceiling(r.currentMax * 2); p.fx.half = (p.fx.half || 0) + 1; break;
-      case 'judgment': lowDice(foe, duo(c, p, 'verdict') ? 2 : 1); break;
+      case 'judgment': lowDice(foe); break;
       case 'doom': r.doom = (r.rollCount || 0) + 4; r.doomDeep = duo(c, p, 'doomsday'); break;
       case 'dark_pact': ceiling(Math.ceil(r.currentMax / 2)); chargeAll(c, p, used); break;
       case 'siphon_soul': {
@@ -901,7 +967,7 @@
         c.ev.push(`${p.name} copies ${PERKS[take].name}.`);
         break;
       }
-      case 'deep_freeze': foe.fx.frozen = 1; charge(c, p, 1, used); break;
+      case 'hot_streak': foe.fx.bomb = 1; c.ev.push(`${foe.name} can roll to defuse Living Bomb.`); break;
       case 'blizzard': {
         const dice = duo(c, p, 'firestorm') ? 2 : 1, size = r.currentMax;
         for (const q of room.players) {
@@ -914,7 +980,7 @@
       }
       case 'cold_snap': p.spentPerks.filter((x) => !PERKS[x].noCharge).forEach((x) => setUses(p, x, rank(p, x))); highDice(p); break;
       case 'frostbolt': p.fx.selfBump = (p.fx.selfBump || 0) + 2; p.fx.half = (p.fx.half || 0) + 1; break;
-      case 'pyroblast': p.fx.selfBump = (p.fx.selfBump || 0) + 2; p.fx.quarter = (p.fx.quarter || 0) + 1; break;
+      case 'pyroblast': p.fx.pyro = 1; break;
       case 'fire_blast': ceiling(6); p.fx.blast = 1; break;
       case 'bloodlust': r.potBonusMult = 2; charge(c, p, 2, used); break;
       case 'combustion': {
@@ -968,6 +1034,7 @@
       if (id === 'mirror_image') { const last = room.round.lastCast; return last !== 'mirror_image' && max <= Math.min(8, PERKS[last].ai) && !(PERKS[last].min > max); }
       if (['frostbolt', 'pyroblast', 'death_grip'].includes(id) && (f.blast || f.half || f.quarter || f.grip || (f.minus || 0) >= 8)) return false;
       if (id === 'counterspell' && !perksOf(foe).length) return false;
+      if (f.bomb && facing > 4) return false;
       if (id === 'sap' && foe.fx && foe.fx.again) return false;
       return true;
     };
@@ -979,12 +1046,12 @@
     const p = room.players[room.round.turnIndex];
     const id = chooseCast(room, p, limits);
     if (CHOICE.includes(id)) {
-      const marked = eyeTurn(room);
-      const lethal = (v) => v === 1 || (marked && v === 3);
+      const { lethalMax, marked } = forecast(room);
+      const lethal = (v) => v <= lethalMax || (marked && v === 3);
       const { max, dice } = choiceDice(room, id, rng);
       let pick;
       if (id === 'far_sight') pick = lethal(dice[0]) ? rng(max) : dice[0];
-      else { const safe = dice.filter((v) => !lethal(v)); pick = safe.length ? Math.min(...safe) : 1; }
+      else { const safe = dice.filter((v) => !lethal(v)); pick = safe.length ? Math.min(...safe) : dice[0]; }
       return castWithChoice(room, p.id, id, pick, rng);
     }
     if (id) return castPerk(room, p.id, id, { rng });
@@ -994,7 +1061,7 @@
   return {
     SLOTS, PER_TURN, SCHOOLS, PERKS, DUOS, STAGES, TIERS, DAILY_MODS,
     seededRand, rollGauntlet, rollDailyGauntlet, describe, schoolCount, duosFor, bonusesFor, synergyOf, draftOffers, usefulWith,
-    resetPlayer, perksOf, notes, forecast, signature, actionInfo, availability, usesLeft, rechargeTarget, MAX_USES, choiceDice,
+    resetPlayer, perksOf, notes, forecast, signature, actionInfo, availability, usesLeft, rechargeTarget, MAX_USES, CHOICE, choiceDice,
     resolveRoll, castPerk, castWithChoice, payouts, nextIndex, aiStep, chooseCast
   };
 });
