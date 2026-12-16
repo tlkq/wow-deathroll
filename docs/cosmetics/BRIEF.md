@@ -41,7 +41,8 @@ Study real WoW item icons, armor and zone paintings before drawing. Look at how 
 - **Hand-painted.** Visible brush planes, painted edge highlights, color inside the shadows.
 - **One strong light** from the top left, and a colored rim light on the other side.
 - **Objects fill the frame**, usually on a diagonal, over a simple dark background.
-- **Wear.** Dents, chips, scratches, uneven hand-made edges.
+- **Well made.** Weapons, armor and crests are symmetrical and built correctly: handles meet the exact middle of a hammer head, matching ends are the same size, blades run straight, bands line up. They look like a master smith made them.
+- **A little wear, on the surface only.** One or two small nicks. Wear never bends, tilts or lopsides the object.
 - **Few colors.** One main hue, one accent.
 
 Use WoW as reference, and draw everything new. Do not trace, extract, paint over or import Blizzard's files, icons or logos.
@@ -56,7 +57,8 @@ The owner is quick to spot generic AI art and does not want it. Reject your own 
 
 - glowing particles or fog hiding a weak drawing
 - tiny filigree that turns to noise at card size
-- perfect mirror symmetry, or a round medallion by default
+- crooked, lopsided or wrongly built objects
+- a round medallion by default
 - purple and orange glow on everything
 - melted details: chains that do not link, hands, gears that do not mesh, fake runes that look like letters
 - plastic smoothness, photo textures, lens flare

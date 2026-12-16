@@ -131,7 +131,7 @@ One direction per piece. The `id` never changes, because players' saves point at
 | `crown` | Trade Crown | Heavy goblin crown, crooked gems. |
 | `eye` | Fel Eye | Slit eye in cracked green stone. |
 | `owl` | Arcane Owl | Owl head made of folded violet feathers. |
-| `hammer` **S** | Light Hammer | Squat paladin hammer, gold bands. |
+| `hammer` **S** | Light Hammer | Regal two-faced paladin hammer, perfectly symmetrical, handle dead center. Polished steel, gold trim, one light gem in the middle. |
 | `moon` | Elune Crescent | Silver crescent with a hanging charm. |
 | `sun` | Sunwell Sigil | Gold sun disc, chunky rays. |
 | `thorn` | Bramble Rose | Black rose, thick thorns. |
