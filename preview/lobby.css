@@ -85,7 +85,78 @@
 
 /* Table: the range, the odds and the pot are already at the top, so the bar can speak for itself. */
 .decay-ticks { display: none; }
-.roll-subline { min-height: 1.35em; }
 .has-unread { position: relative; }
 .has-unread::after { content: ''; position: absolute; top: -4px; right: -4px; width: 11px; height: 11px; border-radius: 50%; background: var(--danger); border: 2px solid var(--bg); }
 .said { position: fixed; z-index: 40; left: 50%; top: calc(max(8px, env(safe-area-inset-top)) + 92px); transform: translateX(-50%); max-width: min(92vw, 420px); padding: 9px 14px; border-radius: 12px; border: 1px solid var(--gold); background: var(--surface); color: var(--text); font-size: 14px; line-height: 1.35; box-shadow: var(--shadow-lg); overflow-wrap: anywhere; cursor: pointer; text-align: left; }
+
+/* --- A steady table: every row has one height for the whole match --- */
+:root { --seat-h: 72px; --line: 17px; --chip-h: 92px; }
+.seats-row .seat { display: grid; grid-template: 1fr 1fr / auto minmax(0, 1fr) auto; gap: 0 9px; align-items: center; height: var(--seat-h); min-height: 0; padding: 5px 12px 5px 10px; }
+.seat > .cc-emblem { grid-row: 1 / 3; width: calc(var(--seat-h) - 18px); height: calc(var(--seat-h) - 18px); max-width: 48px; max-height: 48px; }
+.seat-top { grid-column: 2 / 4; align-self: end; display: flex; align-items: center; gap: 6px; height: 20px; min-width: 0; }
+.seat-top .cc-name { flex: 0 1 auto; min-width: 72px; }
+.seat-top .cc-lvl-badge { flex: none; }
+.seat-notes { flex: 1 1 0; min-width: 0; display: flex; justify-content: flex-end; gap: 4px; overflow: hidden; }
+
+.seat-notes .note { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.seat-state { flex: none; width: 62px; height: 18px; align-items: center; display: flex; justify-content: flex-end; }
+.seat-state .seat-tag { font-size: 10px; letter-spacing: .03em; padding: 2px 6px; line-height: 1.3; }
+.seat-line { align-self: start; display: flex; align-items: center; gap: 6px; height: 19px; min-width: 0; overflow: hidden; }
+.seat-line .cc-title, .seat-line .cc-sub { margin: 0; min-width: 0; flex: 0 1 auto; font-size: 11.5px; }
+.seat-line .cc-title.gm-title { letter-spacing: .05em; }
+.seat-line .cc-dev, .seat-line .cc-playtester { padding-block: 0; box-shadow: none; }
+.seat-net { font-size: 11px; color: #f1d48c; white-space: nowrap; }
+.seat .cc-perks { align-self: start; height: 21px; padding: 0 3px; gap: 2px; max-width: 190px; overflow: hidden; }
+.seat .cc-perks.is-empty { visibility: hidden; }
+.seat .cc-perks .perk-ico { flex: 0 1 17px; width: 17px; height: 17px; min-width: 10px; }
+.gm-sky.seat .cc-scrim { background: linear-gradient(90deg, #0b0628cc, #100926aa 55%, #15093644 85%); }
+
+.stage[data-result] { border-width: 1px; }
+.stage-meta { flex-wrap: nowrap; white-space: nowrap; }
+.boss-rule { line-height: var(--line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#boss-preview { white-space: normal; line-height: 1.4; }
+.turn-banner, .stage[data-result] .turn-banner { height: 20px; min-height: 0; font-family: var(--font-sans); font-size: 14px; font-weight: 700; line-height: 20px; text-transform: none; letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.roll-status { height: calc(var(--line) * 2); overflow: hidden; display: flex; flex-direction: column; font-size: 12.5px; line-height: var(--line); text-align: center; }
+.roll-warning { flex: none; height: var(--line); white-space: nowrap; text-overflow: ellipsis; overflow: hidden; font-size: inherit; line-height: inherit; }
+.roll-said { display: grid; }
+.roll-said > * { grid-area: 1 / 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.roll-said > [hidden] { display: none; }
+.roll-subline, .stage[data-result] .roll-subline { margin: 0; font-size: inherit; line-height: inherit; }
+.roll-subline.is-covered { visibility: hidden; }
+.perk-callout { color: var(--text); font-weight: 600; animation: said-in .16s ease-out; }
+@keyframes said-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .perk-callout { animation: none; } }
+
+.perks-scroll.is-grid .perk-chip { height: var(--chip-h); min-height: 0; overflow: hidden; }
+.perks-scroll.is-grid .perk-chip strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.perks-scroll.is-grid .perk-chip-meta { width: 100%; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
+.perks-scroll.is-grid .perk-chip .perk-ico { flex: none; }
+.perks-scroll.is-grid .perk-chip strong { flex: none; line-height: 1.15; max-height: 2.3em; }
+.build-line { flex-wrap: nowrap; align-items: center; justify-content: space-between; height: 32px; padding: 0 9px; overflow: hidden; }
+.build-tags { display: flex; gap: 5px; min-width: 0; overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
+.build-tags > * { flex: none; }
+.build-casts { flex: none; font-size: 12px; font-weight: 600; color: var(--gold); font-variant-numeric: tabular-nums; }
+.build-casts.is-waiting { color: var(--text-muted); }
+.action-dock .roll-btn, .action-dock .post-round, .action-dock .post-round .cta-btn, .action-dock .post-round .secondary-btn { height: var(--roll-h, 54px); min-height: 0; }
+
+@media (max-width: 899px) and (orientation: portrait) {
+  :root { --seat-h: 56px; --chip-h: 78px; --roll-h: 50px; }
+  .seat-top .cc-lvl-badge { display: none; }
+  .perks-scroll.is-grid .perk-chip { padding: 4px 2px; gap: 2px; }
+}
+@media (max-width: 899px) and (orientation: portrait) and (max-height: 740px) {
+  :root { --seat-h: 48px; --chip-h: 70px; --roll-h: 46px; --line: 16px; }
+  .seats-row .seat { padding-block: 2px; }
+  .build-line { height: 28px; }
+}
+@media (max-width: 899px) and (orientation: portrait) and (max-height: 620px) {
+  :root { --seat-h: 42px; --chip-h: 64px; --roll-h: 44px; --line: 15px; }
+  .seat-top { height: 18px; } .seat-line { height: 17px; } .seat .cc-perks { height: 18px; } .seat .cc-perks .perk-ico { height: 14px; flex-basis: 14px; }
+  .roll-status { font-size: 11.5px; }
+  .build-line { height: 25px; }
+  .perks-scroll.is-grid .perk-chip .perk-ico { width: 20px; height: 20px; }
+  .perks-scroll.is-grid .perk-chip { padding: 3px 1px; gap: 1px; }
+}
+@media (min-width: 900px) and (max-height: 800px) { :root { --seat-h: 64px; --chip-h: 80px; --roll-h: 48px; } }
+@media (min-width: 900px) and (max-height: 650px) { :root { --chip-h: 68px; --roll-h: 42px; --line: 16px; } }
+.seat-notes .note + .note { flex: none; }

@@ -10,9 +10,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="finishes.css?v=1" />
-  <link rel="stylesheet" href="styles.css?v=lobby1" />
-  <link rel="stylesheet" href="compact.css?v=2" />
-  <link rel="stylesheet" href="lobby.css?v=1" />
+  <link rel="stylesheet" href="styles.css?v=steady1" />
+  <link rel="stylesheet" href="compact.css?v=3" />
+  <link rel="stylesheet" href="lobby.css?v=2" />
 </head>
 <body>
   <div class="shell">
@@ -254,8 +254,13 @@
         <div class="roll-center" aria-live="assertive">
           <div id="turn-banner" class="turn-banner">Waiting for players…</div>
           <div id="dice-tray" class="dice-tray" aria-label="Dice table"><canvas id="dice-canvas" class="dice-canvas" aria-hidden="true"></canvas><div id="roll-number" class="roll-number mono-num">1,000</div></div>
-          <div id="roll-warning" class="roll-warning" hidden></div>
-          <div id="roll-subline" class="roll-subline">Roll down to 1</div>
+          <div class="roll-status">
+            <div id="roll-warning" class="roll-warning"></div>
+            <div class="roll-said">
+              <div id="roll-subline" class="roll-subline"></div>
+              <div id="perk-callout" class="perk-callout" hidden aria-live="polite"></div>
+            </div>
+          </div>
         </div>
 
         <div class="decay-wrap">
@@ -270,7 +275,6 @@
 
       <!-- Thumb-Zone Sticky Action & Perks Dock -->
       <section class="action-dock" aria-label="Roll and perk actions">
-        <div id="perk-callout" class="perk-callout" hidden aria-live="polite"></div>
         <div id="perk-tooltip" class="perk-tooltip" hidden role="region" aria-label="Perk details"></div>
         <div id="perks-tray" class="perks-bar" hidden>
           <div id="perks-list" class="perks-scroll"></div>
@@ -379,14 +383,14 @@
   <!-- Win and lose result, shown over the table -->
   <div id="outcome" class="outcome" role="status" hidden></div>
 
-  <script src="engine.js?v=1216-zoom" defer></script>
+  <script src="engine.js?v=steady1" defer></script>
   <script src="icons.js" defer></script>
   <script src="catalog.js?v=1216-zoom" defer></script>
   <script src="finishes.js?v=1" defer></script>
   <script src="saves.js?v=4" defer></script>
   <script src="cloud-config.js?v=2" defer></script>
   <script src="cloud.js?v=4" defer></script>
-  <script src="app.js?v=lobby1" defer></script>
+  <script src="app.js?v=steady1" defer></script>
   <script src="compact.js?v=2" defer></script>
 </body>
 </html>

@@ -130,7 +130,7 @@ g = encounter('Yogg-Saron', 20, ['sap', 'kings', 'judgment', 'siphon_soul'], ['b
 roll(g, 18); roll(g, 16);
 g = JSON.parse(JSON.stringify(g));
 check(!cast(g, 'sap') && E.availability(g, g.players[0], 'sap').label === 'Locked', 'restore lock');
-check(E.signature(g).status.includes('Next lock: Judgment'), 'preview next lock');
+check(E.signature(g).status.endsWith('Judgment'), 'preview next lock');
 cast(g, 'siphon_soul');
 check(!cast(g, 'sap') && g.round.heroTurns === 1, 'cast cannot move the lock');
 roll(g, 14); roll(g, 12);

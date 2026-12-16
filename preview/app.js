@@ -1127,12 +1127,23 @@
   }
 
   let calloutTimer = null;
+  // One reserved line under the saves. Several events in one roll take turns on it; the log keeps them all.
   function showPerkCallout(text, ms = 4500) {
     if (!text) return;
     clearTimeout(calloutTimer);
-    el.perkCallout.textContent = text;
-    el.perkCallout.hidden = false;
-    calloutTimer = setTimeout(() => { el.perkCallout.hidden = true; }, ms);
+    const parts = String(text).split(/(?<=[.!]) (?=\S)/).reduce((out, x) => {
+      const last = out[out.length - 1];
+      if (last && (last + ' ' + x).length <= 54) out[out.length - 1] = last + ' ' + x; else out.push(x);
+      return out;
+    }, []);
+    const each = Math.max(1700, ms / parts.length);
+    const next = () => {
+      if (!parts.length) { el.perkCallout.hidden = true; el.rollSubline.classList.remove('is-covered'); return; }
+      el.perkCallout.textContent = parts.shift();
+      el.perkCallout.hidden = false; el.rollSubline.classList.add('is-covered');
+      calloutTimer = setTimeout(next, each);
+    };
+    next();
   }
 
   function recordSeenPerk(perkId) {
@@ -1256,6 +1267,7 @@
     } else if (tip.kind === 'build') {
       const me = getMySeat();
       const rows = me ? buildRowsHtml(ENGINE.perksOf(me)) +
+        (ENGINE.rechargeTarget(me) ? `<div class="muted-xs">Next recharge goes to <strong>${escapeHtml(PERKS[ENGINE.rechargeTarget(me)].name)}</strong>.</div>` : '') +
         '<div class="muted-xs">Instant keeps your turn. Roll now resolves it immediately. Choose lets you pick a result. End turn passes without rolling. May pass depends on the outcome.</div>' +
         '<div class="muted-xs">Recharge adds one use to the eligible active with the fewest uses (max 3). Ties go to the first slot. Passives and No recharge cards are skipped.</div>' : '';
       if (!rows) { closePerkTooltip(); return; }
@@ -2469,6 +2481,7 @@
         ${loadout ? `<details><summary>Inspect ${boss.perks.length} boss perk${boss.perks.length === 1 ? '' : 's'}</summary>${loadout}</details>` : ' · No perks'}`;
       return;
     }
+    if (!preview && ui.mode === 'gauntlet' && room && room.round.finished) return; // keep its place until the next fight
     bar.hidden = !rule;
     if (!rule) return;
     const { title, status: detail } = rule;
@@ -2616,50 +2629,65 @@
     el.iconSoundOff.hidden = prefs.soundOn;
   }
 
+  // Every seat has the same fixed spots: name, title, status, turn tag, perks. A seat is built once and then only
+  // the spots that changed are updated, so nothing moves, reloads or restarts an animation between turns.
+  function buildSeat(p) {
+    const node = document.createElement('div');
+    const card = CALLING_CARDS[p.card] || CALLING_CARDS.goldshire, emb = EMBLEMS[p.emblem] || EMBLEMS.die;
+    const title = !p.isBot && p.title && p.title !== 'none' ? TITLES.find((t) => t.id === p.title) : null;
+    const frame = FRAMES.some((f) => f.id === p.frame) ? p.frame : 'common';
+    node.className = `calling-card seat frame-${frame}${p.card === 'creator' ? ' gm-sky' : ''}`;
+    node.innerHTML = `
+      <div class="cc-bg" aria-hidden="true">${cardBgHtml(card)}</div>
+      <div class="cc-scrim" aria-hidden="true"></div>
+      <span class="cc-emblem frame-${frame}">${emblemHtml(emb)}</span>
+      <div class="seat-top">
+        <span class="cc-name" style="color:${classColor(p.cls, true)}">${escapeHtml(p.name)}${p.me ? ' (You)' : ''}</span>
+        ${p.isBot ? '' : `<span class="cc-lvl-badge mono-num ${p.paragon > 0 ? 'is-paragon' : ''}">${levelBadgeText(p.level, p.paragon)}</span>`}
+        <span class="seat-notes"></span>
+        <span class="seat-state"></span>
+      </div>
+      <div class="seat-line">
+        ${title ? `<span class="cc-title title-${title.rarity}${title.id === 'creator' ? ' gm-title' : ''}">${escapeHtml(title.label)}</span>` : `<span class="cc-sub">${escapeHtml(p.isBot ? p.botTitle : WOW_CLASSES[p.cls].label)}</span>`}
+        ${p.creator ? '<span class="cc-dev" title="Deathroll developer">&lt;DEV&gt;</span>' : ''}
+        ${p.playtester ? `<span class="cc-playtester" title="1-of-1 Playtester badge">${p.creator ? 'PT' : 'Playtester'}</span>` : ''}
+        <span class="seat-net mono-num"></span>
+      </div>
+      <button type="button" class="cc-perks" title="Tap to inspect perks" aria-label="Inspect ${escapeHtml(p.name)}'s perks"></button>`;
+    node.querySelector('.cc-perks').addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (ui.activeTooltip && ui.activeTooltip.kind === 'seat' && ui.activeTooltip.seatId === p.id) closePerkTooltip();
+      else { ui.activeTooltip = { kind: 'seat', seatId: p.id }; renderPerksTray(); renderPerkTooltip(); }
+    });
+    return node;
+  }
+  function setHtml(node, html) { if (node._html !== html) { node._html = html; node.innerHTML = html; } }
   function renderSeats() {
-    el.seatsRow.innerHTML = '';
-    if (!room) return;
+    if (!room) { el.seatsRow.innerHTML = ''; return; }
     const r = room.round;
     const myId = ui.mode === 'gauntlet' ? 'hero' : ui.mode === 'online' ? ui.myPeerId : null;
-
-    room.players.forEach((p, idx) => {
-      const cardEl = document.createElement('div');
+    const old = new Map([...el.seatsRow.querySelectorAll('.seat')].map((n) => [n._look, n]));
+    const nodes = room.players.map((p, idx) => {
+      const look = { id: p.id, name: p.name, cls: p.cls, isBot: Boolean(p.isBot), botTitle: p.botTitle, title: p.title, emblem: p.emblem || 'die', card: p.card || 'goldshire',
+        frame: p.frame || 'common', level: p.level || 1, paragon: p.paragon || 0, creator: p.creator, playtester: p.playtester, me: p.id === myId };
+      const key = JSON.stringify(look);
+      let node = old.get(key);
+      if (node) old.delete(key); else { node = buildSeat(look); node._look = key; }
+      const isDead = r.finished && r.loserId === p.id, isWin = r.finished && r.winnerIds.includes(p.id);
       const isTurn = !r.finished && room.players.length >= 2 && r.turnIndex === idx;
-      const isDead = r.finished && r.loserId === p.id;
-      const isWin = r.finished && r.winnerIds.includes(p.id);
-      const tagHtml = isDead ? `<span class="seat-tag tag-dead">Dead</span>`
-        : isWin ? `<span class="seat-tag tag-win">Win</span>`
-        : isTurn ? `<span class="seat-tag tag-turn">Rolling</span>` : '';
-
-      const held = ENGINE.perksOf(p).filter((id) => PERKS[id]);
-      const perkIcons = held.map((id) => perkIcon(id, isForged(p, id) ? 'is-forged' : '')).join('');
-      const subtitle = p.isBot
-        ? `${p.botTitle} · ${WOW_CLASSES[p.cls].label}`
-        : `${WOW_CLASSES[p.cls].label}${p.net !== 0 ? ` · ${p.net > 0 ? '+' : ''}${formatGold(p.net)}` : ''}`;
-
-      renderCallingCard(cardEl, {
-        name: p.name, cls: p.cls, title: p.title || 'none', rawName: Boolean(p.isBot),
-        emblem: p.emblem || 'die', card: p.card || 'goldshire', frame: p.frame || 'common',
-        level: p.isBot ? null : (p.level || 1), paragon: p.isBot ? 0 : (p.paragon || 0),
-        playtester: p.playtester, creator: p.creator,
-        subtitle, notesHtml: r.finished ? '' : notesHtml(p), isMe: p.id === myId, isTurn, isDead, isWin, tagHtml, perkIcons,
-        seatId: held.length ? p.id : null
-      });
-      const perksBtn = cardEl.querySelector('[data-seat-perks]');
-      if (perksBtn) {
-        perksBtn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          if (ui.activeTooltip && ui.activeTooltip.kind === 'seat' && ui.activeTooltip.seatId === p.id) {
-            closePerkTooltip();
-          } else {
-            ui.activeTooltip = { kind: 'seat', seatId: p.id };
-            renderPerksTray();
-            renderPerkTooltip();
-          }
-        });
-      }
-      el.seatsRow.appendChild(cardEl);
+      node.classList.toggle('is-turn', isTurn); node.classList.toggle('is-dead', isDead); node.classList.toggle('is-winner', isWin);
+      const held = ENGINE.perksOf(p).filter((id) => PERKS[id]), list = r.finished ? [] : ENGINE.notes(room, p);
+      setHtml(node.querySelector('.seat-state'), isDead ? '<span class="seat-tag tag-dead">Dead</span>' : isWin ? '<span class="seat-tag tag-win">Win</span>' : isTurn ? '<span class="seat-tag tag-turn">Rolling</span>' : '');
+      setHtml(node.querySelector('.seat-notes'), (list.length > 1 ? [list[0], { good: list[0].good, text: `+${list.length - 1}` }] : list).map((n) => `<span class="note ${n.good ? 'is-good' : 'is-bad'}">${escapeHtml(n.text)}</span>`).join(''));
+      node.querySelector('.seat-notes').title = list.map((n) => n.text).join(', ');
+      setHtml(node.querySelector('.seat-net'), !p.isBot && p.net ? `${p.net > 0 ? '+' : ''}${formatGold(p.net)}` : '');
+      const perks = node.querySelector('.cc-perks');
+      perks.classList.toggle('is-empty', !held.length); perks.disabled = !held.length;
+      setHtml(perks, held.map((id) => perkIcon(id, isForged(p, id) ? 'is-forged' : '')).join(''));
+      return node;
     });
+    [...el.seatsRow.children].forEach((n) => { if (!nodes.includes(n)) n.remove(); });
+    nodes.forEach((n, i) => { if (el.seatsRow.children[i] !== n) el.seatsRow.insertBefore(n, el.seatsRow.children[i] || null); });
 
     if (ui.mode === 'online' && room.players.length < MAX_PLAYERS) {
       const empty = document.createElement('button');
@@ -2687,14 +2715,10 @@
 
     const held = me ? ENGINE.perksOf(me) : [];
     const linked = [...ENGINE.bonusesFor(held).map((b) => schoolTag(b.school, ` ${b.count}`)), ...ENGINE.duosFor(held).map(comboTag)];
-    if (me && !r.finished && room.players[r.turnIndex]?.id === me.id && held.some((id) => PERKS[id].kind === 'active')) {
-      const remaining = Math.max(0, room.perTurn - (me.fx?.turn || 0));
-      linked.unshift(`<span class="muted-xs">${remaining}/${room.perTurn} casts left</span>`);
-      const target = ENGINE.rechargeTarget(me);
-      if (target) linked.push(`<span class="muted-xs">Next recharge → ${escapeHtml(PERKS[target].name)}</span>`);
-    }
-    el.buildLine.hidden = !linked.length;
-    el.buildLine.innerHTML = linked.join('');
+    const myTurn = Boolean(me) && !r.finished && room.players[r.turnIndex]?.id === me.id, casts = held.some((id) => PERKS[id].kind === 'active');
+    const left = myTurn ? Math.max(0, room.perTurn - (me.fx?.turn || 0)) : room.perTurn;
+    el.buildLine.hidden = !held.length;
+    setHtml(el.buildLine, `<span class="build-tags">${linked.join('') || '<span class="muted-xs">No school bonus yet</span>'}</span>${casts ? `<span class="build-casts ${myTurn ? '' : 'is-waiting'}">${left}/${room.perTurn} casts</span>` : ''}`);
 
     if (!held.length) {
       el.perksList.classList.remove('is-grid', 'is-overflow');
@@ -2730,7 +2754,7 @@
       const hint = usable ? [timing, label === 'Ready' ? '' : label].filter(Boolean).join(' · ') : label;
       const detail = usable ? [copy && PERKS[copy].name, target && `→ ${target}`].filter(Boolean).join(' ') : '';
       btn.title = [hint, detail, ENGINE.describe(pid, isForged(me, pid))].filter(Boolean).join(' · ');
-      btn.innerHTML = `${perkIcon(pid)}<strong>${tileName(p.name)}</strong><span class="perk-chip-meta">${escapeHtml(hint)}${detail ? `<span class="perk-target">${escapeHtml(detail)}</span>` : ''}</span>`;
+      btn.innerHTML = `${perkIcon(pid)}<strong>${tileName(p.name)}</strong><span class="perk-chip-meta">${escapeHtml([hint, usable && copy ? PERKS[copy].name : '', usable && target && room.players.length > 2 ? `→ ${target}` : ''].filter(Boolean).join(' '))}</span>`;
 
       if (usable) {
         btn.addEventListener('click', () => castActivePerk(me, pid));
@@ -2880,15 +2904,14 @@
       const { saves, lethalMax } = next;
       if (next.doom) alerts.push(`Doom · 1–${lethalMax} lethal`);
       const effects = room.players[r.turnIndex].fx || {};
-      if (effects.bomb) alerts.push('Living Bomb · Roll to defuse or cast and owe an extra roll');
-      if (effects.pyro) alerts.push(`Pyroblast · Above ${formatNum(Math.floor(next.max / 2))} forces another roll`);
+      if (effects.bomb) alerts.push('Living Bomb · Casting first costs an extra roll');
+      if (effects.pyro) alerts.push(`Pyroblast · Above ${formatNum(Math.floor(next.max / 2))} rolls again`);
       if (next.reflect) alerts.push('Aegis reflects the low dice on a normal roll');
       if (saves.blocked) alerts.push('Saves blocked');
       if (saves.reroll) alerts.push('Shield rerolls a 1');
       if (saves.guaranteed) alerts.push(`${saves.guaranteed} ready`);
       else if (saves.chance) alerts.push(`${saves.chance} may save the roller`);
     }
-    el.rollWarning.hidden = !alerts.length;
     el.rollWarning.classList.toggle('is-danger', Boolean(next.doom || next.marked || next.saves?.blocked));
     el.rollWarning.textContent = alerts.join(' · ');
     el.potReadout.textContent = room.noWager ? 'No wager' : formatGold(pot);
@@ -2924,7 +2947,7 @@
       if (r.lastRoll.value === 2) el.rollNumber.classList.add('is-clutch');
       const doomIn = r.doom ? r.doom - r.rollCount : 0;
       el.turnBanner.textContent = `${isMe ? 'Your turn' : `${actor.name}'s turn`}${doomIn > 0 ? ` · Doom ${doomIn === 1 ? 'is on this roll' : `in ${doomIn} rolls`}` : ''}`;
-      el.rollSubline.textContent = r.lastRoll.perkEvent || `${r.lastRoll.name} rolled ${formatNum(r.lastRoll.value)} (1–${formatNum(r.lastRoll.max)})`;
+      el.rollSubline.textContent = r.lastRoll.nonRoll ? r.lastRoll.perkEvent || '' : `${r.lastRoll.name} rolled ${formatNum(r.lastRoll.value)} (1–${formatNum(r.lastRoll.max)})`;
     }
 
     const logPct = r.finished ? 0 : r.startMax <= 2 ? 100 : Math.max(3, (Math.log(r.currentMax) / Math.log(r.startMax)) * 100);
@@ -3739,8 +3762,9 @@
   function openMode(mode, smooth = false) {
     const i = modePanels.findIndex((x) => x.dataset.mode === mode);
     markMode(mode);
-    const left = modePanels[i].offsetLeft - modePanels[0].offsetLeft;
-    modeTrack.scrollTo({ left, behavior: smooth && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'instant' });
+    const left = modePanels[i].offsetLeft - modePanels[0].offsetLeft, way = Math.sign(left - modeTrack.scrollLeft);
+    modeTrack.scrollTo({ left, behavior: 'instant' });
+    if (smooth && way && !matchMedia('(prefers-reduced-motion: reduce)').matches) modePanels[i].animate([{ transform: `translateX(${way * 28}px)`, opacity: 0.4 }, { transform: 'none', opacity: 1 }], { duration: 130, easing: 'cubic-bezier(.2,.8,.2,1)' });
   }
   modeTabs.forEach((t, i) => {
     t.addEventListener('click', () => openMode(t.dataset.mode, true));
@@ -3749,14 +3773,16 @@
       e.preventDefault(); const next = modeTabs[(i + step + modeTabs.length) % modeTabs.length]; next.focus(); openMode(next.dataset.mode, true);
     });
   });
-  let modeSettle = null;
+  // While swiping, the tab changes as soon as the next panel is past halfway.
+  let modeFrame = 0;
   modeTrack.addEventListener('scroll', () => {
-    clearTimeout(modeSettle);
-    modeSettle = setTimeout(() => {
-      if (el.viewLobby.hidden || modeTrack.scrollWidth <= modeTrack.clientWidth + 2) return;
-      const near = modePanels.reduce((a, b) => Math.abs(b.offsetLeft - modePanels[0].offsetLeft - modeTrack.scrollLeft) < Math.abs(a.offsetLeft - modePanels[0].offsetLeft - modeTrack.scrollLeft) ? b : a);
+    if (modeFrame) return;
+    modeFrame = requestAnimationFrame(() => {
+      modeFrame = 0;
+      const w = modeTrack.clientWidth; if (el.viewLobby.hidden || !w || modeTrack.scrollWidth <= w + 2) return;
+      const near = modePanels[Math.min(modePanels.length - 1, Math.round(modeTrack.scrollLeft / (w + 12)))];
       if (near.dataset.mode !== lobbyMode) markMode(near.dataset.mode);
-    }, 60);
+    });
   }, { passive: true });
   const modeSize = new ResizeObserver(() => fitMode()); modePanels.forEach((x) => modeSize.observe(x));
   window.addEventListener('resize', () => { if (!el.viewLobby.hidden && lobbyMode) openMode(lobbyMode); });
@@ -3765,6 +3791,8 @@
     const b = e.target.closest('.tip-btn'); if (!b) return;
     const tip = $(b.getAttribute('aria-controls')); tip.hidden = !tip.hidden; b.setAttribute('aria-expanded', String(!tip.hidden));
   });
+  // Have every scene ready, so changing tab or difficulty never waits for a picture.
+  setTimeout(() => ['darkmoon', 'goldshire', 'frozenthrone', 'obsidian', 'nyalotha', 'celestial'].forEach((c) => { new Image().src = CALLING_CARDS[c].img; }), 600);
   $('table-scene').style.setProperty('--scene', `url("${new URL(CALLING_CARDS.goldshire.img, location.href)}")`);
 
   function showTableView() {

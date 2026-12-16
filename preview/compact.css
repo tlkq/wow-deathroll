@@ -14,13 +14,6 @@
   .summary-main {font-size:11.5px;gap:2px 5px}
   .shell:has(.status-dot.is-local) #conn-label {display:none}
   .seats-row {gap:5px;flex:none}
-  .seats-row .calling-card {min-height:clamp(50px,7.2dvh,68px);padding:4px 8px;gap:6px}
-  .seats-row .cc-left {gap:7px}
-  .seats-row .cc-emblem {width:clamp(34px,5dvh,44px);height:clamp(34px,5dvh,44px)}
-  .seats-row .cc-right {gap:2px;max-width:44%}
-  .seats-row .cc-perks {max-width:100%;flex-wrap:wrap}
-  .seats-row .cc-perks .perk-ico {width:17px;height:17px}
-  .seats-row .cc-info:has(.cc-title:not(:empty)) .cc-sub {display:none}
   .stage {flex:1 0 auto;min-height:min-content;padding:7px 11px;gap:5px}
   .stage-meta {padding-bottom:5px;font-size:12px;gap:4px}
   .meta-key {font-size:10px}
@@ -32,26 +25,15 @@
   .decay-wrap {gap:2px}
   .boss-rule {padding:4px 7px;font-size:11.5px}
   .action-dock {position:relative;padding:0;gap:5px}
-  .perk-callout {position:absolute;left:4px;bottom:calc(100% + 66px);padding:4px 7px;font-size:11px;max-width:calc(100% - 8px);max-height:48px;overflow:auto}
-  .action-dock:has(.perk-tooltip:not([hidden])) .perk-callout {visibility:hidden}
-  .perks-scroll.is-grid .perk-chip {min-height:66px;padding:4px 2px;gap:2px}
   .perks-scroll.is-grid .perk-chip .perk-ico {width:26px;height:26px}
-  .build-line {padding:3px 6px;gap:4px}
   .roll-btn {min-height:50px}
   #pocket-log .log-card {display:flex;flex-direction:column;min-height:0}
   #pocket-log .chat-log {height:min(54dvh,440px);min-height:100px;overscroll-behavior:contain}
   #pocket-log .chat-log li {flex:none}
   #pocket-log .chat-form {flex:none}
   @media (max-height:740px) {
-    .seats-row .cc-emblem {width:32px;height:32px}
-    .seats-row .cc-name {font-size:13px}
-    .seats-row .calling-card {min-height:45px;padding-block:3px}
-    .seats-row .cc-right {gap:1px}
-    .seats-row .seat-tag {font-size:9px;padding:1px 5px}
     .stage {gap:3px;padding-block:5px}
-    .perks-scroll.is-grid .perk-chip {min-height:58px;padding:3px 1px}
     .perks-scroll.is-grid .perk-chip .perk-ico {width:23px;height:23px}
-    .perk-callout {bottom:calc(100% + 59px)}
     .roll-btn {min-height:46px}
   }
   /* Short phones (an iPhone SE with the browser bars showing): the roll button must stay on screen. */
@@ -60,16 +42,11 @@
     .summary-bar {padding:1px 6px}
     .summary-actions .chip {min-height:28px;padding:3px 7px}
     .seats-row {gap:4px}
-    .seats-row .calling-card {min-height:38px;padding-block:1px}
-    .seats-row .cc-emblem {width:27px;height:27px}
     .stage {gap:2px;padding-block:3px}
     .stage-meta {padding-bottom:2px}
     .turn-banner {font-size:12.5px}
     .roll-subline {font-size:12px}
     .dice-tray, .has-dice .dice-tray {flex-basis:84px;min-height:84px}
-    .build-line {flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;white-space:nowrap}
-    .build-line > * {flex:none}
-    .perks-scroll.is-grid .perk-chip {min-height:54px}
     .roll-btn {min-height:44px}
   }
 }

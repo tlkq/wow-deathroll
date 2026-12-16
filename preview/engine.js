@@ -186,8 +186,8 @@
     if (name === "C'Thun") status = eyeTurn(room) ? 'A 3 is lethal this roll' : `3 becomes lethal in ${3 - count % 3} rolls`;
     if (name === 'Yogg-Saron') {
       const { id, locked, next } = whisper(room);
-      status = !id ? 'No active to lock' : `${locked && r.turnIndex === 0 ? 'Locked this turn' : 'Next lock'} · ${PERKS[id].name}`;
-      if (locked && r.turnIndex === 0 && next) status += ` · Next lock: ${PERKS[next].name}`;
+      status = !id ? 'No active to lock' : locked && r.turnIndex === 0 ? `${PERKS[id].name} is locked` : `Locks ${PERKS[id].name} next`;
+      if (locked && r.turnIndex === 0 && next) status += `, then ${PERKS[next].name}`;
     }
     if (name === 'Algalon') status = count >= 6 ? 'Big Bang spent' : `Ceiling falls to 2 in ${6 - count} roll${count === 5 ? '' : 's'}`;
     return { name, title, description, status };
