@@ -4150,6 +4150,9 @@
   const cleanedUp = Object.keys(accounts).filter((key) => { const reset = migrateAccount(accounts[key]); saveAccounts(key); return reset; });
   if (cleanedUp.length) showToast('Account updated', 'New progression', 'Your level, gold, achievements and unlocks carried over.');
 
+  // iPhone Safari ignores user-scalable=no, so stop its pinch here; double-tap is handled in styles.css
+  ['gesturestart', 'gesturechange'].forEach((t) => document.addEventListener(t, (e) => e.preventDefault(), { passive: false }));
+
   if (ui.inviteCode && resumeHostedRoom(ui.inviteCode)) runPendingClaim();
   else if (activeAccount()) {
     const open = sessionStorage.getItem(OPEN_RUN_KEY);
