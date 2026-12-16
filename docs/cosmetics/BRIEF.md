@@ -46,6 +46,10 @@ Study real WoW item icons, armor and zone paintings before drawing. Look at how 
 
 Use WoW as reference, and draw everything new. Do not trace, extract, paint over or import Blizzard's files, icons or logos.
 
+### How to make it
+
+Paintings come from an image model, never from SVG or code. Pass the approved style sheet in as a reference image every time, so 150 pieces look like one set. Expect to throw most results away, and fix the keepers by hand: clean edges, remove noise, repaint anything that melts at card size. Code is for flat silhouettes, layers and motion.
+
 ### Signs it has gone wrong
 
 The owner is quick to spot generic AI art and does not want it. Reject your own work if you see:
