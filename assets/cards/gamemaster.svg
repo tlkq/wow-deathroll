@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 160" width="800" height="160">
+  <defs>
+    <linearGradient id="sky" y2=".3"><stop stop-color="#090922"/><stop offset=".45" stop-color="#201046"/><stop offset=".74" stop-color="#502295"/><stop offset="1" stop-color="#071b3f"/></linearGradient>
+    <radialGradient id="aura"><stop stop-color="#fcffff"/><stop offset=".28" stop-color="#edbcff"/><stop offset=".41" stop-color="#9453ff"/><stop offset=".7" stop-color="#7132eb" stop-opacity=".35"/><stop offset="1" stop-color="#250352" stop-opacity="0"/></radialGradient>
+    <linearGradient id="arc"><stop stop-color="#8452ff" stop-opacity="0"/><stop offset=".3" stop-color="#b484ff"/><stop offset=".53" stop-color="#fffad6"/><stop offset=".77" stop-color="#6deaff"/><stop offset="1" stop-color="#47e6ff" stop-opacity="0"/></linearGradient>
+    <linearGradient id="metal" x2=".65" y2="1"><stop stop-color="#fff4bc"/><stop offset=".35" stop-color="#bd7322"/><stop offset=".64" stop-color="#ffdf87"/><stop offset="1" stop-color="#fff3c1"/></linearGradient>
+    <radialGradient id="orb" cx=".34" cy=".28" r=".8"><stop stop-color="#0b051f"/><stop offset=".76" stop-color="#160a36"/><stop offset="1" stop-color="#5339c6"/></radialGradient>
+    <path id="star" d="M0-12 2-2 10 0 2 2 0 12-2 2-10 0-2-2Z" fill="#fffbd4"/>
+    <path id="spoke" d="M0-88 3-75 0-62-3-75Z" fill="url(#metal)"/>
+    <pattern id="dust" width="153" height="95" patternUnits="userSpaceOnUse"><path stroke="#e4edff" stroke-linecap="round" stroke-width="2" d="M11 18h.2M62 54h.3M100 13h.3M123 64h.2M28 80h.3M45 25h.3M90 89h.3"/><path stroke="#e8baff" d="M3 43h2M77 6h2M116 35h2M139 78h2M43 62h2M85 42h2"/></pattern>
+    <filter id="blur" x="-50%" y="-150%" width="200%" height="400%"><feGaussianBlur stdDeviation="5"/></filter>
+    <style>
+      @keyframes orbit{to{transform:rotate(360deg)}}
+      @keyframes pulse{50%{opacity:.35}}
+      @media (prefers-reduced-motion:no-preference){
+        .wheel{animation:orbit 52s linear infinite}
+        .glints{animation:pulse 3.6s ease-in-out infinite}
+        .dust{animation:pulse 6s ease-in-out infinite reverse}
+      }
+    </style>
+  </defs>
+  <rect width="800" height="160" fill="url(#sky)"/>
+  <circle cx="613" cy="80" r="207" fill="url(#aura)"/>
+  <rect class="dust" width="800" height="160" fill="url(#dust)"/>
+  <g stroke="url(#arc)" fill="none">
+    <path d="M10 143Q226 19 416 107T810 33M163 123Q382 17 525 75T829 10" opacity=".5"/>
+    <path d="M148 169Q369 20 590 98T852 30" stroke-width="12" filter="url(#blur)" opacity=".45"/>
+    <path d="M185 160Q364 44 588 94T835 23" stroke-width="2"/>
+    <path d="M212 154Q376 33 583 94T825 9" stroke-dasharray="2 8"/>
+  </g>
+  <g transform="translate(613 80)">
+    <g class="wheel">
+      <g stroke="url(#metal)" fill="none">
+        <circle r="107" opacity=".62"/><circle r="96" stroke-width="6" stroke-dasharray="1 7"/>
+        <circle r="84" stroke-width="2"/><circle r="76"/><circle r="64" stroke-dasharray="12 3 2 3"/>
+        <path d="M0-83 72 41H-72Z M0 83 72-41H-72Z" opacity=".68"/>
+      </g>
+      <use href="#spoke" transform="rotate(0)"/><use href="#spoke" transform="rotate(30)"/><use href="#spoke" transform="rotate(60)"/><use href="#spoke" transform="rotate(90)"/><use href="#spoke" transform="rotate(120)"/><use href="#spoke" transform="rotate(150)"/><use href="#spoke" transform="rotate(180)"/><use href="#spoke" transform="rotate(210)"/><use href="#spoke" transform="rotate(240)"/><use href="#spoke" transform="rotate(270)"/><use href="#spoke" transform="rotate(300)"/><use href="#spoke" transform="rotate(330)"/>
+    </g>
+    <circle r="51" fill="#fff" stroke="#f4deff" stroke-width="9" filter="url(#blur)"/>
+    <circle r="50" fill="url(#orb)" stroke="#ffffdd" stroke-width="2"/>
+    <g transform="rotate(-16)" fill="none" stroke="url(#arc)">
+      <path d="M-44-18C-255-6-204 25 0 21S220-14 44-18" stroke-width="9" filter="url(#blur)"/>
+      <path d="M-44-18C-255-6-204 25 0 21S220-14 44-18" stroke-width="3"/>
+      <path d="M-48-13C-215 0-210 17 0 15S205-9 47-13 M-47-16C-304 2-192 34 0 27S251-15 47-16"/>
+    </g>
+    <g class="glints">
+      <use href="#star" x="-36" y="-35"/><use href="#star" x="48" y="8"/>
+      <use href="#star" x="125" y="-52"/><use href="#star" x="-156" y="24"/>
+      <use href="#star" x="-263" y="-41"/><use href="#star" x="102" y="49"/>
+    </g>
+  </g>
+</svg>

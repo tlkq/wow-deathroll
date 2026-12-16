@@ -37,7 +37,7 @@
   };
   const CLAIM_REWARDS = {
     playtester: { name: 'Playtester', unlocks: { titles: ['playtester'], emblems: ['playtester'], cards: ['playtester'] }, detail: 'Badge · Title: the Playtester · Calling Card · Emblem' },
-    creator: { name: 'Creator', unlocks: { titles: ['creator'], emblems: ['creator'] }, detail: '<DEV> badge · Title: Titan Architect · Titan Forge Emblem' },
+    creator: { name: 'Gamemaster', unlocks: { titles: ['creator'], emblems: ['creator'], cards: ['creator'], frames: ['creator'] }, detail: '<DEV> badge · Gamemaster · Crown of Fate · The Last Eclipse · Astral Regalia' },
     stonefan: { name: 'Stone & Ceiling Fan', unlocks: { titles: ['stentbound'], emblems: ['stone'], cards: ['ceilingfan'] }, detail: 'Title: the Stentbound · Calling Card: Ceiling Fan · Emblem: A Stone' }
   };
   const PREFS_KEY = 'wow_deathroll_prefs_v1';
@@ -225,6 +225,8 @@
     a.perksCast = a.perksCast || 0;
     a.playtester = a.playtester === true;
     a.creator = a.creator === true;
+    // Upgrade old claims without replacing the holder's chosen cosmetics.
+    if (a.creator) grantUnlocks(a, CLAIM_REWARDS.creator.unlocks);
     a.stonefan = a.stonefan === true;
     a.level = Number.isFinite(a.level) && a.level >= 1 ? Math.min(50, Math.floor(a.level)) : 1;
     a.paragon = Number.isFinite(a.paragon) && a.paragon > 0 ? Math.floor(a.paragon) : 0;
@@ -457,7 +459,7 @@
     const showLvl = !opts.rawName && Number.isFinite(opts.level) && opts.level >= 1;
     const isParagon = showLvl && (opts.paragon || 0) > 0;
     const stateClasses = [
-      'calling-card', `frame-${frame}`,
+      'calling-card', `frame-${frame}`, opts.card === 'creator' ? 'gm-sky' : '',
       opts.isTurn ? 'is-turn' : '', opts.isDead ? 'is-dead' : '', opts.isWin ? 'is-winner' : ''
     ].filter(Boolean).join(' ');
 
@@ -471,10 +473,10 @@
           <div class="cc-name-row">
             <div class="cc-name" style="color:${color}">${escapeHtml(opts.name)}${opts.isMe ? ' (You)' : ''}</div>
             ${showLvl ? `<span class="cc-lvl-badge mono-num ${isParagon ? 'is-paragon' : ''}" title="${isParagon ? `Level 50 · Paragon ${opts.paragon}` : `Account Level ${opts.level}`}">${levelBadgeText(opts.level, opts.paragon)}</span>` : ''}
-            ${opts.creator ? '<span class="cc-dev" title="Creator of Deathroll">&lt;DEV&gt;</span>' : ''}
+            ${opts.creator ? '<span class="cc-dev" title="Deathroll developer">&lt;DEV&gt;</span>' : ''}
             ${opts.playtester ? `<span class="cc-playtester" title="1-of-1 Playtester badge">${opts.creator ? 'PT' : 'Playtester'}</span>` : ''}
           </div>
-          ${hasTitle ? `<div class="cc-title title-${titleObj.rarity}">${escapeHtml(titleObj.label)}</div>` : ''}
+          ${hasTitle ? `<div class="cc-title title-${titleObj.rarity}${titleObj.id === 'creator' ? ' gm-title' : ''}">${escapeHtml(titleObj.label)}</div>` : ''}
           <div class="cc-sub-row">
             <div class="cc-sub mono-num">${escapeHtml(opts.subtitle || '')}</div>
             ${opts.notesHtml || ''}
@@ -677,6 +679,13 @@
   }
 
   // --- Private Claim Code (1-of-1 Playtester and Creator sets) ---
+  function equipClaim(acct, items) {
+    if (items.titles?.length) acct.equippedTitle = items.titles[0];
+    if (items.emblems?.length) acct.equippedEmblem = items.emblems[0];
+    if (items.cards?.length) acct.equippedCard = items.cards[0];
+    if (items.frames?.length) acct.equippedFrame = items.frames[0];
+  }
+
   async function claimCode(rawCode) {
     const acct = activeAccount();
     const code = String(rawCode || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -689,9 +698,7 @@
     if (acct[kind]) return { ok: true, message: `This character already has the ${reward.name} set.` };
     acct[kind] = true;
     grantUnlocks(acct, reward.unlocks);
-    if (reward.unlocks.titles && reward.unlocks.titles.length) acct.equippedTitle = reward.unlocks.titles[0];
-    if (reward.unlocks.emblems && reward.unlocks.emblems.length) acct.equippedEmblem = reward.unlocks.emblems[0];
-    if (reward.unlocks.cards && reward.unlocks.cards.length) acct.equippedCard = reward.unlocks.cards[0];
+    equipClaim(acct, reward.unlocks);
     saveAccounts(); syncProfileToRoom(); renderTopbarAccount();
     showToast('1-of-1 unlocked', reward.name, reward.detail);
     return { ok: true, message: `${reward.name} set claimed.` };
@@ -2960,7 +2967,8 @@
       const visibleEmblems = Object.entries(EMBLEMS).filter(([id, e]) => !e.exclusive || acct.unlockedEmblems.includes(id));
       const shownEmblems = onlyUnlocked ? visibleEmblems.filter(([id]) => acct.unlockedEmblems.includes(id)) : visibleEmblems;
       const ownedEmblems = visibleEmblems.filter(([id]) => acct.unlockedEmblems.includes(id)).length;
-      const shownFrames = onlyUnlocked ? FRAMES.filter((f) => acct.unlockedFrames.includes(f.id)) : FRAMES;
+      const visibleFrames = FRAMES.filter((f) => !f.exclusive || acct.unlockedFrames.includes(f.id));
+      const shownFrames = onlyUnlocked ? visibleFrames.filter((f) => acct.unlockedFrames.includes(f.id)) : visibleFrames;
       el.profileTabBody.innerHTML = `
         ${filterBarHtml('Emblems', ownedEmblems, visibleEmblems.length)}
         <div class="cosmetic-grid">${shownEmblems.map(([id, e]) => {
@@ -2972,7 +2980,7 @@
             <span class="muted-xs">${eq ? 'Equipped' : unlocked ? 'Equip' : (e.price ? formatGold(e.price) : 'Locked')}</span>
           </button>`;
         }).join('')}</div>
-        <div class="field-label" style="margin-top:6px">Frames (${acct.unlockedFrames.length}/${FRAMES.length})</div>
+        <div class="field-label" style="margin-top:6px">Frames (${acct.unlockedFrames.length}/${visibleFrames.length})</div>
         <div class="cosmetic-grid">${shownFrames.map((f) => {
           const unlocked = acct.unlockedFrames.includes(f.id);
           const eq = acct.equippedFrame === f.id;
@@ -3002,7 +3010,7 @@
           return `
             <div class="cosmetic-item ${eq ? 'is-equipped' : ''} ${!unlocked ? 'is-locked' : ''}">
               <div>
-                <strong>${escapeHtml(t.format(acct.name))}</strong>
+                <strong${t.id === 'creator' ? ' class="gm-title"' : ''}>${escapeHtml(t.format(acct.name))}</strong>
                 <span class="title-rarity-pill" style="color:var(--rarity-${t.rarity})">${t.rarity}</span>
                 <div class="muted-xs">${escapeHtml(t.hint)}</div>
               </div>
@@ -3375,6 +3383,7 @@
         </form>
         <p id="redeem-msg" class="muted-xs" role="status">${claimed.length ? `This character holds the 1-of-1 ${claimed.join(' and ')} set${claimed.length > 1 ? 's' : ''}.` : ''}</p>
       </section>
+      ${acct.creator ? '<section class="acct-section"><button id="equip-gm" type="button" class="secondary-btn frame-creator">Equip Gamemaster set</button></section>' : ''}
       <section class="acct-section">
         <span class="field-label">Reset Account</span>
         <p class="mode-desc">Clears ${escapeHtml(acct.name)}'s gold, level, record, and unlocks. Name, class, PIN${claimed.length ? ', and 1-of-1 sets' : ''} stay.</p>
@@ -3398,6 +3407,13 @@
       if (res.ok) renderProfileModal();
       const msg = $('redeem-msg');
       if (msg) { msg.textContent = res.message; msg.className = res.ok ? 'muted-xs' : 'form-error'; }
+    });
+
+    $('equip-gm')?.addEventListener('click', () => {
+      if (!acct.creator) return;
+      equipClaim(acct, CLAIM_REWARDS.creator.unlocks);
+      saveAccounts(); syncProfileToRoom(); renderProfileModal(); renderTopbarAccount();
+      showToast('Gamemaster', 'Set equipped', CLAIM_REWARDS.creator.detail);
     });
 
     const resetBtn = $('acct-reset');
@@ -3429,7 +3445,7 @@
     $('sb-unlock-all').addEventListener('click', () => {
       const open = (list) => list.filter((x) => !x.exclusive).map((x) => x.id);
       const withIds = (obj) => Object.entries(obj).map(([id, x]) => ({ ...x, id }));
-      grantUnlocks(acct, { cards: open(withIds(CALLING_CARDS)), emblems: open(withIds(EMBLEMS)), titles: open(TITLES), frames: FRAMES.map((f) => f.id) });
+      grantUnlocks(acct, { cards: open(withIds(CALLING_CARDS)), emblems: open(withIds(EMBLEMS)), titles: open(TITLES), frames: open(FRAMES) });
       acct.seenPerks = Object.keys(PERKS);
       ACHIEVEMENTS.forEach((a) => grantAchievement(acct, a));
       acct.level = Math.max(acct.level, 50);

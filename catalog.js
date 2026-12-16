@@ -1,4 +1,4 @@
-// Azeroth Tavern — 57 Calling Cards, 66 RPG Emblems, 20 Ornamental Frames, 86 Prestige Titles, 72 Long-Haul Achievements
+// Azeroth Tavern — character cosmetics and achievements
 window.DR_CATALOG = (() => {
   'use strict';
 
@@ -19,7 +19,7 @@ window.DR_CATALOG = (() => {
     deathknight: { label: 'Death Knight', color: '#F5566F', light: '#A81730' }
   };
 
-  // 56 Earnable/Buyable Calling Cards (45 Painted WebP + 11 Layered Warcraft Crest Banners) + 1 Exclusive Playtester
+  // Calling cards, including private claim sets
   const CALLING_CARDS = {
     // Starters (6)
     goldshire:     { id: 'goldshire',     name: 'Goldshire Hearth',      rarity: 'common',    starter: true,  hint: 'Starter calling card',                          img: cardImg('goldshire') },
@@ -90,6 +90,7 @@ window.DR_CATALOG = (() => {
     argus:         { id: 'argus',         name: 'Antorus, Burning Throne',  rarity: 'mythic', starter: false, hint: 'Unlock: Immortal Legend (250 total wins)',                banner: { bg: 'linear-gradient(115deg,#180909 0%,#52160c 46%,#9e2b11 78%,#24592c 100%)', accent: '#fb923c', icon: 'combustion' } },
 
     // 1-of-1 Exclusives (hidden from non-holders)
+    creator:       { id: 'creator', name: 'The Last Eclipse', rarity: 'mythic', starter: false, exclusive: true, hint: '1-of-1 · Gamemaster', img: `${ASSET_ROOT}/cards/gamemaster.svg` },
     playtester:    { id: 'playtester',    name: 'Playtester\'s Die',     rarity: 'legendary', starter: false, exclusive: true, hint: '1-of-1 · Private claim code',          img: cardImg('playtester') },
     ceilingfan:    { id: 'ceilingfan',    name: 'Ceiling Fan',           rarity: 'legendary', starter: false, exclusive: true, hint: '1-of-1 · Private claim code',          img: cardImg('ceilingfan') }
   };
@@ -168,12 +169,13 @@ window.DR_CATALOG = (() => {
 
     // 1-of-1 Exclusives (hidden from non-holders)
     playtester:   { name: 'Prismatic Die',  rarity: 'legendary', starter: false, exclusive: true, hint: '1-of-1 · Private claim code',     img: embImg('playtester') },
-    creator:      { name: 'Titan Forge',    rarity: 'legendary', starter: false, exclusive: true, hint: '1-of-1 · Creator of Deathroll',   img: embImg('creator') },
+    creator:      { name: 'Crown of Fate', rarity: 'mythic', starter: false, exclusive: true, hint: '1-of-1 · Gamemaster', img: `${ASSET_ROOT}/emblems/gamemaster.svg` },
     stone:        { name: 'A Stone',        rarity: 'legendary', starter: false, exclusive: true, hint: '1-of-1 · Private claim code',     img: embImg('stone') }
   };
 
-  // 20 Ornamental Warcraft Borders / Frames (Achievements, Gold Shop, and Prestige Vendor)
+  // Ornamental frames
   const FRAMES = [
+    { id: 'creator', name: 'Astral Regalia', rarity: 'mythic', starter: false, exclusive: true, hint: '1-of-1 · Gamemaster' },
     { id: 'common',      name: 'Iron Slate',             rarity: 'common',    starter: true,  hint: 'Starter frame' },
     { id: 'uncommon',    name: 'Emerald Edge',           rarity: 'uncommon',  starter: false, hint: 'Unlock: Seasoned Gambler (10 wins)' },
     { id: 'scarlet',     name: 'Scarlet Gilt',           rarity: 'uncommon',  starter: false, price: 8000,   hint: 'Gold Shop · 8,000g' },
@@ -295,7 +297,7 @@ window.DR_CATALOG = (() => {
 
     // 1-of-1 Exclusives (hidden from non-holders)
     { id: 'playtester',    label: 'the Playtester',           rarity: 'legendary', format: (n) => `${n} the Playtester`,                   starter: false, exclusive: true, hint: '1-of-1 · Private claim code' },
-    { id: 'creator',       label: 'Titan Architect',          rarity: 'legendary', format: (n) => `Titan Architect ${n}`,                  starter: false, exclusive: true, hint: '1-of-1 · Creator of Deathroll' },
+    { id: 'creator', label: 'Gamemaster', rarity: 'mythic', format: (n) => `Gamemaster ${n}`, starter: false, exclusive: true, hint: '1-of-1 · Gamemaster' },
     { id: 'stentbound',    label: 'the Stentbound',           rarity: 'legendary', format: (n) => `${n} the Stentbound`,                   starter: false, exclusive: true, hint: '1-of-1 · Private claim code' }
   ];
 
