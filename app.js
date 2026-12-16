@@ -41,7 +41,7 @@
     stonefan: { name: 'Stone & Ceiling Fan', unlocks: { titles: ['stentbound'], emblems: ['stone'], cards: ['ceilingfan'] }, detail: 'Title: the Stentbound · Calling Card: Ceiling Fan · Emblem: A Stone' }
   };
   const PREFS_KEY = 'wow_deathroll_prefs_v1';
-  const DICE_VERSION = '1216-wager';
+  const DICE_VERSION = 'finishes1';
   const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
   const STARTER_EMBLEMS = Object.keys(EMBLEMS).filter((k) => EMBLEMS[k].starter);
@@ -237,6 +237,8 @@
     a.lastBountyClearDate = typeof a.lastBountyClearDate === 'string' ? a.lastBountyClearDate : '';
     a.dailyRuns = a.dailyRuns && typeof a.dailyRuns === 'object' ? a.dailyRuns : {};
     a.tierStats = normalizeTierStats(a.tierStats);
+    DR_TABLE.grant(a);
+    [a.dieSkin,a.tableSkin]=DR_TABLE.equipped(a);
     const pdc = a.perkDraftCounts && typeof a.perkDraftCounts === 'object' ? a.perkDraftCounts : {};
     a.perkDraftCounts = {};
     Object.keys(pdc).forEach((k) => { if (PERKS[k] && Number.isFinite(pdc[k]) && pdc[k] > 0) a.perkDraftCounts[k] = Math.floor(pdc[k]); });
@@ -1869,6 +1871,7 @@
           onPeek: () => { if (dice.peeking) renderControlsOnly(); }, onSlow: () => { if (!navigator.webdriver) setDice(false); }
         });
       } catch { dice.loading = false; return; } // no WebGL here: keep the number roll
+      dice.r.setLook(...DR_TABLE.equipped(activeAccount()));
       dice.loading = false; setDice(true);
     };
     s.onerror = () => { dice.loading = false; };
@@ -2102,8 +2105,7 @@
     const hold = calm ? 1500 : o.big ? 3600 : 2300;
     const { amount } = o;
     el.outcome.innerHTML = `
-      <canvas class="outcome-fx"></canvas>
-      <div class="outcome-rays"></div>
+      ${win ? '<canvas class="outcome-fx"></canvas><div class="outcome-rays"></div>' : ''}
       <div class="outcome-card">
         <span class="outcome-icon">${icon(win ? 'trophy' : 'skull')}</span>
         <strong class="outcome-title">${escapeHtml(o.title)}</strong>
@@ -2115,7 +2117,7 @@
     document.body.classList.add('has-outcome');
     if (!calm) {
       if (!o.noGold) countUp(el.outcome.querySelector('.outcome-gold'), amount);
-      burst(el.outcome.querySelector('.outcome-fx'), win, o.big ? 150 : 80, hold);
+      if (win) burst(el.outcome.querySelector('.outcome-fx'), o.big ? 150 : 80, hold);
       if (!win) { void document.body.offsetWidth; document.body.classList.add('is-shaking'); }
     }
     outcomeTimer = setTimeout(() => {
@@ -2132,16 +2134,14 @@
       if (t < 1) requestAnimationFrame(tick);
     })(start);
   }
-  // Gold coins thrown up for a win, ash drifting down for a loss.
-  function burst(canvas, win, count, life) {
+  // Gold coins for the winners.
+  function burst(canvas, count, life) {
     const dpr = Math.min(2, window.devicePixelRatio || 1), w = window.innerWidth, h = window.innerHeight;
     canvas.width = w * dpr; canvas.height = h * dpr;
     const g = canvas.getContext('2d'); if (!g) return;
     g.scale(dpr, dpr);
     const rnd = (a, b) => a + Math.random() * (b - a);
-    const bits = Array.from({ length: count }, () => win
-      ? { x: w / 2 + rnd(-40, 40), y: h * 0.44, vx: rnd(-330, 330), vy: rnd(-760, -260), s: rnd(5, 10), a: rnd(0, 6), va: rnd(5, 13), d: rnd(0, 0.18) }
-      : { x: rnd(0, w), y: rnd(-h * 0.5, h * 0.5), vx: rnd(-18, 18), vy: rnd(50, 150), s: rnd(1.5, 4), a: rnd(0, 6), va: rnd(1, 3), d: 0 });
+    const bits = Array.from({ length: count }, () => ({ x: w / 2 + rnd(-40, 40), y: h * 0.44, vx: rnd(-330, 330), vy: rnd(-760, -260), s: rnd(5, 10), a: rnd(0, 6), va: rnd(5, 13), d: rnd(0, 0.18) }));
     const start = performance.now(); let prev = start;
     (function draw(now) {
       if (!canvas.isConnected) return;
@@ -2150,13 +2150,11 @@
       g.globalAlpha = Math.max(0, Math.min(1, (life / 1000 - t) * 2.2));
       bits.forEach((b) => {
         if (t < b.d) return;
-        if (win) b.vy += 1150 * dt;
-        b.x += (b.vx + (win ? 0 : Math.sin(t * 2 + b.a) * 22)) * dt; b.y += b.vy * dt; b.a += b.va * dt;
-        if (win) {
-          const flat = Math.abs(Math.cos(b.a));
-          g.fillStyle = flat > 0.5 ? '#ffd86b' : '#c98a1e'; g.beginPath(); g.ellipse(b.x, b.y, Math.max(1, b.s * flat), b.s, 0, 0, 7); g.fill();
-          if (flat > 0.6) { g.strokeStyle = '#fff2bd'; g.lineWidth = 1; g.beginPath(); g.ellipse(b.x, b.y, b.s * flat * 0.6, b.s * 0.6, 0, 0, 7); g.stroke(); }
-        } else { g.fillStyle = b.s > 3 ? '#e5533d' : '#8d8580'; g.fillRect(b.x, b.y, b.s, b.s); }
+        b.vy += 1150 * dt;
+        b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.va * dt;
+        const flat = Math.abs(Math.cos(b.a));
+        g.fillStyle = flat > 0.5 ? '#ffd86b' : '#c98a1e'; g.beginPath(); g.ellipse(b.x, b.y, Math.max(1, b.s * flat), b.s, 0, 0, 7); g.fill();
+        if (flat > 0.6) { g.strokeStyle = '#fff2bd'; g.lineWidth = 1; g.beginPath(); g.ellipse(b.x, b.y, b.s * flat * 0.6, b.s * 0.6, 0, 0, 7); g.stroke(); }
       });
       if (t < life / 1000) outcomeFrame = requestAnimationFrame(draw);
     })(start);
@@ -2265,6 +2263,12 @@
             chestGold = (TIERS[tier] && TIERS[tier].chest) || 0;
             acct.tiersCleared = Math.max(acct.tiersCleared || 0, TIER_IDS.indexOf(tier) + 1);
             if (tier !== 'normal') unlockAchievement(`clear_${tier}`);
+          }
+          const mastery=Object.keys(SCHOOLS).some(s=>ENGINE.schoolCount(meSeated.perks,s)>=4);
+          const finishes=DR_TABLE.grant(acct,run,mastery);
+          if(finishes.length){
+            appendLog('system','Unlocked in Dice & Tables · '+finishes.join(', '));
+            showToast('Dice & Tables',finishes.join(' · '),'Equip in your profile');
           }
           run.lastChestAwarded = chestGold;
           if (chestGold > 0) {
@@ -2954,7 +2958,11 @@
     });
   }
 
+  let closeFittings;
+  function clearFittings(){closeFittings?.();closeFittings=null;}
+  el.modalProfile.addEventListener('close',clearFittings);
   function renderProfileModal() {
+    clearFittings();
     const acct = activeAccount(); if (!acct) return;
     renderCallingCard(el.modalCallingCard, {
       name: acct.name, cls: acct.cls, title: acct.equippedTitle, emblem: acct.equippedEmblem,
@@ -2973,6 +2981,12 @@
     const tab = ui.activeProfileTab;
     const onlyUnlocked = ui.collectionFilter === 'unlocked';
 
+    if (tab === 'finishes') {
+      closeFittings=DR_TABLE.mount(el.profileTabBody,acct,()=>{
+        saveAccounts();dice.r?.setLook(...DR_TABLE.equipped(acct));
+      });
+      return;
+    }
     if (tab === 'perks') {
       const allPerks = Object.values(PERKS);
       const mySeat = room ? getMySeat() : null;
@@ -3593,13 +3607,14 @@
       const open = (list) => list.filter((x) => !x.exclusive).map((x) => x.id);
       const withIds = (obj) => Object.entries(obj).map(([id, x]) => ({ ...x, id }));
       grantUnlocks(acct, { cards: open(withIds(CALLING_CARDS)), emblems: open(withIds(EMBLEMS)), titles: open(TITLES), frames: open(FRAMES) });
+      acct.tableRewards=DR_TABLE.all.slice();
       acct.seenPerks = Object.keys(PERKS);
       ACHIEVEMENTS.forEach((a) => grantAchievement(acct, a));
       acct.level = Math.max(acct.level, 50);
       acct.tiersCleared = TIER_IDS.length;
       saveAccounts(); renderProfileModal(); renderTopbarAccount();
       if (!el.viewLobby.hidden) { renderTierPicker(); renderDailyBoard(); }
-      showToast('Preview sandbox', 'Everything unlocked', 'All cards, emblems, frames, titles & achievements except 1-of-1 sets');
+      showToast('Preview sandbox', 'Everything unlocked', 'All dice, tables, cards, emblems, frames, titles & achievements except 1-of-1 sets');
     });
     $('sb-toast').addEventListener('click', () => showAchievementToast(ACHIEVEMENTS.find((a) => !acct.achievements.includes(a.id)) || ACHIEVEMENTS[0]));
   }
@@ -3689,6 +3704,7 @@
     hideOutcome();
     el.viewAuth.hidden = true; el.viewLobby.hidden = true; el.viewTable.hidden = false;
     el.chatLog.innerHTML = ''; ui.lastRollSeq = 0;
+    dice.r?.setLook(...DR_TABLE.equipped(activeAccount()));
     loadDice(); el.stage.classList.remove('show-number');
     el.wagerDrawer.hidden = true; el.btnToggleWager.setAttribute('aria-expanded', 'false');
     renderTopbarRoom(); renderTopbarAccount();
