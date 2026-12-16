@@ -2105,8 +2105,7 @@
     const hold = calm ? 1500 : o.big ? 3600 : 2300;
     const { amount } = o;
     el.outcome.innerHTML = `
-      <canvas class="outcome-fx"></canvas>
-      <div class="outcome-rays"></div>
+      ${win ? '<canvas class="outcome-fx"></canvas><div class="outcome-rays"></div>' : ''}
       <div class="outcome-card">
         <span class="outcome-icon">${icon(win ? 'trophy' : 'skull')}</span>
         <strong class="outcome-title">${escapeHtml(o.title)}</strong>
@@ -2118,7 +2117,7 @@
     document.body.classList.add('has-outcome');
     if (!calm) {
       if (!o.noGold) countUp(el.outcome.querySelector('.outcome-gold'), amount);
-      burst(el.outcome.querySelector('.outcome-fx'), win, o.big ? 150 : 80, hold);
+      if (win) burst(el.outcome.querySelector('.outcome-fx'), o.big ? 150 : 80, hold);
       if (!win) { void document.body.offsetWidth; document.body.classList.add('is-shaking'); }
     }
     outcomeTimer = setTimeout(() => {
@@ -2135,16 +2134,14 @@
       if (t < 1) requestAnimationFrame(tick);
     })(start);
   }
-  // Gold coins thrown up for a win, ash drifting down for a loss.
-  function burst(canvas, win, count, life) {
+  // Gold coins for the winners.
+  function burst(canvas, count, life) {
     const dpr = Math.min(2, window.devicePixelRatio || 1), w = window.innerWidth, h = window.innerHeight;
     canvas.width = w * dpr; canvas.height = h * dpr;
     const g = canvas.getContext('2d'); if (!g) return;
     g.scale(dpr, dpr);
     const rnd = (a, b) => a + Math.random() * (b - a);
-    const bits = Array.from({ length: count }, () => win
-      ? { x: w / 2 + rnd(-40, 40), y: h * 0.44, vx: rnd(-330, 330), vy: rnd(-760, -260), s: rnd(5, 10), a: rnd(0, 6), va: rnd(5, 13), d: rnd(0, 0.18) }
-      : { x: rnd(0, w), y: rnd(-h * 0.5, h * 0.5), vx: rnd(-18, 18), vy: rnd(50, 150), s: rnd(1.5, 4), a: rnd(0, 6), va: rnd(1, 3), d: 0 });
+    const bits = Array.from({ length: count }, () => ({ x: w / 2 + rnd(-40, 40), y: h * 0.44, vx: rnd(-330, 330), vy: rnd(-760, -260), s: rnd(5, 10), a: rnd(0, 6), va: rnd(5, 13), d: rnd(0, 0.18) }));
     const start = performance.now(); let prev = start;
     (function draw(now) {
       if (!canvas.isConnected) return;
@@ -2153,13 +2150,11 @@
       g.globalAlpha = Math.max(0, Math.min(1, (life / 1000 - t) * 2.2));
       bits.forEach((b) => {
         if (t < b.d) return;
-        if (win) b.vy += 1150 * dt;
-        b.x += (b.vx + (win ? 0 : Math.sin(t * 2 + b.a) * 22)) * dt; b.y += b.vy * dt; b.a += b.va * dt;
-        if (win) {
-          const flat = Math.abs(Math.cos(b.a));
-          g.fillStyle = flat > 0.5 ? '#ffd86b' : '#c98a1e'; g.beginPath(); g.ellipse(b.x, b.y, Math.max(1, b.s * flat), b.s, 0, 0, 7); g.fill();
-          if (flat > 0.6) { g.strokeStyle = '#fff2bd'; g.lineWidth = 1; g.beginPath(); g.ellipse(b.x, b.y, b.s * flat * 0.6, b.s * 0.6, 0, 0, 7); g.stroke(); }
-        } else { g.fillStyle = b.s > 3 ? '#e5533d' : '#8d8580'; g.fillRect(b.x, b.y, b.s, b.s); }
+        b.vy += 1150 * dt;
+        b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.va * dt;
+        const flat = Math.abs(Math.cos(b.a));
+        g.fillStyle = flat > 0.5 ? '#ffd86b' : '#c98a1e'; g.beginPath(); g.ellipse(b.x, b.y, Math.max(1, b.s * flat), b.s, 0, 0, 7); g.fill();
+        if (flat > 0.6) { g.strokeStyle = '#fff2bd'; g.lineWidth = 1; g.beginPath(); g.ellipse(b.x, b.y, b.s * flat * 0.6, b.s * 0.6, 0, 0, 7); g.stroke(); }
       });
       if (t < life / 1000) outcomeFrame = requestAnimationFrame(draw);
     })(start);
