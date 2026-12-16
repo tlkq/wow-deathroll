@@ -847,6 +847,33 @@
     }
   }
 
+  function buildDailyShareText(run, stageIdx, wonFinal, perks = []) {
+    const total = run.bosses.length;
+    const cells = Array.from({ length: total }, (_, i) => {
+      if (i < stageIdx) return '🟩';
+      if (i === stageIdx) return wonFinal ? '🟩' : '🟥';
+      return '⬜';
+    }).join('');
+    const names = (perks || []).map((id) => (PERKS[id] ? PERKS[id].name : id));
+    const status = wonFinal
+      ? `Cleared! (${run.deaths || 0} death${run.deaths === 1 ? '' : 's'})`
+      : `Fell at Boss ${stageIdx + 1}/${total}`;
+    return [
+      `Deathroll Daily · ${run.date}`,
+      `Modifier: ${run.mod.name}`,
+      `${cells} ${status}`,
+      names.length ? `Build: ${names.join(', ')}` : 'Build: Purist (0 perks)'
+    ].join('\n');
+  }
+
+  async function copyShareText(text, label = todayUtc()) {
+    if (!text) return;
+    try { await navigator.clipboard.writeText(text); } catch {
+      const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+    }
+    showToast('Daily Run Copied!', `Deathroll Daily · ${label}`, 'Paste into Discord or group chat to compare!');
+  }
+
   function renderDailyBoard() {
     const acct = activeAccount();
     if (!acct || !el.dailyGauntletSlot || !el.dailyBountiesSlot) return;
@@ -879,13 +906,18 @@
             <span class="mod-pill">${escapeHtml(daily.mod.name)}</span>
             <span class="muted-xs">${escapeHtml(daily.mod.desc)}</span>
           </div>
-          <div class="muted-xs">7 shared bosses · First clear chest: <strong class="gold-text">+${formatGold(daily.chest)} &amp; 400 XP</strong></div>
+          <div class="muted-xs">7 shared bosses · No boss wagers · 1st clear: <strong class="gold-text">+${formatGold(daily.chest)} &amp; 400 XP</strong></div>
         </div>
-        <button id="btn-start-daily" type="button" class="cta-sm-btn daily-play-btn" ${canAfford ? '' : 'disabled'}>${runRec.cleared ? `Replay · ${formatGold(fee)}` : freeRun ? 'Play Free' : canAfford ? `Retry · ${formatGold(fee)}` : `Need ${formatGold(fee)}`}</button>
+        <div class="daily-g-actions">
+          <button id="btn-start-daily" type="button" class="cta-sm-btn daily-play-btn" ${canAfford ? '' : 'disabled'}>${runRec.cleared ? `Replay · ${formatGold(fee)}` : freeRun ? 'Play Free' : canAfford ? `Retry · ${formatGold(fee)}` : `Need ${formatGold(fee)}`}</button>
+          ${runRec.shareText ? '<button id="btn-lobby-share-daily" type="button" class="ghost-btn daily-share-btn">Share Result</button>' : ''}
+        </div>
       </div>`;
 
     const playBtn = $('btn-start-daily');
     if (playBtn) playBtn.addEventListener('click', () => startDailyGauntletRun());
+    const shareBtn = $('btn-lobby-share-daily');
+    if (shareBtn) shareBtn.addEventListener('click', () => copyShareText(runRec.shareText, today));
 
     el.dailyBountiesSlot.innerHTML = `
       <div class="bounties-head">
@@ -1278,7 +1310,7 @@
 
   // --- Rounds (the rules themselves live in engine.js) ---
   function computePot() {
-    if (!room) return 0;
+    if (!room || room.noWager) return 0;
     const base = room.players.length >= 3 ? room.wager * (room.players.length - 1) : room.wager;
     return Math.round(base * (room.round.potBonusMult || 1));
   }
@@ -1307,7 +1339,7 @@
     const asked = Math.max(1, Math.floor(wagerOverride !== null ? wagerOverride : room.wager));
     room.wager = Math.min(asked, wagerLimit());
     if (room.wager < asked) appendLog('system', `Wager capped at ${formatGold(room.wager)} — the most everyone at the table can cover.`);
-    const startMax = Math.max(2, room.wager * room.mult);
+    const startMax = Math.max(2, room.stageStartMax || (room.wager * room.mult));
     room.players.forEach(ENGINE.resetPlayer);
     ui.localDrafts = {};
     room.round = {
@@ -1745,12 +1777,12 @@
     const retry = !won && run.lives > 0;
     const tierName = run.isDaily ? `Daily (${run.mod.name})` : TIERS[run.tier].name;
     const chestGold = won && last ? (run.lastChestAwarded || 0) : 0;
-    const gobGold = won && run.isDaily && run.mod.id === 'treasure_goblin' ? 500 : 0;
-    amount += chestGold + gobGold;
+    amount += chestGold;
+    const noGold = Boolean(snapshot.noWager && amount === 0);
     const clearNote = chestGold > 0 ? `${tierName} cleared! +${formatGold(chestGold)} Clear Chest` : `${tierName} complete. ${loser.name} ${how}`;
     return won
-      ? { kind: 'win', big: last, title: last ? (run.isDaily ? 'Daily Cleared!' : 'Gauntlet Cleared') : 'Victory', detail: last ? clearNote : `${loser.name} ${how}${gobGold ? ' (+500g Goblin)' : ''}`, amount }
-      : { kind: 'lose', title: retry ? 'Defeat' : 'Run Over', detail: retry ? 'The Spirit Healer can bring you back' : `You fell to boss ${ui.gauntletStage + 1} of ${runStages()}`, amount };
+      ? { kind: 'win', big: last, noGold, title: last ? (run.isDaily ? 'Daily Cleared!' : 'Gauntlet Cleared') : 'Victory', detail: last ? clearNote : `${loser.name} ${how}`, amount }
+      : { kind: 'lose', noGold, title: retry ? 'Defeat' : 'Run Over', detail: retry ? 'The Spirit Healer can bring you back' : `You fell to boss ${ui.gauntletStage + 1} of ${runStages()}`, amount };
   }
 
   let outcomeTimer = null, outcomeFrame = null;
@@ -1775,13 +1807,13 @@
         <span class="outcome-icon">${icon(win ? 'trophy' : 'skull')}</span>
         <strong class="outcome-title">${escapeHtml(o.title)}</strong>
         <span class="outcome-detail">${escapeHtml(o.detail)}</span>
-        <span class="outcome-gold mono-num">${amount < 0 ? '-' : '+'}${formatGold(Math.abs(amount))}</span>
+        <span class="outcome-gold mono-num">${o.noGold ? 'Challenge Run' : `${amount < 0 ? '-' : '+'}${formatGold(Math.abs(amount))}`}</span>
       </div>`;
     el.outcome.className = `outcome is-${o.kind} ${o.big ? 'is-big' : ''} ${calm ? 'is-calm' : ''}`;
     el.outcome.hidden = false;
     document.body.classList.add('has-outcome');
     if (!calm) {
-      countUp(el.outcome.querySelector('.outcome-gold'), amount);
+      if (!o.noGold) countUp(el.outcome.querySelector('.outcome-gold'), amount);
       burst(el.outcome.querySelector('.outcome-fx'), win, o.big ? 150 : 80, hold);
       if (!win) { void document.body.offsetWidth; document.body.classList.add('is-shaking'); }
     }
@@ -1851,9 +1883,11 @@
 
     if (won) {
       const mine = pay.wins.find((w) => w.id === myId);
-      const winnings = mine ? mine.amount : unitStake;
-      acct.gold += winnings;
-      acct.goldEarned = (acct.goldEarned || 0) + winnings;
+      const winnings = snapshot.noWager ? 0 : (mine ? mine.amount : unitStake);
+      if (winnings > 0) {
+        acct.gold += winnings;
+        acct.goldEarned = (acct.goldEarned || 0) + winnings;
+      }
       acct.wins += 1; acct.winStreak += 1;
       if (acct.winStreak > acct.bestStreak) acct.bestStreak = acct.winStreak;
       if (snapshot.ruleset === 'perks') acct.perkWins = (acct.perkWins || 0) + 1;
@@ -1861,7 +1895,7 @@
         acct.pvpWins = (acct.pvpWins || 0) + 1;
         if (snapshot.players.length >= 3) acct.pvp3Wins = (acct.pvp3Wins || 0) + 1;
       }
-      if (snapshot.wager >= 1000) acct.highStakesWins = (acct.highStakesWins || 0) + 1;
+      if (!snapshot.noWager && snapshot.wager >= 1000) acct.highStakesWins = (acct.highStakesWins || 0) + 1;
       if (snapshot.round.isDouble) acct.doubleWins = (acct.doubleWins || 0) + 1;
       if ((snapshot.round.rollCount || 0) >= 8) acct.marathonWins = (acct.marathonWins || 0) + 1;
       if (ui.roundFlags.lowStart) acct.lowSurvivals = (acct.lowSurvivals || 0) + Math.max(1, ui.roundFlags.lowRolls || 0);
@@ -1872,12 +1906,12 @@
       if (ui.roundFlags.usedFarSight) acct.farSightWins = (acct.farSightWins || 0) + 1;
       if (ui.roundFlags.usedOpener) acct.openerWins = (acct.openerWins || 0) + 1;
       grantXp(45);
-      appendLog('system', `${styledName(meSeated)} wins ${formatGold(winnings)}!`);
+      appendLog('system', snapshot.noWager ? `${styledName(meSeated)} wins the stage!` : `${styledName(meSeated)} wins ${formatGold(winnings)}!`);
 
       // Daily Bounty progress on wins
       progressBounties('win', 1);
       progressBounties('streak', acct.winStreak);
-      if (snapshot.wager >= 500) progressBounties('high_wager', 1);
+      if (!snapshot.noWager && snapshot.wager >= 500) progressBounties('high_wager', 1);
       const heldPerks = ENGINE.perksOf(meSeated);
       if (heldPerks.some((id) => PERKS[id] && ['holy', 'shadow'].includes(PERKS[id].school))) progressBounties('school_hs', 1);
       if (heldPerks.some((id) => PERKS[id] && ['frost', 'fire'].includes(PERKS[id].school))) progressBounties('school_ff', 1);
@@ -1889,10 +1923,6 @@
         run.results[ui.gauntletStage] = 'W';
         acct.bossesSlain = (acct.bossesSlain || 0) + 1;
         progressBounties('boss', 1);
-        if (run.isDaily && run.mod && run.mod.id === 'treasure_goblin') {
-          acct.gold += 500; acct.goldEarned = (acct.goldEarned || 0) + 500; run.net += 500;
-          appendLog('system', 'Treasure Goblin! +500g bonus gold.');
-        }
         if (run.isDaily) {
           if (!acct.dailyRuns) acct.dailyRuns = {};
           const dr = acct.dailyRuns[run.date] || { attempts: 1, cleared: false, bestStage: 0, deaths: 0 };
@@ -1915,16 +1945,19 @@
           acct.gauntletClears = (acct.gauntletClears || 0) + 1;
           if (acct.tierStats && acct.tierStats[tier]) acct.tierStats[tier].c += 1;
           let chestGold = 0;
+          let dailyShare = null;
           if (run.isDaily) {
             const dr = (acct.dailyRuns && acct.dailyRuns[run.date]) || { attempts: 1, cleared: false, bestStage: 7, deaths: 0 };
+            dailyShare = buildDailyShareText(run, ui.gauntletStage, true, meSeated.perks);
+            dr.shareText = dailyShare;
             if (!dr.cleared) {
               chestGold = run.chest || 7500;
               dr.cleared = true;
               dr.deaths = run.deaths || 0;
-              acct.dailyRuns[run.date] = dr;
               acct.dailyClears = (acct.dailyClears || 0) + 1;
               grantXp(400);
             }
+            acct.dailyRuns[run.date] = dr;
           } else {
             chestGold = (TIERS[tier] && TIERS[tier].chest) || 0;
             acct.tiersCleared = Math.max(acct.tiersCleared || 0, TIER_IDS.indexOf(tier) + 1);
@@ -1951,7 +1984,8 @@
             mode: 'gauntlet', tier,
             label: run.isDaily ? `Daily (${run.mod.name})` : `${TIERS[tier].name} Gauntlet`,
             cleared: true, stage: runStages(), total: runStages(), net: run.net,
-            perks: meSeated.perks.slice(0, 5)
+            perks: meSeated.perks.slice(0, 5),
+            shareText: dailyShare
           });
         }
       } else {
@@ -1963,27 +1997,37 @@
         });
       }
     } else {
-      acct.gold = Math.max(0, acct.gold - pay.loss);
+      const loss = snapshot.noWager ? 0 : pay.loss;
+      if (loss > 0) acct.gold = Math.max(0, acct.gold - loss);
       acct.losses += 1; acct.winStreak = 0;
       grantXp(20);
-      appendLog('system', `${styledName(meSeated)} pays ${formatGold(pay.loss)}.`);
+      appendLog('system', snapshot.noWager ? `${styledName(meSeated)} falls on this stage.` : `${styledName(meSeated)} pays ${formatGold(loss)}.`);
       if (run) {
-        run.net = (run.net || 0) - pay.loss;
+        run.net = (run.net || 0) - loss;
         if (!run.results) run.results = [];
         run.results[ui.gauntletStage] = 'L';
         if (run.lives <= 0) {
+          let dailyShare = null;
+          if (run.isDaily) {
+            if (!acct.dailyRuns) acct.dailyRuns = {};
+            const dr = acct.dailyRuns[run.date] || { attempts: 1, cleared: false, bestStage: 0, deaths: 0 };
+            dailyShare = buildDailyShareText(run, ui.gauntletStage, false, meSeated.perks);
+            if (!dr.cleared) dr.shareText = dailyShare;
+            acct.dailyRuns[run.date] = dr;
+          }
           logRecentRun(acct, {
             mode: 'gauntlet', tier: run.tier,
             label: run.isDaily ? `Daily (${run.mod.name})` : `${TIERS[run.tier].name} Gauntlet`,
             cleared: false, stage: ui.gauntletStage + 1, total: runStages(), net: run.net,
-            perks: meSeated.perks.slice(0, 5)
+            perks: meSeated.perks.slice(0, 5),
+            shareText: dailyShare
           });
         }
       } else {
         logRecentRun(acct, {
           mode: ui.mode, tier: snapshot.ruleset,
           label: `${ui.mode === 'online' ? 'Online' : 'Local'} ${snapshot.players.length}P`,
-          cleared: false, stage: 1, total: 1, net: -pay.loss,
+          cleared: false, stage: 1, total: 1, net: -loss,
           perks: meSeated.perks.slice(0, 5)
         });
       }
@@ -2069,15 +2113,17 @@
     else renderTable();
   }
 
-  // The opening draft pays nothing, or starting and leaving runs would print gold.
-  const skipBonusActive = () => ui.mode === 'gauntlet' && ui.gauntletStage > 0;
+  // The opening draft and Daily challenge runs pay no skip gold, so starting runs can't print gold.
+  const skipBonusActive = () => ui.mode === 'gauntlet' && ui.gauntletStage > 0 && !(ui.gauntletRun && ui.gauntletRun.isDaily);
 
   const GAUNTLET_REROLL_COSTS = [50, 150, 400];
   const PVP_REROLL_COSTS = [50];
   function rerollCostFor() {
     const costs = ui.mode === 'gauntlet' ? GAUNTLET_REROLL_COSTS : PVP_REROLL_COSTS;
     const used = (ui.draftOffer && ui.draftOffer.rerolls) || 0;
-    return used < costs.length ? costs[used] : null;
+    if (used >= costs.length) return null;
+    if (ui.mode === 'gauntlet' && ui.gauntletRun && ui.gauntletRun.isDaily && ui.gauntletRun.mod && ui.gauntletRun.mod.id === 'goblin_bazaar') return 0;
+    return costs[used];
   }
   // What this pick would switch on with the perks already held.
   function synergyHtml(perks, id) {
@@ -2110,7 +2156,7 @@
     const cost = rerollCostFor();
     const leftCount = (ui.mode === 'gauntlet' ? GAUNTLET_REROLL_COSTS.length : PVP_REROLL_COSTS.length) - ((ui.draftOffer && ui.draftOffer.rerolls) || 0);
     el.btnRerollDraft.textContent = cost !== null
-      ? `Reroll (${formatGold(cost)})${ui.mode === 'gauntlet' ? ` · ${leftCount}` : ''}`
+      ? `Reroll (${cost === 0 ? 'Free' : formatGold(cost)})${ui.mode === 'gauntlet' ? ` · ${leftCount}` : ''}`
       : 'No rerolls left';
     el.btnRerollDraft.disabled = cost === null || !acct || acct.gold < cost;
     el.btnDraftBack.hidden = true;
@@ -2153,10 +2199,12 @@
     const acct = activeAccount(), me = getMySeat();
     const cost = rerollCostFor();
     if (!acct || !me || !ui.draftOffer || cost === null || acct.gold < cost) return;
-    acct.gold -= cost;
-    acct.goldSpent = (acct.goldSpent || 0) + cost;
+    if (cost > 0) {
+      acct.gold -= cost;
+      acct.goldSpent = (acct.goldSpent || 0) + cost;
+      if (ui.mode === 'gauntlet' && ui.gauntletRun) ui.gauntletRun.net = (ui.gauntletRun.net || 0) - cost;
+    }
     acct.rerollsUsed = (acct.rerollsUsed || 0) + 1;
-    if (ui.mode === 'gauntlet' && ui.gauntletRun) ui.gauntletRun.net = (ui.gauntletRun.net || 0) - cost;
     saveAccounts(); evaluateMilestones(acct); renderTopbarAccount();
     ui.draftOffer.rerolls = (ui.draftOffer.rerolls || 0) + 1;
     ui.draftOffer.picks = pendingDraftPicks = newOffer(me);
@@ -2372,7 +2420,7 @@
     const limit = canEdit ? wagerLimit() : MAX_WAGER;
 
     el.summaryText.textContent = isGauntlet
-      ? `${ui.gauntletRun.isDaily ? `Daily (${ui.gauntletRun.mod.name})` : TIERS[ui.gauntletRun.tier].name} ${ui.gauntletStage + 1}/${runStages()} · ${formatGold(room.wager)} · ${chancesText()}`
+      ? `${ui.gauntletRun.isDaily ? `Daily (${ui.gauntletRun.mod.name})` : TIERS[ui.gauntletRun.tier].name} ${ui.gauntletStage + 1}/${runStages()} · ${room.noWager ? 'Challenge' : formatGold(room.wager)} · ${chancesText()}`
       : `${formatGold(room.wager)} · ${room.mult}× · ${room.ruleset === 'perks' ? 'Perks ON' : 'Classic'}`;
 
     el.btnToggleWager.hidden = isGauntlet || !canEdit;
@@ -2455,7 +2503,7 @@
     el.rangeReadout.textContent = `1–${formatNum(next.max)}`;
     const odds = next.deathChance * 100;
     el.oddsReadout.textContent = odds >= 10 ? `${odds.toFixed(1)}%` : `${odds.toFixed(2)}%`;
-    el.potReadout.textContent = formatGold(pot);
+    el.potReadout.textContent = room.noWager ? 'Challenge' : formatGold(pot);
 
     el.stage.setAttribute('data-danger', r.finished ? 'dead' : r.currentMax <= 10 ? 'high' : 'low');
     el.rollNumber.classList.remove('is-dead', 'is-clutch');
@@ -2467,7 +2515,9 @@
       const winners = room.players.filter((p) => r.winnerIds.includes(p.id));
       const o = outcomeOf(room);
       el.turnBanner.textContent = o.title;
-      el.rollSubline.textContent = `${o.detail} · ${o.amount < 0 ? '-' : '+'}${formatGold(Math.abs(o.amount))}${winners.length > 1 ? ' each' : ''}`;
+      el.rollSubline.textContent = o.noGold
+        ? o.detail
+        : `${o.detail} · ${o.amount < 0 ? '-' : '+'}${formatGold(Math.abs(o.amount))}${winners.length > 1 ? ' each' : ''}`;
     } else if (room.players.length < 2) {
       el.rollNumber.textContent = formatNum(r.currentMax);
       el.turnBanner.textContent = 'Waiting for 1–2 players';
@@ -2477,7 +2527,9 @@
       const isMe = (ui.mode === 'online' && actor.id === ui.myPeerId) || (ui.mode === 'gauntlet' && !actor.isBot);
       el.rollNumber.textContent = formatNum(r.currentMax);
       el.turnBanner.textContent = isMe ? 'Your turn to open' : `${actor.name} opens`;
-      el.rollSubline.textContent = `Roll 1–${formatNum(r.currentMax)} · First to 1 pays ${formatGold(pot)}`;
+      el.rollSubline.textContent = room.noWager
+        ? `Roll 1–${formatNum(r.currentMax)} · Daily Challenge (no boss wagers)`
+        : `Roll 1–${formatNum(r.currentMax)} · First to 1 pays ${formatGold(pot)}`;
     } else {
       const actor = room.players[r.turnIndex];
       const isMe = (ui.mode === 'online' && actor.id === ui.myPeerId) || (ui.mode === 'gauntlet' && !actor.isBot);
@@ -2924,15 +2976,23 @@
 
       <section class="stats-section">
         <span class="field-label">Recent Runs &amp; Matches (${runs.length})</span>
-        ${runs.length ? `<div class="run-log-list">${runs.map((r) => `
+        ${runs.length ? `<div class="run-log-list">${runs.map((r, idx) => `
           <div class="run-log-item ${r.cleared ? 'is-win' : 'is-loss'}">
             <div class="run-log-main">
               <strong>${escapeHtml(r.label || 'Match')}</strong>
               <span class="muted-xs mono-num">${r.mode === 'gauntlet' ? (r.cleared ? `Cleared ${r.total}/${r.total}` : `Boss ${r.stage}/${r.total}`) : (r.cleared ? 'Victory' : 'Defeat')} · ${escapeHtml(r.date || '')}</span>
             </div>
-            <span class="run-log-net mono-num ${(r.net || 0) >= 0 ? 'gold-text' : 'loss-text'}">${(r.net || 0) >= 0 ? '+' : ''}${formatGold(r.net || 0)}</span>
+            <div class="run-log-right">
+              ${r.shareText ? `<button type="button" class="ghost-btn run-share-btn" data-share-run="${idx}">Share</button>` : ''}
+              <span class="run-log-net mono-num ${(r.net || 0) >= 0 ? 'gold-text' : 'loss-text'}">${(r.net || 0) === 0 && r.tier === 'daily' ? '0g' : `${(r.net || 0) >= 0 ? '+' : ''}${formatGold(r.net || 0)}`}</span>
+            </div>
           </div>`).join('')}</div>` : '<p class="muted-xs">Finish a match or Gauntlet run to build your match history.</p>'}
       </section>`;
+
+    el.profileTabBody.querySelectorAll('[data-share-run]').forEach((btn) => btn.addEventListener('click', () => {
+      const r = runs[Number(btn.dataset.shareRun)];
+      if (r && r.shareText) copyShareText(r.shareText, r.date || todayUtc());
+    }));
   }
 
   function renderShopTab(acct) {
@@ -3334,6 +3394,8 @@
     if (carry) { hero.perks = carry.perks.slice(0, SLOTS); hero.forged = (carry.forged || []).slice(); }
     room = makeInitialRoom('GAUNTLET', hero, 'perks');
     room.dailyMod = run.isDaily && run.mod ? run.mod.id : null;
+    room.noWager = Boolean(run.isDaily);
+    room.stageStartMax = boss.startMax || null;
     room.wager = boss.wager; room.mult = 10;
     room.players.push({
       id: 'boss', name: boss.name, cls: boss.cls, title: 'none', botTitle: boss.botTitle,
@@ -3348,7 +3410,9 @@
     if (stageIdx === 0 && !retry && run.isDaily && run.mod) appendLog('perk', `Daily Modifier — ${escapeHtml(run.mod.name)}: ${escapeHtml(run.mod.desc)}`);
     appendLog('system', retry
       ? `The Spirit Healer returns you to face ${styledName(room.players[1])} again. ${chancesText()} left.`
-      : `${runTitle}, boss ${stageIdx + 1} of ${runStages()}: ${styledName(room.players[1])} challenges you for ${formatGold(boss.wager)}!`);
+      : room.noWager
+        ? `${runTitle}, boss ${stageIdx + 1} of ${runStages()}: ${styledName(room.players[1])} steps up (1–${formatNum(room.round.startMax)}, no wager)!`
+        : `${runTitle}, boss ${stageIdx + 1} of ${runStages()}: ${styledName(room.players[1])} challenges you for ${formatGold(boss.wager)}!`);
     if (boss.perks.length) appendLog('system', `${styledName(room.players[1])} brings ${boss.perks.map((id) => `${boss.forged.includes(id) ? 'Titanforged ' : ''}${escapeHtml(PERKS[id].name)}`).join(', ')}.`);
     if (!retry) openPerkDraft();
   }
@@ -3358,23 +3422,17 @@
     if (!run || !run.isDaily || !room) return;
     const total = run.bosses.length;
     const wonFinal = room.round.winnerIds.includes('hero') && ui.gauntletStage === total - 1;
-    const cells = Array.from({ length: total }, (_, i) => {
-      if (i < ui.gauntletStage) return '🟩';
-      if (i === ui.gauntletStage) return wonFinal ? '🟩' : '🟥';
-      return '⬜';
-    }).join('');
-    const heroPerks = (room.players[0] && room.players[0].perks || []).map((id) => PERKS[id] ? PERKS[id].name : id);
-    const status = wonFinal ? `Cleared! (${run.deaths || 0} death${run.deaths === 1 ? '' : 's'})` : `Fell at Boss ${ui.gauntletStage + 1}/${total}`;
-    const text = [
-      `Deathroll Daily · ${run.date}`,
-      `Modifier: ${run.mod.name}`,
-      `${cells} ${status}`,
-      heroPerks.length ? `Build: ${heroPerks.join(', ')}` : 'Build: Purist (0 perks)'
-    ].join('\n');
-    try { await navigator.clipboard.writeText(text); } catch {
-      const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+    const heroPerks = (room.players[0] && room.players[0].perks) || [];
+    const text = buildDailyShareText(run, ui.gauntletStage, wonFinal, heroPerks);
+    const acct = activeAccount();
+    if (acct) {
+      if (!acct.dailyRuns) acct.dailyRuns = {};
+      const dr = acct.dailyRuns[run.date] || { attempts: 1, cleared: wonFinal, bestStage: ui.gauntletStage + (wonFinal ? 1 : 0), deaths: run.deaths || 0 };
+      if (wonFinal || !dr.cleared) dr.shareText = text;
+      acct.dailyRuns[run.date] = dr;
+      saveAccounts();
     }
-    showToast('Daily Run Copied!', `Deathroll Daily · ${run.date}`, 'Paste into Discord or group chat to compare!');
+    await copyShareText(text, run.date);
   }
 
   function triggerRoll() {
@@ -3476,7 +3534,26 @@
   el.btnSwitchAccount.addEventListener('click', () => { setActiveAccount(null); showAuthView(); });
 
   el.roomPill.addEventListener('click', copyInviteLink);
-  el.btnLeave.addEventListener('click', () => { if (ui.mode === 'online') sendPacket('leave', { id: ui.myPeerId }); ui.inviteCode = null; showLobbyView(); });
+  el.btnLeave.addEventListener('click', () => {
+    if (ui.mode === 'gauntlet' && ui.gauntletRun && ui.gauntletRun.isDaily && room) {
+      const acct = activeAccount();
+      const run = ui.gauntletRun;
+      if (acct && (ui.gauntletStage > 0 || room.round.finished)) {
+        if (!acct.dailyRuns) acct.dailyRuns = {};
+        const dr = acct.dailyRuns[run.date] || { attempts: 1, cleared: false, bestStage: 0, deaths: 0 };
+        const wonFinal = room.round.finished && room.round.winnerIds.includes('hero') && ui.gauntletStage === run.bosses.length - 1;
+        if (!dr.shareText || wonFinal) {
+          const heroPerks = (room.players[0] && room.players[0].perks) || [];
+          dr.shareText = buildDailyShareText(run, ui.gauntletStage, wonFinal, heroPerks);
+          acct.dailyRuns[run.date] = dr;
+          saveAccounts();
+        }
+      }
+    }
+    if (ui.mode === 'online') sendPacket('leave', { id: ui.myPeerId });
+    ui.inviteCode = null;
+    showLobbyView();
+  });
 
   el.btnToggleWager.addEventListener('click', () => {
     const open = el.wagerDrawer.hidden;

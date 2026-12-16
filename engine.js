@@ -252,11 +252,11 @@
   }
 
   const DAILY_MODS = [
-    { id: 'blood_moon',      name: 'Blood Moon',      desc: 'All stage wagers are 50% higher — bigger wins and sharper losses.' },
+    { id: 'blood_moon',      name: 'Blood Moon',      desc: 'Every boss starts at ceiling 250 — fast, lethal rounds.' },
     { id: 'arcane_surge',    name: 'Arcane Surge',    desc: 'Your opening drafts are guaranteed Titanforged.' },
     { id: 'high_volatility', name: 'High Volatility', desc: 'Every ceiling left at 10 or lower drops by 1 extra.' },
     { id: 'double_draft',    name: 'Tavern Feast',    desc: 'Start the run with 3 opening perk drafts instead of 2.' },
-    { id: 'treasure_goblin', name: 'Treasure Goblin', desc: 'Every boss kill pays +500g bonus gold.' },
+    { id: 'goblin_bazaar',   name: 'Goblin Bazaar',   desc: 'All 3 draft rerolls per stage are completely free.' },
     { id: 'iron_gauntlet',   name: 'Iron Gauntlet',   desc: 'Zero second chances, but bosses have 1 fewer Titanforged perk.' }
   ];
 
@@ -270,13 +270,14 @@
       const perks = pick(builds).slice();
       const order = shuffled(perks, rand);
       const forgedCount = Math.max(0, (baseForged[i] || 0) - (mod.id === 'iron_gauntlet' ? 1 : 0));
-      const wager = mod.id === 'blood_moon' ? Math.round(stage.wager * 1.5) : stage.wager;
-      return { ...who, wager, perks, forged: order.slice(0, forgedCount) };
+      const startMax = mod.id === 'blood_moon' ? 250 : stage.wager * 10;
+      return { ...who, wager: stage.wager, startMax, perks, forged: order.slice(0, forgedCount) };
     });
     return {
       date: dateStr,
       mod,
       stages,
+      noWager: true,
       lives: mod.id === 'iron_gauntlet' ? 0 : 1,
       checkpoint: 0,
       chest: 7500,
@@ -350,6 +351,7 @@
   }
   const activesOf = (p, except) => perksOf(p).filter((id) => PERKS[id].kind === 'active' && !PERKS[id].noCharge && id !== except);
   function payGold(c, p, share) {
+    if (c.room.noWager) return;
     const amount = Math.max(5, Math.min(1000, Math.round(c.room.wager * share)));
     p.net = (p.net || 0) + amount;
     c.gold.push({ playerId: p.id, amount });
@@ -602,9 +604,10 @@
   // What each winner collects and what the loser pays.
   function payouts(room, loser) {
     const r = room.round;
+    const winners = room.players.filter((x) => x.id !== loser.id);
+    if (room.noWager) return { loss: 0, refund: 0, wins: winners.map((w) => ({ id: w.id, amount: 0 })) };
     const perksOn = room.ruleset === 'perks';
     const stake = Math.round(room.wager * (r.potBonusMult || 1));
-    const winners = room.players.filter((x) => x.id !== loser.id);
     return {
       loss: stake * winners.length, refund: 0,
       wins: winners.map((w) => {
