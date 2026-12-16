@@ -550,6 +550,303 @@
           "class": "fx-border-arcane-4"
         }
       ]
+    },
+    {
+      "id": "epic",
+      "name": "Azeroth Epic",
+      "tier": "epic",
+      "edge": {
+        "src": "borders/epic/edge.webp",
+        "width": [
+          20,
+          26,
+          17,
+          26
+        ],
+        "slice": [
+          60,
+          78,
+          51,
+          78
+        ],
+        "outset": [
+          8,
+          6,
+          4,
+          6
+        ],
+        "repeat": "stretch"
+      },
+      "pieces": [
+        {
+          "src": "borders/epic/smoke.webp",
+          "at": "top left",
+          "x": 1,
+          "y": -8,
+          "w": 42,
+          "h": 11,
+          "class": "fx-border-epic-1"
+        },
+        {
+          "src": "borders/epic/smoke.webp",
+          "at": "top right",
+          "x": 1,
+          "y": -8,
+          "w": 42,
+          "h": 11,
+          "class": "fx-border-epic-2"
+        }
+      ]
+    },
+    {
+      "id": "emerald",
+      "name": "Emerald Dreamweave",
+      "tier": "epic",
+      "edge": {
+        "src": "borders/emerald/edge.webp",
+        "width": [
+          20,
+          51,
+          17,
+          57
+        ],
+        "slice": [
+          60,
+          153,
+          51,
+          171
+        ],
+        "outset": [
+          8,
+          6,
+          4,
+          6
+        ],
+        "repeat": "stretch"
+      },
+      "pieces": [
+        {
+          "src": "borders/emerald/petal0.webp",
+          "at": "top left",
+          "x": 5,
+          "y": -8,
+          "w": 9,
+          "h": 10,
+          "class": "fx-border-emerald-1"
+        },
+        {
+          "src": "borders/emerald/petal1.webp",
+          "at": "top left",
+          "x": 5,
+          "y": -8,
+          "w": 9,
+          "h": 10,
+          "class": "fx-border-emerald-2"
+        },
+        {
+          "src": "borders/emerald/leaves.webp",
+          "at": "top right",
+          "x": -1,
+          "y": -8,
+          "w": 39,
+          "h": 9,
+          "class": "fx-border-emerald-3"
+        }
+      ]
+    },
+    {
+      "id": "frostmourne",
+      "name": "Frostmourne Ice",
+      "tier": "epic",
+      "edge": {
+        "src": "borders/frostmourne/edge.webp",
+        "width": [
+          20,
+          53,
+          16,
+          46
+        ],
+        "slice": [
+          60,
+          159,
+          48,
+          138
+        ],
+        "outset": [
+          8,
+          6,
+          4,
+          6
+        ],
+        "repeat": "stretch"
+      },
+      "pieces": [
+        {
+          "src": "borders/frostmourne/frost.webp",
+          "at": "top left",
+          "x": 32,
+          "y": -7,
+          "w": 54,
+          "h": 8,
+          "class": "fx-border-frostmourne-1"
+        },
+        {
+          "src": "borders/frostmourne/frost.webp",
+          "at": "top right",
+          "x": 34,
+          "y": -7,
+          "w": 54,
+          "h": 8,
+          "class": "fx-border-frostmourne-2"
+        },
+        {
+          "src": "borders/frostmourne/shards.webp",
+          "at": "bottom left",
+          "x": 67,
+          "y": -4,
+          "w": 38,
+          "h": 5,
+          "class": "fx-border-frostmourne-3"
+        },
+        {
+          "src": "borders/frostmourne/shards.webp",
+          "at": "bottom right",
+          "x": 88,
+          "y": -4,
+          "w": 38,
+          "h": 5,
+          "class": "fx-border-frostmourne-4"
+        }
+      ]
+    },
+    {
+      "id": "bloodmoon",
+      "name": "Blood Moon Eclipse",
+      "tier": "epic",
+      "edge": {
+        "src": "borders/bloodmoon/edge.webp",
+        "width": [
+          19,
+          25,
+          14,
+          25
+        ],
+        "slice": [
+          57,
+          75,
+          42,
+          75
+        ],
+        "outset": [
+          8,
+          6,
+          4,
+          6
+        ],
+        "repeat": "stretch"
+      },
+      "pieces": [
+        {
+          "src": "borders/bloodmoon/moon.webp",
+          "at": "top center",
+          "x": 0,
+          "y": -8,
+          "w": 24,
+          "h": 23
+        },
+        {
+          "src": "borders/bloodmoon/phase0.webp",
+          "at": "top center",
+          "x": 0,
+          "y": -8,
+          "w": 24,
+          "h": 23,
+          "class": "fx-border-bloodmoon-2"
+        },
+        {
+          "src": "borders/bloodmoon/phase1.webp",
+          "at": "top center",
+          "x": 0,
+          "y": -8,
+          "w": 24,
+          "h": 23,
+          "class": "fx-border-bloodmoon-3"
+        },
+        {
+          "src": "borders/bloodmoon/phase2.webp",
+          "at": "top center",
+          "x": 0,
+          "y": -8,
+          "w": 24,
+          "h": 23,
+          "class": "fx-border-bloodmoon-4"
+        }
+      ]
+    },
+    {
+      "id": "obsidian",
+      "name": "Black Dragonflight",
+      "tier": "epic",
+      "edge": {
+        "src": "borders/obsidian/edge.webp",
+        "width": [
+          19,
+          51,
+          14,
+          51
+        ],
+        "slice": [
+          57,
+          153,
+          42,
+          153
+        ],
+        "outset": [
+          8,
+          6,
+          4,
+          6
+        ],
+        "repeat": "stretch"
+      },
+      "pieces": [
+        {
+          "src": "borders/obsidian/plates0.webp",
+          "at": "top left",
+          "x": 45,
+          "y": -1.333,
+          "w": 73,
+          "h": 7.667,
+          "class": "fx-border-obsidian-1"
+        },
+        {
+          "src": "borders/obsidian/plates1.webp",
+          "at": "top left",
+          "x": 117,
+          "y": -1.333,
+          "w": 73,
+          "h": 7.667,
+          "class": "fx-border-obsidian-2"
+        },
+        {
+          "src": "borders/obsidian/plates2.webp",
+          "at": "top left",
+          "x": 189,
+          "y": -1.333,
+          "w": 73,
+          "h": 7.667,
+          "class": "fx-border-obsidian-3"
+        },
+        {
+          "src": "borders/obsidian/plates3.webp",
+          "at": "top left",
+          "x": 261,
+          "y": -1.333,
+          "w": 73,
+          "h": 7.667,
+          "class": "fx-border-obsidian-4"
+        }
+      ]
     }
   ]
 }

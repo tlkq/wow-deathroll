@@ -9,7 +9,7 @@ Do the first unticked batch, then stop. Directions for every piece are in `ITEMS
   - Borders: `oak`, `darkiron`
 - [x] **2. Borders: Common, Uncommon, Rare** (9)
   - `hide`, `common`, `rope`, `antler`, `uncommon`, `scarlet`, `rare`, `felflame`, `arcane`
-- [ ] **3. Borders: Epic** (5)
+- [x] **3. Borders: Epic** (5)
   - `epic`, `emerald`, `frostmourne`, `bloodmoon`, `obsidian`
 - [ ] **4. Borders: Legendary, Mythic** (7)
   - `sunwell`, `legendary`, `voidwhisper`, `stormforged`, `celestial`, `tavernking`, `brutosaur`

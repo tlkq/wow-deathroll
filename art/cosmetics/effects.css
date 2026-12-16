@@ -100,6 +100,82 @@
   10%, 15% { opacity: 1; }
 }
 
+/* Azeroth Epic - smoke trails from the two claw sockets. */
+.fx-border-epic-1, .fx-border-epic-2 {
+  opacity: .68;
+  transform-origin: bottom center;
+  animation: fx-border-epic-1 7s ease-in-out infinite;
+}
+.fx-border-epic-2 { --mirror: -1; animation-delay: -3s; }
+@keyframes fx-border-epic-1 {
+  0%, 100% { transform: scale(var(--mirror, 1), .45); opacity: 0; }
+  42% { transform: scale(var(--mirror, 1), .78); opacity: .94; }
+  85% { transform: translateX(3px) scale(var(--mirror, 1), 1); opacity: 0; }
+}
+
+/* Emerald Dreamweave */
+.fx-border-emerald-1, .fx-border-emerald-2 {
+  transform-origin: 34% 88%;
+  animation: fx-border-emerald-1 10s ease-in-out infinite;
+}
+.fx-border-emerald-2 { --open: 29deg; }
+@keyframes fx-border-emerald-1 {
+  0%, 20%, 100% { transform: rotate(0deg); }
+  52%, 68% { transform: rotate(var(--open, -32deg)); }
+}
+.fx-border-emerald-3 { transform-origin: right bottom; animation: fx-border-emerald-3 5s ease-in-out infinite; }
+@keyframes fx-border-emerald-3 {
+  0%, 100% { transform: skewX(-5deg); }
+  50% { transform: skewX(11deg) scaleY(.84); }
+}
+
+/* Frostmourne Ice - slow growth, then a staggered fracture. */
+.fx-border-frostmourne-1, .fx-border-frostmourne-2,
+.fx-border-frostmourne-3, .fx-border-frostmourne-4 {
+  transform-origin: left bottom;
+  animation: fx-border-frostmourne-1 9s ease-in-out infinite;
+}
+.fx-border-frostmourne-2 { transform-origin: right bottom; animation-delay: -.55s; }
+.fx-border-frostmourne-3, .fx-border-frostmourne-4 { transform-origin: center top; animation-delay: -.31s; }
+.fx-border-frostmourne-4 { animation-delay: -.67s; }
+@keyframes fx-border-frostmourne-1 {
+  0%, 13%, 100% { transform: scale(.12, .1); opacity: 0; }
+  42% { opacity: .85; }
+  76%, 81% { transform: scale(1); opacity: 1; }
+  83% { transform: scale(.9, .56); opacity: .65; }
+  86% { transform: scale(.8, .45); opacity: 0; }
+}
+
+/* Blood Moon Eclipse - fixed-size cradle and three lunar shadows. */
+.fx-border-bloodmoon-2, .fx-border-bloodmoon-3, .fx-border-bloodmoon-4 {
+  opacity: 0;
+  animation: fx-border-bloodmoon-2 12s linear infinite;
+}
+.fx-border-bloodmoon-3 { animation-delay: -10s; }
+.fx-border-bloodmoon-4 { animation-delay: -8s; }
+@keyframes fx-border-bloodmoon-2 {
+  0%, 36%, 100% { opacity: 0; }
+  16%, 20% { opacity: 1; }
+}
+
+/* Black Dragonflight - match the stretch between the two 51px caps. */
+.fx-border-obsidian-1, .fx-border-obsidian-2,
+.fx-border-obsidian-3, .fx-border-obsidian-4 {
+  width: calc(25% - 22.5px) !important;
+  left: 45px !important;
+  opacity: 0;
+  animation: fx-border-obsidian-1 8s ease-in-out infinite;
+}
+.fx-border-obsidian-2 { left: calc(25% + 22.5px) !important; }
+.fx-border-obsidian-1 { animation-delay: -.68s; }
+.fx-border-obsidian-3 { left: 50% !important; animation-delay: -7.32s; }
+.fx-border-obsidian-4 { left: calc(75% - 22.5px) !important; animation-delay: -6.64s; }
+@keyframes fx-border-obsidian-1 {
+  0%, 32%, 100% { transform: translateY(0); opacity: 0; }
+  6%, 25% { opacity: 1; }
+  15% { transform: translateY(-3px) skewX(-9deg); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   [class*="fx-"], [class*="fx-"]::after { animation: none !important; }
 }
