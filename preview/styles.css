@@ -2121,3 +2121,354 @@ body.has-outcome .stage > * { opacity: 0; }
   cursor: not-allowed;
 }
 
+/* ==========================================================================
+   v2.2: Level/Paragon Badges, Daily Board, Achievement Progress & Career Stats
+   ========================================================================== */
+
+.lobby-foot { flex-wrap: wrap; row-gap: 4px; }
+
+/* Visible Account Level & Paragon Badges */
+.acct-lvl {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--gold-soft);
+  border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
+  color: var(--gold);
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.acct-lvl.is-paragon {
+  background: linear-gradient(135deg, #54207e, #9a6010);
+  border-color: #d9a441;
+  color: #fff8db;
+}
+.topbar.in-table .acct-lvl { display: none; }
+.room-pill { white-space: nowrap; }
+@media (max-width: 460px) {
+  .topbar { padding: 5px 6px; gap: 3px; }
+  .top-left, .top-right { gap: 3px; }
+  .brand-link { gap: 4px; }
+  .brand-crest { width: 24px; height: 24px; }
+  .brand-title { font-size: 11.5px; letter-spacing: 0.01em; }
+  .preview-pill { font-size: 7.5px; padding: 1px 3px; letter-spacing: 0.02em; }
+  .room-pill { padding: 3px 6px; font-size: 11px; gap: 4px; }
+  .acct-chip { padding: 2px 5px 2px 3px; gap: 3px; font-size: 11px; }
+  .acct-emblem { width: 20px; height: 20px; }
+  .acct-lvl { font-size: 9px; padding: 1px 4px; }
+  .icon-btn { width: 26px; height: 26px; }
+  .topbar .ghost-btn { padding: 4px 7px; font-size: 11px; }
+}
+.cc-lvl-badge {
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(14, 12, 10, 0.72);
+  border: 1px solid rgba(232, 179, 67, 0.55);
+  color: #f5d061;
+  line-height: 1.35;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.cc-lvl-badge.is-paragon {
+  background: linear-gradient(135deg, rgba(84, 32, 126, 0.92), rgba(196, 124, 18, 0.92));
+  border-color: #ffe38e;
+  color: #fff8db;
+  box-shadow: 0 0 8px rgba(255, 210, 82, 0.45);
+}
+
+/* Daily Tavern Board (Lobby) */
+.daily-box { gap: 10px; }
+.daily-streak-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--gold-soft);
+  border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
+  color: var(--gold);
+  white-space: nowrap;
+}
+.daily-gauntlet-card {
+  padding: 9px 10px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--gold) 36%, var(--border));
+}
+.daily-g-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.daily-g-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+.daily-g-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.daily-status-pill {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+.daily-status-pill.is-free {
+  background: var(--gold-soft);
+  border-color: color-mix(in srgb, var(--gold) 55%, transparent);
+  color: var(--gold);
+}
+.daily-status-pill.is-done {
+  background: var(--success-soft);
+  border-color: color-mix(in srgb, var(--success) 55%, transparent);
+  color: var(--success);
+}
+.daily-mod-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.mod-pill {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: color-mix(in srgb, #a855f7 18%, var(--surface-2));
+  border: 1px solid color-mix(in srgb, #a855f7 50%, transparent);
+  color: #c084fc;
+  white-space: nowrap;
+}
+.daily-play-btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+  padding: 8px 12px;
+}
+
+.daily-bounties-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.bounties-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.bounty-row {
+  padding: 7px 9px;
+  border-radius: 7px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.bounty-row.is-done {
+  border-color: color-mix(in srgb, var(--success) 55%, var(--border));
+  background: color-mix(in srgb, var(--success-soft) 50%, var(--surface));
+}
+.bounty-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+.bounty-title { font-weight: 600; min-width: 0; }
+.bounty-row.is-done .bounty-title { color: var(--success); }
+.bounty-reward { font-size: 11px; color: var(--gold); white-space: nowrap; flex-shrink: 0; }
+.bounty-prog {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.bounty-bar {
+  flex: 1;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.bounty-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--gold), #f5d061);
+  transition: width 0.25s ease;
+}
+.bounty-row.is-done .bounty-fill { background: var(--success); }
+.bounty-count { font-size: 10.5px; color: var(--text-muted); min-width: 28px; text-align: right; }
+
+/* Achievement Progress Bars & Closest-to-Unlock Strip */
+.ach-closest {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.ach-closest-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ach-closest-card {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--gold-soft) 45%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--gold) 40%, var(--border));
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ach-closest-top, .ach-closest-sub {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+.ach-body {
+  flex: 1;
+  min-width: 0;
+}
+.ach-prog {
+  margin-top: 5px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ach-prog-bar {
+  flex: 1;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.ach-prog-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--gold), #f5d061);
+}
+.ach-prog-text {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* Career Stats, Level Milestones & Recent Runs Tab */
+.stats-section {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-bottom: 14px;
+}
+.stats-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.stat-tile {
+  padding: 9px 10px;
+  border-radius: 8px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.stat-k { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); font-weight: 600; }
+.stat-v { font-size: 17px; line-height: 1.2; }
+.stat-s { font-size: 11px; color: var(--text-muted); }
+
+.milestone-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.ms-chip {
+  padding: 7px 9px;
+  border-radius: 7px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  opacity: 0.72;
+}
+.ms-chip.is-done {
+  opacity: 1;
+  border-color: color-mix(in srgb, var(--success) 55%, var(--border));
+  background: color-mix(in srgb, var(--success-soft) 45%, var(--bg));
+}
+.ms-chip.is-next {
+  opacity: 1;
+  border-color: var(--gold);
+  background: color-mix(in srgb, var(--gold-soft) 50%, var(--bg));
+}
+.ms-chip.is-paragon {
+  grid-column: 1 / -1;
+  opacity: 1;
+  border-color: color-mix(in srgb, #a855f7 60%, var(--gold));
+  background: linear-gradient(120deg, color-mix(in srgb, #7e22ce 16%, var(--bg)), color-mix(in srgb, var(--gold) 14%, var(--bg)));
+}
+.ms-lv { font-size: 11.5px; font-weight: 700; color: var(--gold); }
+.ms-chip.is-done .ms-lv { color: var(--success); }
+.ms-reward { font-size: 11px; color: var(--text-muted); line-height: 1.3; }
+
+.tier-stats-list, .top-perks-list, .run-log-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.tier-stat-row, .top-perk-row, .run-log-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 7px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  font-size: 12px;
+}
+.top-perk-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.run-log-item.is-win { border-left: 3px solid var(--success); }
+.run-log-item.is-loss { border-left: 3px solid var(--danger); }
+.run-log-main {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.run-log-net { font-weight: 700; white-space: nowrap; flex-shrink: 0; }
+.loss-text { color: var(--danger); }
+
+
