@@ -160,3 +160,9 @@
 @media (min-width: 900px) and (max-height: 800px) { :root { --seat-h: 64px; --chip-h: 80px; --roll-h: 48px; } }
 @media (min-width: 900px) and (max-height: 650px) { :root { --chip-h: 68px; --roll-h: 42px; --line: 16px; } }
 .seat-notes .note + .note { flex: none; }
+
+/* Once a roll is decided, perks go dark until it lands, mug or no mug. */
+.perks-bar.is-locked .perk-chip.is-usable { border-color: var(--border); background: var(--surface); box-shadow: none; opacity: .62; cursor: default; }
+.perks-bar.is-locked .perk-chip.is-usable .perk-chip-meta { color: var(--text-muted); }
+.perks-bar.is-locked .perk-chip-info { visibility: hidden; }
+.perks-bar.is-locked ~ .build-line .build-casts { color: var(--text-muted); }

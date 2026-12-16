@@ -1187,6 +1187,7 @@
 
   function castActivePerk(me, pid) {
     closePerkTooltip();
+    if (ui.animating || dice.down) return; // the roll is already decided, even if it's still under the mug
     if (ui.mode === 'online' && !ui.isHost) {
       if (ENGINE.CHOICE.includes(pid)) sendPacket('perk_choice_req', { perkId: pid });
       else { recordActivePerkCast(me.id, pid); sendPacket('perk_use', { id: ui.myPeerId, perkId: pid }); }
@@ -2796,6 +2797,7 @@
     const r = room.round;
     const isGauntlet = ui.mode === 'gauntlet';
     const canEdit = !isGauntlet && (ui.mode === 'local' || ui.isHost) && !roundLocked();
+    el.perksTray.classList.toggle('is-locked', ui.animating);
     const over = r.finished && !ui.animating; // hold the rematch buttons until the last roll lands
     const limit = canEdit ? wagerLimit() : MAX_WAGER;
 
