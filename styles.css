@@ -1316,15 +1316,6 @@ button, input, select { font: inherit; color: inherit; }
   gap: 7px;
 }
 
-.perk-callout {
-  padding: 6px 10px;
-  border-radius: 7px;
-  background: var(--surface-2);
-  border: 1px solid var(--gold);
-  font-size: 12px;
-  line-height: 1.35;
-  color: var(--text);
-}
 
 /* Interactive Perk Tap Tooltip Popover (floats above dock so it never crushes the roll arena) */
 .perk-tooltip {
@@ -2581,20 +2572,7 @@ body.has-outcome .stage > * { opacity: 0; }
 @media (forced-colors: active) {
   .cc-title.gm-title { color: CanvasText; filter: none; }
 }
-/* Preserve name space when a full gauntlet hand shares a narrow seat. */
 @media (max-width: 480px) {
-  .calling-card:has(.cc-dev):has(.cc-perks) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 5px;
-  }
-  .calling-card:has(.cc-dev) .cc-right:has(.cc-perks) {
-    flex-direction: row-reverse;
-    justify-content: space-between;
-    padding-left: 56px;
-  }
-  .calling-card:has(.cc-dev) .cc-name-row { gap: 4px; }
-  .calling-card:has(.cc-dev) .cc-name-row .cc-lvl-badge { padding-inline: 3px; }
   .gm-sky:has(.cc-perks) .cc-scrim { background: linear-gradient(90deg,#0b0628bb,#100926b8 52%,#15093644 82%); }
 }
 
@@ -2670,18 +2648,12 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   .perks-scroll.is-grid .perk-chip-meta {font-size:11px}
   .perks-scroll.is-grid .perk-ico {width:32px;height:32px}
   .build-line {padding:5px 9px;gap:8px}
-  .perk-callout {position:absolute;bottom:calc(100% + 76px);left:10px;max-width:35%;padding:5px 8px;background:var(--surface);box-shadow:var(--shadow-sm);overflow-wrap:anywhere;max-height:15dvh;overflow:auto}
-  .action-dock:has(.perk-tooltip:not([hidden])) .perk-callout {visibility:hidden}
   .perk-tooltip {max-height:min(46dvh,400px)}
   .perks-scroll.is-grid {gap:8px}
   .action-dock:has(.perks-scroll.is-overflow) .perks-scroll.is-overflow > * {flex:1 0 86px}
   .chat-log {overscroll-behavior:contain}
   .stage:not(.has-dice) .roll-number {max-width:100%;font-size:clamp(56px,min(10vw,11dvh),116px)}
   .table-view > * {min-width:0}
-  .seats-row .calling-card {min-height:clamp(72px,10.5dvh,100px)}
-  .seats-row .cc-name {font-size:15px}
-  .seats-row .cc-right {min-width:0;max-width:44%}
-  .seats-row .cc-perks {flex-wrap:wrap;max-width:140px}
   #view-lobby .panel-card {gap:12px}
   #lobby-default-actions {display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:stretch}
   #daily-board {grid-column:2;grid-row:1 / span 2}
@@ -2712,7 +2684,6 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
     .perks-scroll.is-grid .perk-chip strong {font-size:11px}
     .perks-scroll.is-grid .perk-chip-meta {font-size:10px}
     .perks-scroll.is-grid .perk-ico {width:25px;height:25px}
-    .perk-callout {bottom:calc(100% + 62px)}
     .roll-btn {min-height:44px}
     .build-line {padding-block:3px}
   }
@@ -2735,7 +2706,6 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
     .boss-rule {padding:4px 8px;max-height:50px;overflow-y:auto}
     .decay-wrap {gap:2px}
     .roll-btn {min-height:40px}
-    .perk-callout {bottom:calc(100% + 56px)}
     .perks-scroll.is-grid .perk-chip {min-height:57px;padding:3px;gap:2px}
     .perks-scroll.is-grid .perk-chip .perk-ico {height:21px;width:21px}
     .wager-drawer {padding:5px;gap:5px}
