@@ -255,54 +255,129 @@
   33%, 53% { transform: translateX(-1.5px) scale(.96, 1); opacity: 1; }
 }
 
-/* Stormforged: an arc races across the top, then answers on the lower rail. */
-.fx-border-stormforged-1::after { opacity: .33; animation: fx-border-stormforged-1 8.6s ease-in-out infinite; }
-.fx-border-stormforged-2 {
-  opacity: .71;
-  transform-origin: left 48%;
-  animation: fx-border-stormforged-2 8.6s linear infinite;
+/* Stormforged: the charge fills the inset channels, not the air above them.
+   At 3x the top rail occupies rows 50–59 and the bottom rail 218–228.
+   The 2.5px blue steel stays inside both copper edges, including on short cards. */
+.cosmetic-border > .fx-border-stormforged-2,
+.cosmetic-border > .fx-border-stormforged-3 {
+  display: none;
+  animation: none;
 }
-.fx-border-stormforged-3 {
-  opacity: 0;
-  transform-origin: right 52%;
-  animation: fx-border-stormforged-3 8.6s linear infinite;
+.fx-border-stormforged-1::after {
+  opacity: .29;
+  animation: fx-border-stormforged-1 8s ease-in-out infinite;
+}
+.cosmetic-border:has(> .fx-border-stormforged-1)::before,
+.cosmetic-border:has(> .fx-border-stormforged-1)::after {
+  content: "";
+  display: block;
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  inset-inline: 34px;
+  height: 2.5px;
+  border-radius: .6px;
+  opacity: .3;
+}
+.cosmetic-border:has(> .fx-border-stormforged-1)::before {
+  top: -1px;
+  background: linear-gradient(180deg, #20464f, #317f92 30%, #6bc4ce 51%, #397f89 72%, #1c3943);
+  transform-origin: left center;
+  animation: fx-border-stormforged-2 8s linear infinite;
+}
+.cosmetic-border:has(> .fx-border-stormforged-1)::after {
+  bottom: -1.5px;
+  background: linear-gradient(180deg, #1c3745, #2d657c 24%, #55a6bd 47%, #43899d 64%, #254958);
+  transform-origin: right center;
+  animation: fx-border-stormforged-3 8s linear infinite;
 }
 @keyframes fx-border-stormforged-1 {
-  0%, 100% { opacity: .32; }
-  12%, 25% { opacity: .83; }
-  43% { opacity: .24; }
-  58% { opacity: .49; }
-  77% { opacity: .16; }
+  0%, 100% { opacity: .29; }
+  10%, 35% { opacity: .69; }
+  54% { opacity: .36; }
+  73% { opacity: .21; }
 }
 @keyframes fx-border-stormforged-2 {
-  0% { transform: scale(.045, .96); opacity: 0; }
-  10% { transform: scale(.69, 1.1); opacity: 1; }
-  18% { transform: scale(1, 1.18); opacity: 1; }
-  25% { transform: translateX(48%) scale(.52, 1.04); opacity: .8; }
-  34%, 100% { transform: translateX(98%) scale(.02, .95); opacity: 0; }
+  0%, 100% { transform: scaleX(.045); opacity: .17; }
+  8% { transform: scaleX(.26); opacity: .87; }
+  20% { transform: scaleX(.74); opacity: 1; }
+  27%, 43% { transform: scaleX(1); opacity: .97; }
+  65% { transform: scaleX(1); opacity: 0; }
+  70% { transform: scaleX(.045); opacity: 0; }
 }
 @keyframes fx-border-stormforged-3 {
-  0%, 23% { transform: scale(.04, -1); opacity: 0; }
-  33% { transform: scale(.6, -1.05); opacity: .84; }
-  41% { transform: scale(1, -1.08); opacity: .97; }
-  47% { transform: translateX(-57%) scale(.43, -1.01); opacity: .7; }
-  57%, 100% { transform: translateX(-98%) scale(.02, -.97); opacity: 0; }
+  0%, 16%, 100% { transform: scaleX(.04); opacity: 0; }
+  23% { transform: scaleX(.22); opacity: .71; }
+  31% { transform: scaleX(.63); opacity: .95; }
+  39%, 52% { transform: scaleX(1); opacity: .93; }
+  76% { transform: scaleX(1); opacity: 0; }
+  81% { transform: scaleX(.04); opacity: 0; }
 }
+@media (prefers-reduced-motion: reduce) {
+  .cosmetic-border:has(> .fx-border-stormforged-1)::before,
+  .cosmetic-border:has(> .fx-border-stormforged-1)::after { animation: none; }
+}
+.motion-off .cosmetic-border:has(> .fx-border-stormforged-1)::before,
+.motion-off .cosmetic-border:has(> .fx-border-stormforged-1)::after { animation: none; }
 
-/* Celestial: ringed planet sweeps a 100 px orbit along the clear top edge. */
+/* Celestial: the four inlaid pins align in diagonal pairs. There is no socket
+   for the independent planet. Light stays on each fixed, painted engraving. */
 .fx-border-celestial-1::after { opacity: .28; animation: none; }
-.fx-border-celestial-2,
-.fx-border-celestial-3 { animation: none; opacity: 0; }
-.fx-border-celestial-4 { top: -12px !important; animation: fx-border-celestial-4 8s linear infinite; }
-@keyframes fx-border-celestial-4 {
-  0%, 100% { transform: translate(-30px, -2.4px) rotate(-11deg) scale(1); opacity: .94; }
-  12.5% { transform: translate(9px, -4.1px) rotate(-6deg) scale(1.09); opacity: 1; }
-  25% { transform: translate(44px, -2px) rotate(7deg) scale(1.06); opacity: 1; }
-  37.5% { transform: translate(51px, .8px) rotate(13deg) scale(.99); opacity: .96; }
-  50% { transform: translate(31px, 3.5px) rotate(12deg) scale(.83); opacity: .63; }
-  62.5% { transform: translate(-8px, 4.5px) rotate(5deg) scale(.79); opacity: .6; }
-  75% { transform: translate(-47px, 2px) rotate(-4deg) scale(.85); opacity: .77; }
-  87.5% { transform: translate(-52px, -.3px) rotate(-10deg) scale(.96); opacity: .94; }
+.cosmetic-border > .fx-border-celestial-2,
+.cosmetic-border > .fx-border-celestial-3,
+.cosmetic-border > .fx-border-celestial-4 {
+  display: none;
+  animation: none;
+}
+.cosmetic-border:has(> .fx-border-celestial-4) { container-type: normal; }
+
+@supports (mask-image: linear-gradient(black, transparent)) {
+  .cosmetic-border:has(> .fx-border-celestial-1)::before {
+    --celestial-pin-x: 67px; --celestial-pin-y: 16px; --celestial-pin-delay: 0s;
+  }
+  .cosmetic-border:has(> .fx-border-celestial-1)::after {
+    --celestial-pin-x: calc(100% - 85px); --celestial-pin-y: calc(100% - 12px); --celestial-pin-delay: .48s;
+  }
+  .fx-border-celestial-1::before {
+    --celestial-pin-x: calc(100% - 63px); --celestial-pin-y: 16px; --celestial-pin-delay: 1.05s;
+  }
+  .fx-border-celestial-1::after {
+    --celestial-pin-x: 83px; --celestial-pin-y: calc(100% - 12px); --celestial-pin-delay: 1.53s;
+  }
+
+  :is(.cosmetic-border:has(> .fx-border-celestial-1), .fx-border-celestial-1)::before,
+  :is(.cosmetic-border:has(> .fx-border-celestial-1), .fx-border-celestial-1)::after {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    pointer-events: none;
+    /* Pin centers are measured from the expanded nine-slice at native 1:3 scale. */
+    inset: -18px -10px -8px;
+    border: 0 solid transparent;
+    border-image: url("borders/celestial/points.webp") 90 270 66 270 / 30px 90px 22px 90px stretch;
+    background: radial-gradient(ellipse 15px 3.5px at var(--celestial-pin-x) var(--celestial-pin-y), #8dbeff99, #796ff64a 42%, transparent 100%);
+    mask-image: radial-gradient(ellipse 31px 8.5px at var(--celestial-pin-x) var(--celestial-pin-y), #000 47%, transparent);
+    filter: brightness(1.72) drop-shadow(0 0 1.5px #72aeff);
+    mix-blend-mode: screen;
+    opacity: .23;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :is(.cosmetic-border:has(> .fx-border-celestial-1), .fx-border-celestial-1)::before,
+    :is(.cosmetic-border:has(> .fx-border-celestial-1), .fx-border-celestial-1)::after {
+      animation: celestial-pin-align 6.4s ease-in-out var(--celestial-pin-delay) infinite;
+    }
+    .motion-off :is(.cosmetic-border:has(> .fx-border-celestial-1), .fx-border-celestial-1)::before,
+    .motion-off :is(.cosmetic-border:has(> .fx-border-celestial-1), .fx-border-celestial-1)::after {
+      animation: none;
+    }
+  }
+
+  @keyframes celestial-pin-align {
+    0%, 69%, 100% { opacity: .23; }
+    9%, 25% { opacity: 1; }
+    48% { opacity: .45; }
+  }
 }
 
 /* Tavern Sovereign: a draught swings real lanterns and foam tips off the mug. */
