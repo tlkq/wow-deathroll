@@ -80,20 +80,24 @@
   53%, 100% { opacity: 0; transform: translate(23%, 12%) scale(2.85, 2.18); }
 }
 
-/* Ragnaros Core: magma rolls clockwise out of the socket and back into it. */
-.fx-emblem-m_combustion-1 {
-  mix-blend-mode: screen;
-  clip-path: inset(12% round 17%);
-  transform-origin: 50% 49%;
-  animation: emblem-core-current 6.4s ease-in-out infinite;
+/* Ragnaros Core: a branching fault fills and cools inside the fixed socket.
+   The previous whole-heart transform is not part of the new sequence. */
+.cosmetic-emblem-stack > .fx-emblem-m_combustion-1 { animation: none; }
+.cosmetic-emblem-stack > .fx-ragnaros-core { display: none; }
+:where(:root[data-preview-motion="on"].cosmetic-ready-ragnaros-core body:not(.motion-off)) .cosmetic-emblem-stack > .fx-ragnaros-core {
+  visibility: visible;
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
-@keyframes emblem-core-current {
-  0%, 100% { opacity: .16; transform: rotate(-22deg) scale(.83); }
-  16% { opacity: .96; transform: rotate(0deg) scale(1.11); }
-  29% { opacity: .71; transform: rotate(21deg) scale(1.05, .91); }
-  45% { opacity: .44; transform: rotate(36deg) scale(.91); }
-  61% { opacity: 0; transform: rotate(45deg) scale(.76); }
-  74% { opacity: 0; transform: rotate(-22deg) scale(.83); }
+:where(:root[data-preview-motion="on"].cosmetic-ready-ragnaros-core body:not(.motion-off)) .fx-ragnaros-core-cels {
+  animation: emblem-ragnaros-veins 3.2s -.24s step-end infinite;
+}
+@keyframes emblem-ragnaros-veins {
+  0% { transform: translateY(0); animation-timing-function: steps(47); }
+  97.916667%, 100% { transform: translateY(-6204px); }
 }
 
 /* Lich Sovereign: the rim freezes bottom to top, then a crack cuts down the brow. */
@@ -266,28 +270,29 @@
   62% { transform: none; }
 }
 
-/* Grand Marshal Crest: the banners crack sharply, then fly out in the backwash. */
-.fx-emblem-m_warlord-1 {
-  transform-origin: 50% 20%;
-  animation: emblem-marshal-gust 7s ease-in-out infinite;
+/* Grand Marshal Crest: separately drawn cloth folds, with two different
+   gust trajectories. The shield and the crossed shafts never move. */
+.cosmetic-emblem-stack > :is(.fx-emblem-m_warlord-1, .fx-emblem-m_warlord-2) { animation: none; }
+.cosmetic-emblem-stack > .fx-grand-marshal-banners { display: none; }
+@supports selector(.cosmetic-emblem-stack:has(> .fx-grand-marshal-banners)) {
+  :where(:root[data-preview-motion="on"].cosmetic-ready-marshal-banners body:not(.motion-off)) .cosmetic-emblem-stack:has(> .fx-grand-marshal-banners) > .fx-emblem-m_warlord-1 {
+    visibility: hidden;
+  }
+  :where(:root[data-preview-motion="on"].cosmetic-ready-marshal-banners body:not(.motion-off)) .cosmetic-emblem-stack > .fx-grand-marshal-banners {
+    visibility: visible;
+    display: block;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  :where(:root[data-preview-motion="on"].cosmetic-ready-marshal-banners body:not(.motion-off)) .fx-grand-marshal-cels {
+    animation: emblem-marshal-cloth 3.2s -.24s step-end infinite;
+  }
 }
-.fx-emblem-m_warlord-2 {
-  mix-blend-mode: screen;
-  animation: emblem-marshal-steel 7s ease-in-out infinite;
-}
-@keyframes emblem-marshal-gust {
-  0%, 100% { transform: none; }
-  10% { transform: skewX(-10deg) scaleY(.93); }
-  21% { transform: skewX(7deg) scaleY(1.02); }
-  33% { transform: skewX(-5deg) scaleY(.975); }
-  47% { transform: skewX(3deg); }
-  70% { transform: none; }
-}
-@keyframes emblem-marshal-steel {
-  0%, 100% { opacity: .07; clip-path: inset(70% 0 0); }
-  12% { opacity: .87; clip-path: inset(16% 0 12%); }
-  23% { opacity: .65; clip-path: inset(0 0 41%); }
-  39%, 83% { opacity: 0; clip-path: inset(0 0 65%); }
+@keyframes emblem-marshal-cloth {
+  0% { transform: translateY(0); animation-timing-function: steps(39); }
+  97.5%, 100% { transform: translateY(-7098px); }
 }
 
 /* Titanforged Relic: two separate latches disengage and snap around a fixed crystal. */

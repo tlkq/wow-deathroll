@@ -30,16 +30,38 @@
   48%, 86% { transform: scale(.84, .69); opacity: .23; }
 }
 
-/* Dark Iron Forge: the red seams steadily heat, stay hot, then cool. */
+/* Keep the old dim seam drawing still in both modes. New material follows
+   the scoured channel from the upper left joint, not the whole frame. */
 .fx-border-darkiron-1::after {
   opacity: .42;
-  animation: fx-border-darkiron-1 9.2s ease-in-out infinite;
+  animation: none;
 }
-@keyframes fx-border-darkiron-1 {
-  0%, 100% { opacity: .42; }
-  15%, 32% { opacity: 1; }
-  55% { opacity: .55; }
-  79% { opacity: .14; }
+.cosmetic-border > .fx-darkiron-heat-clip { display: none; }
+:where(:root[data-preview-motion="on"].cosmetic-ready-darkiron body:not(.motion-off)) .cosmetic-border > .fx-darkiron-heat-clip {
+  display: block;
+  visibility: visible;
+  position: absolute;
+  overflow: hidden;
+  pointer-events: none;
+  top: -2px;
+  height: 13px;
+}
+.fx-darkiron-heat-corner {
+  left: -4px;
+  width: 30px;
+}
+.fx-darkiron-heat-rail {
+  left: 26px;
+  /* 369 native pixels out of the 942px stretch section. The image area
+     includes 4px of outset on each side, minus both 30px corners. */
+  width: max(0px, calc((100% - 52px) * (369 / 942)));
+}
+:where(:root[data-preview-motion="on"].cosmetic-ready-darkiron body:not(.motion-off)) .fx-darkiron-heat-cels {
+  animation: darkiron-formed-heat 5.6s -.24s step-end infinite;
+}
+@keyframes darkiron-formed-heat {
+  0% { transform: translateY(0); animation-timing-function: steps(47); }
+  97.916667%, 100% { transform: translateY(-2679px); }
 }
 
 /* Kirin Tor: the spell travels clockwise through the four carved glyphs. */
@@ -59,20 +81,40 @@
   29% { opacity: .39; }
 }
 
-/* Azeroth Epic: curling violet trails meet the first draught from each claw. */
+/* Amethyst Talon: one hook opens and breaks before the other claw curls.
+   Keep the original smoke drawing as the still fallback, not a second layer. */
 .fx-border-epic-1,
 .fx-border-epic-2 {
   top: -5.8px !important;
   transform-origin: 50% 83%;
   opacity: .62;
-  animation: fx-border-epic-1 8.6s linear infinite;
+  animation: none;
 }
-.fx-border-epic-2 { --fly: -16px; --mirror: -1; animation-delay: -.95s; }
-@keyframes fx-border-epic-1 {
-  0% { transform: translate(0, 1.6px) scale(var(--mirror, 1), .55); opacity: 0; }
-  12% { transform: translate(3px, 1px) scale(var(--mirror, 1), .9); opacity: .87; }
-  24% { transform: translate(calc(var(--fly, 18px) * .46), .15px) scale(calc(var(--mirror, 1) * 1.13), 1.04); opacity: 1; }
-  47%, 100% { transform: translate(var(--fly, 18px), -1px) scale(calc(var(--mirror, 1) * 1.24), .92); opacity: 0; }
+.cosmetic-border > .fx-amethyst-curl-clip { display: none; }
+@supports selector(.cosmetic-border:has(> .fx-amethyst-curl-clip)) {
+  :where(:root[data-preview-motion="on"].cosmetic-ready-amethyst body:not(.motion-off)) .cosmetic-border:has(> .fx-amethyst-curl-clip) > :is(.fx-border-epic-1, .fx-border-epic-2) {
+    visibility: hidden;
+  }
+  :where(:root[data-preview-motion="on"].cosmetic-ready-amethyst body:not(.motion-off)) .cosmetic-border > .fx-amethyst-curl-clip {
+    display: block;
+    visibility: visible;
+    position: absolute;
+    overflow: hidden;
+    pointer-events: none;
+    width: 48px;
+    height: 24px;
+    top: -11px;
+  }
+  /* The roots align with the painted prongs at (+2.2,-5) and (-1.7,-5). */
+  .fx-amethyst-curl-left { left: -2.5px; }
+  .fx-amethyst-curl-right { right: -3px; }
+  :where(:root[data-preview-motion="on"].cosmetic-ready-amethyst body:not(.motion-off)) .fx-amethyst-curl-cels {
+    animation: amethyst-drawn-curls 4.8s -.24s step-end infinite;
+  }
+}
+@keyframes amethyst-drawn-curls {
+  0% { transform: translateY(0); animation-timing-function: steps(47); }
+  97.916667%, 100% { transform: translateY(-3384px); }
 }
 
 /* Emerald Dreamweave: the two petals open and a broad trailing frond bends. */

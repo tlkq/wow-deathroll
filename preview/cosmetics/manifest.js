@@ -482,13 +482,7 @@ window.DR_COSMETIC_MANIFEST = {
       "id": "karazhan",
       "name": "Karazhan Spire",
       "tier": "epic",
-      "base": "backgrounds/karazhan/base.webp",
-      "layers": [
-        {
-          "src": "backgrounds/karazhan/nightwatch.webp",
-          "class": "fx-background-karazhan-1"
-        }
-      ],
+      "base": "backgrounds/karazhan/painted-complete.webp",
       "focus": "60% 50.4%"
     },
     {

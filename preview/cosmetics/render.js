@@ -13,6 +13,66 @@
   const px = (parts) => parts.map((n) => n + 'px').join(' ');
   const image = (layer, style = '') => `<img src="${attr(url(layer.src))}" alt="" loading="lazy" decoding="async"${layer.class ? ` class="${attr(layer.class)}"` : ''}${style ? ` style="${attr(style)}"` : ''}>`;
 
+  // WebKit may draw a missing-image tile for a failed SVG image. Start the
+  // optional rig only after its assets load; otherwise keep the original still.
+  const artRequested = new Set();
+  function prepareCosmeticArt(key, ...files) {
+    if (artRequested.has(key)) return;
+    artRequested.add(key);
+    Promise.all(files.map((file) => new Promise((resolve, reject) => {
+      const asset = new Image();
+      asset.onload = resolve;
+      asset.onerror = reject;
+      asset.src = url(file);
+    }))).then(() => document.documentElement.classList.add('cosmetic-ready-' + key), () => {});
+  }
+
+  const paintedStill = 'backgrounds/karazhan/painted-complete.webp';
+  let paintedRequested = false;
+  let paintedId = 0;
+  function preloadPaintedArt(src) {
+    return new Promise((resolve, reject) => {
+      const asset = new Image();
+      asset.onerror = reject;
+      asset.onload = () => {
+        if (asset.decode) asset.decode().then(resolve, reject);
+        else resolve();
+      };
+      asset.src = src;
+    });
+  }
+  function karazhanPainted(art) {
+    const folder = 'backgrounds/karazhan/';
+    const open = url(folder + 'painted-open.webp');
+    const cels = url(folder + 'painted-cels.webp');
+    if (!paintedRequested) {
+      paintedRequested = true;
+      // A failed or pending motion dependency never obscures the complete
+      // painted still. If even the new still fails, keep the original art.
+      const still = preloadPaintedArt(url(art.base)).then(() => {
+        document.documentElement.style.setProperty('--karazhan-painted-still-visible', 'visible');
+      });
+      Promise.all([still, preloadPaintedArt(open), preloadPaintedArt(cels)])
+        .then(() => document.documentElement.classList.add('cosmetic-ready-karazhan-painted'))
+        .catch(() => {});
+    }
+    const focus = 'object-position:' + art.focus;
+    const fallback = image({ src: folder + 'base.webp' }, focus)
+      + image({ src: folder + 'nightwatch.webp' }, focus);
+    const assembled = image({ src: art.base, class: 'fx-karazhan-painted-still' },
+      focus + ';visibility:var(--karazhan-painted-still-visible,hidden)');
+    const crop = 'karazhan-painted-' + (++paintedId);
+    return `<div class="cosmetic-bg-stack">${fallback}${assembled}
+      <svg class="fx-karazhan-painted-rig" viewBox="0 0 1280 256" visibility="hidden" aria-hidden="true" focusable="false">
+        <image href="${attr(open)}" width="1280" height="256"/>
+        <defs><clipPath id="${crop}"><rect x="512" y="143" width="266" height="113"/></clipPath></defs>
+        <g clip-path="url(#${crop})">
+          <image class="fx-karazhan-painted-cels" href="${attr(cels)}" x="510" y="141" width="2430" height="1053"/>
+        </g>
+      </svg>
+    </div>`;
+  }
+
   // Work in the painting's 1280 × 256 space. The iris and pupil share a rig;
   // ten individually painted poses redraw the rim and cheek around that axis.
   // Unique fragment IDs allow more than one copy at the same table.
@@ -73,27 +133,124 @@
     </svg>`;
   }
 
+  // Animate the authored material in plate coordinates, not the crucible or
+  // its old cutout. The fixed aperture shows exactly one 114 × 124 drawing.
+  let blackrockIndex = 0;
+  function blackrockPour() {
+    prepareCosmeticArt('blackrock', 'backgrounds/blackrock/flow-cels.webp');
+    const clip = 'blackrock-flow-' + (++blackrockIndex);
+    const cels = attr(url('backgrounds/blackrock/flow-cels.webp'));
+    return `<svg class="fx-blackrock-pour" viewBox="0 0 1280 256" visibility="hidden" aria-hidden="true" focusable="false">
+      <defs><clipPath id="${clip}"><rect x="714" y="116" width="114" height="124"/></clipPath></defs>
+      <g clip-path="url(#${clip})">
+        <image class="fx-blackrock-flow-cels" href="${cels}" x="714" y="116" width="114" height="5952"/>
+      </g>
+    </svg>`;
+  }
+
+  // Trace the actual west skyline in plate coordinates. Bats pass behind
+  // the painted stone; the smaller ones fly and stroke on separate phases.
+  let bloodcastleIndex = 0;
+  function bloodcastleFlight() {
+    prepareCosmeticArt('bloodcastle', 'backgrounds/bloodcastle/bat-cels.webp');
+    const id = 'bloodcastle-bat-' + (++bloodcastleIndex);
+    const cels = attr(url('backgrounds/bloodcastle/bat-cels.webp'));
+    const flock = ['far', 'mid', 'near'].map((distance) => `
+      <g class="fx-bloodcastle-bat fx-bloodcastle-${distance}">
+        <g clip-path="url(#${id}-cel)">
+          <image class="fx-bloodcastle-bat-cels" href="${cels}" x="-48" y="-36" width="1344" height="72"/>
+        </g>
+      </g>`).join('');
+    return `<svg class="fx-bloodcastle-flock" viewBox="0 0 1280 256" visibility="hidden" aria-hidden="true" focusable="false">
+      <defs>
+        <clipPath id="${id}-sky">
+          <path d="M0 0H781L780 31L776 62L771 57L768 46L766 76L759 89L755 88L752 70L751 61L748 77L747 88L744 90L744 103L738 113L735 110L733 97L731 107L729 119L723 127L721 121L718 111L716 96L714 114L712 124L707 127L705 119L703 125L701 129L700 143L692 147L689 141L687 134L685 143L680 146L679 160L672 166L667 167L664 160L662 163L661 169L654 175L650 180L586 182L581 166L572 159L570 144L565 157L561 165L558 180L0 182Z"/>
+        </clipPath>
+        <clipPath id="${id}-cel"><rect x="-48" y="-36" width="96" height="72"/></clipPath>
+      </defs>
+      <g clip-path="url(#${id}-sky)">${flock}</g>
+    </svg>`;
+  }
+
   function background(id) {
     const art = backgrounds.get(id);
     if (!art) return '';
+    if (id === 'karazhan' && art.base === paintedStill) return karazhanPainted(art);
     const layers = [{ src: art.base }, ...(art.layers || [])];
     const gaze = id === 'nyalotha' && layers.find((layer) => layer.class === 'fx-background-nyalotha-2');
     const rig = gaze ? nyalothaEye(art, gaze) : '';
     const artLayers = layers.map((layer) => image(layer, 'object-position:' + (layer.focus || art.focus || '60% 50%')));
     if (rig) artLayers.splice(1, 0, rig);  // The lower spires paint in front of the eye.
+    if (id === 'blackrock') artLayers.push(blackrockPour());
+    if (id === 'bloodcastle') artLayers.push(bloodcastleFlight());
     return `<div class="cosmetic-bg-stack">${artLayers.join('')}</div>`;
+  }
+
+  // The cavity changes shape and heat; the stone frame is still the
+  // unmodified emblem under it. Each crop is aligned to 256px emblem art.
+  let ragnarosIndex = 0;
+  function ragnarosCore() {
+    prepareCosmeticArt('ragnaros-core', 'emblems/m_combustion/core-cels.webp');
+    const clip = 'ragnaros-core-cel-' + (++ragnarosIndex);
+    const cels = attr(url('emblems/m_combustion/core-cels.webp'));
+    return `<svg class="fx-ragnaros-core" viewBox="0 0 256 256" visibility="hidden" aria-hidden="true" focusable="false">
+      <defs><clipPath id="${clip}"><rect x="43" y="70" width="162" height="132"/></clipPath></defs>
+      <g clip-path="url(#${clip})">
+        <image class="fx-ragnaros-core-cels" href="${cels}" x="43" y="70" width="162" height="6336"/>
+      </g>
+    </svg>`;
+  }
+
+  // The new folds replace the cloth in silk.webp, not its overlapping
+  // staff tips. Their original pixels are painted over the new cloth.
+  let marshalIndex = 0;
+  function marshalBanners() {
+    prepareCosmeticArt('marshal-banners', 'emblems/m_warlord/banner-cels.webp', 'emblems/m_warlord/banner-shafts.webp');
+    const clip = 'marshal-cloth-cel-' + (++marshalIndex);
+    const cels = attr(url('emblems/m_warlord/banner-cels.webp'));
+    const shafts = attr(url('emblems/m_warlord/banner-shafts.webp'));
+    return `<svg class="fx-grand-marshal-banners" viewBox="0 0 256 256" visibility="hidden" aria-hidden="true" focusable="false">
+      <defs><clipPath id="${clip}"><rect x="0" y="26" width="256" height="182"/></clipPath></defs>
+      <g clip-path="url(#${clip})">
+        <image class="fx-grand-marshal-cels" href="${cels}" x="0" y="26" width="256" height="7280"/>
+      </g>
+      <image href="${shafts}" width="256" height="256"/>
+    </svg>`;
   }
 
   function emblem(id) {
     const art = emblems.get(id);
     if (!art) return '';
     const layers = [{ src: art.base }, ...(art.layers || [])];
-    return `<span class="cosmetic-emblem-stack" data-tier="${attr(art.tier)}" aria-hidden="true">${layers.map((layer) => image(layer)).join('')}</span>`;
+    const rig = id === 'm_combustion' ? ragnarosCore() : id === 'm_warlord' ? marshalBanners() : '';
+    return `<span class="cosmetic-emblem-stack" data-tier="${attr(art.tier)}" aria-hidden="true">${layers.map((layer) => image(layer)).join('')}${rig}</span>`;
   }
 
   function borderClasses(id) {
     const art = borders.get(id);
     return art ? ` has-cosmetic-border cosmetic-border-${art.tier}` : '';
+  }
+
+  // The two wisps share a clock, not a shape. Clip each half of the atlas
+  // to its own root and paint the existing claw above both of them.
+  function amethystCurls() {
+    prepareCosmeticArt('amethyst', 'borders/epic/talon-cels.webp');
+    const atlas = attr(url('borders/epic/talon-cels.webp'));
+    return [['left', 0], ['right', 144]].map(([side, x]) => `
+      <svg class="fx-amethyst-curl-clip fx-amethyst-curl-${side}" viewBox="${x} 0 144 72" preserveAspectRatio="none" visibility="hidden" aria-hidden="true" focusable="false">
+        <image class="fx-amethyst-curl-cels" href="${atlas}" width="288" height="3456"/>
+      </svg>`).join('');
+  }
+
+  // A nine-slice corner and rail scale differently. Both sections sample
+  // the same authored heat cel in native border-image coordinates.
+  function darkironHeat() {
+    prepareCosmeticArt('darkiron', 'borders/darkiron/seam-cels.webp');
+    const atlas = attr(url('borders/darkiron/seam-cels.webp'));
+    return [['corner', 0, 111], ['rail', 111, 369]].map(([part, x, w]) => `
+      <svg class="fx-darkiron-heat-clip fx-darkiron-heat-${part}" viewBox="${x} 0 ${w} 57" preserveAspectRatio="none" visibility="hidden" aria-hidden="true" focusable="false">
+        <image class="fx-darkiron-heat-cels" href="${atlas}" width="480" height="2736"/>
+      </svg>`).join('');
   }
 
   function border(id) {
@@ -107,7 +264,9 @@
       const x = horiz === 'center' ? `left:calc(50% + ${(piece.x || 0) - piece.w / 2}px)` : `${horiz}:${piece.x || 0}px`;
       return image(piece, `width:${piece.w}px;height:${piece.h}px;${vert}:${piece.y || 0}px;${x}`);
     }).join('');
-    return `<span class="cosmetic-border" aria-hidden="true">${edgeHtml}${pieces}</span>`;
+    const curls = id === 'epic' ? amethystCurls() : '';
+    const heat = id === 'darkiron' ? darkironHeat() : '';
+    return `<span class="cosmetic-border" aria-hidden="true">${curls}${edgeHtml}${pieces}${heat}</span>`;
   }
 
   function titleAttributes(title, baseClass = 'cc-title') {

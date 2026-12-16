@@ -24,7 +24,6 @@
    the previewed layers. The game can also opt in against the OS setting. */
   /* Additive accents are cut to the active part of the scene and stay
      inside the background stacking context, under the name and perks. */
-  :where(body:not(.motion-off)) .cosmetic-bg-stack:has(> .fx-background-karazhan-1)::after,
   :where(body:not(.motion-off)) .cosmetic-bg-stack:has(> .fx-background-darkmoon-1)::before,
   :where(body:not(.motion-off)) .cosmetic-bg-stack:has(> .fx-background-darkmoon-1)::after,
   :where(body:not(.motion-off)) .cosmetic-bg-stack:has(> .fx-background-nordrassil-1)::before,
@@ -93,32 +92,106 @@
     86% { transform: scaleY(1) skewX(1deg); opacity: .66; }
   }
 
-  /* A loose raven breaks from its perch and banks without carrying the lamp. */
-  :where(body:not(.motion-off)) .cosmetic-bg-stack:has(> .fx-background-karazhan-1)::after {
-    --show-bg-focus: 60% 50.4%;
-    --show-bg-mask: linear-gradient(90deg, transparent 52%, #000 54% 58.5%, transparent 59.9%);
-    background-image: url("backgrounds/karazhan/nightwatch.webp");
-    animation: bg-show-lamp 9.7s ease-in-out -.6s infinite;
+  /* Karazhan's painted approach and suspended stones share a single camera.
+     Every frame is projected from the chipped stones, not a sliding strip. */
+  .cosmetic-bg-stack > .fx-karazhan-painted-rig { display: none; }
+  @supports (width: 1cqh) and (container-type: size) and selector(.cosmetic-bg-stack:has(> .fx-karazhan-painted-rig)) {
+    :where(:root[data-preview-motion="on"].cosmetic-ready-karazhan-painted body:not(.motion-off)) .cosmetic-bg-stack:has(> .fx-karazhan-painted-rig) {
+      container-type: size;
+    }
+    :where(:root[data-preview-motion="on"].cosmetic-ready-karazhan-painted body:not(.motion-off)) .cosmetic-bg-stack > .fx-karazhan-painted-rig {
+      display: block;
+      visibility: visible;
+      position: absolute;
+      width: max(100%, 500cqh);
+      height: max(100%, 20cqw);
+      left: min(0px, calc((100cqw - 500cqh) * .6));
+      top: min(0px, calc((100cqh - 20cqw) * .504));
+    }
+    :where(:root[data-preview-motion="on"].cosmetic-ready-karazhan-painted body:not(.motion-off)) .fx-karazhan-painted-cels {
+      animation: bg-karazhan-painted-cels 6.6s -.32s step-end infinite;
+    }
   }
-  :where(body:not(.motion-off)) .cosmetic-bg-stack > .fx-background-karazhan-1 {
-    --bird-mask: linear-gradient(90deg, transparent 59.3%, #000 60% 64%, transparent 66%);
-    -webkit-mask-image: var(--bird-mask);
-    mask-image: var(--bird-mask);
-    transform-origin: 61.6% 50%;
-    animation: bg-show-raven 9.7s ease-in-out -.65s infinite;
-  }
-  @keyframes bg-show-lamp {
-    0%, 100% { opacity: .48; }
-    20%, 37% { opacity: .92; }
-    64% { opacity: .56; }
-  }
-  @keyframes bg-show-raven {
-    0%, 100% { opacity: 0; }
-    0% { transform: translate(-11%, 19%) rotate(-17deg) scale(.83); }
-    10%, 44% { opacity: 1; }
-    29% { transform: translate(-3%, -8%) rotate(11deg) scale(1.3); }
-    51% { transform: translate(5%, -21%) rotate(19deg) scale(1.08); }
-    65%, 100% { transform: translate(17%, 5%) rotate(37deg) scale(.94); opacity: 0; }
+  @keyframes bg-karazhan-painted-cels {
+    0% { transform:translate(0px,0px); }
+    4.54545455% { transform:translate(-270px,0px); }
+    5.3030303% { transform:translate(-540px,0px); }
+    6.06060606% { transform:translate(-810px,0px); }
+    6.81818182% { transform:translate(-1080px,0px); }
+    7.57575758% { transform:translate(-1350px,0px); }
+    8.33333333% { transform:translate(-1620px,0px); }
+    9.09090909% { transform:translate(-1890px,0px); }
+    9.84848485% { transform:translate(-2160px,0px); }
+    10.60606061% { transform:translate(0px,-117px); }
+    11.36363636% { transform:translate(-270px,-117px); }
+    12.12121212% { transform:translate(-540px,-117px); }
+    12.87878788% { transform:translate(-810px,-117px); }
+    13.63636364% { transform:translate(-1080px,-117px); }
+    14.39393939% { transform:translate(-1350px,-117px); }
+    15.15151515% { transform:translate(-1620px,-117px); }
+    15.90909091% { transform:translate(-1890px,-117px); }
+    16.66666667% { transform:translate(-2160px,-117px); }
+    17.42424242% { transform:translate(0px,-234px); }
+    18.18181818% { transform:translate(-270px,-234px); }
+    18.93939394% { transform:translate(-540px,-234px); }
+    19.6969697% { transform:translate(-810px,-234px); }
+    20.45454545% { transform:translate(-1080px,-234px); }
+    21.21212121% { transform:translate(-1350px,-234px); }
+    21.96969697% { transform:translate(-1620px,-234px); }
+    22.72727273% { transform:translate(-1890px,-234px); }
+    23.48484848% { transform:translate(-2160px,-234px); }
+    24.24242424% { transform:translate(0px,-351px); }
+    25% { transform:translate(-270px,-351px); }
+    25.75757576% { transform:translate(-540px,-351px); }
+    26.51515152% { transform:translate(-810px,-351px); }
+    27.27272727% { transform:translate(-1080px,-351px); }
+    28.03030303% { transform:translate(-1350px,-351px); }
+    28.78787879% { transform:translate(-1620px,-351px); }
+    29.54545455% { transform:translate(-1890px,-351px); }
+    30.3030303% { transform:translate(-2160px,-351px); }
+    31.06060606% { transform:translate(0px,-468px); }
+    31.81818182% { transform:translate(-270px,-468px); }
+    32.57575758% { transform:translate(-540px,-468px); }
+    33.33333333% { transform:translate(-810px,-468px); }
+    34.09090909% { transform:translate(-1080px,-468px); }
+    56.06060606% { transform:translate(-1350px,-468px); }
+    56.81818182% { transform:translate(-1620px,-468px); }
+    57.57575758% { transform:translate(-1890px,-468px); }
+    58.33333333% { transform:translate(-2160px,-468px); }
+    59.09090909% { transform:translate(0px,-585px); }
+    59.84848485% { transform:translate(-270px,-585px); }
+    60.60606061% { transform:translate(-540px,-585px); }
+    61.36363636% { transform:translate(-810px,-585px); }
+    62.12121212% { transform:translate(-1080px,-585px); }
+    62.87878788% { transform:translate(-1350px,-585px); }
+    63.63636364% { transform:translate(-1620px,-585px); }
+    64.39393939% { transform:translate(-1890px,-585px); }
+    65.15151515% { transform:translate(-2160px,-585px); }
+    65.90909091% { transform:translate(0px,-702px); }
+    66.66666667% { transform:translate(-270px,-702px); }
+    67.42424242% { transform:translate(-540px,-702px); }
+    68.18181818% { transform:translate(-810px,-702px); }
+    68.93939394% { transform:translate(-1080px,-702px); }
+    69.6969697% { transform:translate(-1350px,-702px); }
+    70.45454545% { transform:translate(-1620px,-702px); }
+    71.21212121% { transform:translate(-1890px,-702px); }
+    71.96969697% { transform:translate(-2160px,-702px); }
+    72.72727273% { transform:translate(0px,-819px); }
+    73.48484848% { transform:translate(-270px,-819px); }
+    74.24242424% { transform:translate(-540px,-819px); }
+    75% { transform:translate(-810px,-819px); }
+    75.75757576% { transform:translate(-1080px,-819px); }
+    76.51515152% { transform:translate(-1350px,-819px); }
+    77.27272727% { transform:translate(-1620px,-819px); }
+    78.03030303% { transform:translate(-1890px,-819px); }
+    78.78787879% { transform:translate(-2160px,-819px); }
+    79.54545455% { transform:translate(0px,-936px); }
+    80.3030303% { transform:translate(-270px,-936px); }
+    81.06060606% { transform:translate(-540px,-936px); }
+    81.81818182% { transform:translate(-810px,-936px); }
+    82.57575758% { transform:translate(-1080px,-936px); }
+    83.33333333% { transform:translate(0px,0px); }
+    100% { transform:translate(0px,0px); }
   }
 
   /* Clockwork indexes, rests and engages again, pinned to the painted axle. */
@@ -210,31 +283,95 @@
     31%, 100% { transform: translate(-7%, 43%) scale(1.04); }
   }
 
-  :where(body:not(.motion-off)) .cosmetic-bg-stack > .fx-background-blackrock-1 {
-    filter: saturate(1.31) brightness(1.18);
-    mix-blend-mode: plus-lighter;
-    animation: bg-show-metal-pour 5.2s linear -.7s infinite;
+  /* Blackrock: the mouth and trough stay fixed; successive local drawings
+     feed into the stream, descend at different speeds and merge on impact. */
+  .cosmetic-bg-stack > .fx-blackrock-pour { display: none; }
+  @supports (width: 1cqh) and (container-type: size) and selector(.cosmetic-bg-stack:has(> .fx-blackrock-pour)) {
+    .cosmetic-bg-stack:has(> .fx-blackrock-pour) { container-type: size; }
+    :where(:root[data-preview-motion="on"].cosmetic-ready-blackrock body:not(.motion-off)) .cosmetic-bg-stack:has(> .fx-blackrock-pour) > .fx-background-blackrock-1 { visibility: hidden; }
+    :where(:root[data-preview-motion="on"].cosmetic-ready-blackrock body:not(.motion-off)) .cosmetic-bg-stack > .fx-blackrock-pour {
+      /* Match the plate's 5:1 cover and 60% 50% focus in all card sizes. */
+      display: block;
+      visibility: visible;
+      position: absolute;
+      width: max(100%, 500cqh);
+      height: max(100%, 20cqw);
+      left: min(0px, calc((100cqw - 500cqh) * .6));
+      top: min(0px, calc((100cqh - 20cqw) * .5));
+    }
+    :where(:root[data-preview-motion="on"].cosmetic-ready-blackrock body:not(.motion-off)) .fx-blackrock-flow-cels {
+      animation: bg-blackrock-metal 3.2s step-end -.24s infinite;
+    }
   }
-  @keyframes bg-show-metal-pour {
-    0% { transform: translate(-.85%, -18%); opacity: 0; }
-    13% { opacity: .69; }
-    38% { opacity: 1; }
-    70% { opacity: .69; }
-    100% { transform: translate(1.05%, 23%); opacity: 0; }
+  @keyframes bg-blackrock-metal {
+    0% { transform: translateY(0); animation-timing-function: steps(47); }
+    97.916667%, 100% { transform: translateY(-5828px); }
   }
 
-  /* A flock crosses the lit face of the moon, dipping and banking. */
-  :where(body:not(.motion-off)) .cosmetic-bg-stack > .fx-background-bloodcastle-1 {
-    transform-origin: 55% 34%;
-    filter: contrast(1.2);
-    animation: bg-show-moon-flock 8.7s ease-in-out -.69s infinite;
+  /* The original silhouettes remain for Motion Off. With motion enabled,
+     three independent bats cross the red moon without moving the painting. */
+  .cosmetic-bg-stack > .fx-bloodcastle-flock { display: none; }
+  @supports (width: 1cqh) and (container-type: size) and selector(.cosmetic-bg-stack:has(> .fx-bloodcastle-flock)) {
+    :where(:root[data-preview-motion="on"].cosmetic-ready-bloodcastle body:not(.motion-off)) .cosmetic-bg-stack:has(> .fx-bloodcastle-flock) { container-type: size; }
+    :where(:root[data-preview-motion="on"].cosmetic-ready-bloodcastle body:not(.motion-off)) .cosmetic-bg-stack:has(> .fx-bloodcastle-flock) > .fx-background-bloodcastle-1 { visibility: hidden; }
+    :where(:root[data-preview-motion="on"].cosmetic-ready-bloodcastle body:not(.motion-off)) .cosmetic-bg-stack > .fx-bloodcastle-flock {
+      /* Match the 5:1 plate cover and its 60% 29% focus. */
+      display: block;
+      visibility: visible;
+      position: absolute;
+      width: max(100%, 500cqh);
+      height: max(100%, 20cqw);
+      left: min(0px, calc((100cqw - 500cqh) * .6));
+      top: min(0px, calc((100cqh - 20cqw) * .29));
+      --bloodcastle-pass: 5.6s linear -.55s infinite;
+    }
+    :where(:root[data-preview-motion="on"].cosmetic-ready-bloodcastle body:not(.motion-off)) .fx-bloodcastle-near {
+      animation: bg-bloodcastle-near var(--bloodcastle-pass);
+      --beat: .44s -.16s;
+    }
+    :where(:root[data-preview-motion="on"].cosmetic-ready-bloodcastle body:not(.motion-off)) .fx-bloodcastle-mid {
+      animation: bg-bloodcastle-mid var(--bloodcastle-pass);
+      --beat: .39s -.04s;
+    }
+    :where(:root[data-preview-motion="on"].cosmetic-ready-bloodcastle body:not(.motion-off)) .fx-bloodcastle-far {
+      animation: bg-bloodcastle-far var(--bloodcastle-pass);
+      --beat: .48s -.28s;
+    }
+    :where(:root[data-preview-motion="on"].cosmetic-ready-bloodcastle body:not(.motion-off)) .fx-bloodcastle-bat-cels {
+      animation: bg-bloodcastle-beat var(--beat) step-end infinite;
+    }
   }
-  @keyframes bg-show-moon-flock {
-    0%, 100% { transform: translate(-4.5%, 10%) rotate(-12deg) scale(.9); }
-    19% { transform: translate(-.7%, -4%) rotate(7deg) scale(1.12); }
-    38% { transform: translate(4%, -10%) rotate(17deg) scale(1.22); }
-    59% { transform: translate(5.1%, 8%) rotate(4deg) scale(1.07); }
-    79% { transform: translate(1%, 17%) rotate(-12deg) scale(.93); }
+  @keyframes bg-bloodcastle-beat {
+    0% { transform: translateX(0); animation-timing-function: steps(13); }
+    92.857143%, 100% { transform: translateX(-1248px); }
+  }
+  /* Hold outside the sky aperture at both ends, so none of the three
+     independent wing clocks need to reset in the visible scene. */
+  @keyframes bg-bloodcastle-near {
+    0% { transform: translate(807px,124px) rotate(3deg) scale(.58); }
+    7.5% { transform: translate(772px,113px) rotate(7deg) scale(.605); }
+    14.2857% { transform: translate(748px,104px) rotate(4deg) scale(.62); }
+    21.4286% { transform: translate(722px,87px) rotate(14deg) scale(.62); }
+    27.6786% { transform: translate(710px,65px) rotate(24deg) scale(.605); }
+    33.9286% { transform: translate(703px,28px) rotate(29deg) scale(.578); }
+    41.7857%, 100% { transform: translate(697px,-38px) rotate(26deg) scale(.55); }
+  }
+  @keyframes bg-bloodcastle-mid {
+    0%, 8.5714% { transform: translate(801px,144px) rotate(-5deg) scale(.465); }
+    16.0714% { transform: translate(759px,135px) rotate(-4deg) scale(.48); }
+    23.2143% { transform: translate(725px,123px) rotate(2deg) scale(.47); }
+    30% { transform: translate(696px,108px) rotate(8deg) scale(.46); }
+    36.4286% { transform: translate(678px,79px) rotate(16deg) scale(.44); }
+    43.2143% { transform: translate(669px,40px) rotate(21deg) scale(.43); }
+    51.7857%, 100% { transform: translate(663px,-37px) rotate(24deg) scale(.43); }
+  }
+  @keyframes bg-bloodcastle-far {
+    0%, 21.0714% { transform: translate(803px,98px) rotate(9deg) scale(.355); }
+    27.8571% { transform: translate(772px,86px) rotate(2deg) scale(.36); }
+    34.2857% { transform: translate(749px,69px) rotate(17deg) scale(.36); }
+    39.8214% { transform: translate(734px,49px) rotate(21deg) scale(.37); }
+    46.4286% { transform: translate(723px,18px) rotate(26deg) scale(.365); }
+    53.5714%, 100% { transform: translate(720px,-32px) rotate(24deg) scale(.345); }
   }
 
   /* The eye comes alive quickly, then holds a stare. No pulsing tree. */
