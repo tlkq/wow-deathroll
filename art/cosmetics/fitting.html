@@ -4,11 +4,11 @@
 <title>Cosmetics fitting room</title>
 <link rel="stylesheet" href="../../styles.css"><link rel="stylesheet" href="../../lobby.css"><link rel="stylesheet" href="effects.css">
 <style>
-  body { display: block; padding: 16px; background: #10100f; color: #eee; font: 14px/1.5 system-ui, sans-serif; }
+  body { display: block; padding: 24px; background: #10100f; color: #eee; font: 14px/1.5 system-ui, sans-serif; }
   h2 { margin: 26px 0 8px; font-size: 18px; } h3 { margin: 14px 0 6px; font-size: 13px; color: #aaa; font-weight: 500; }
   .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
   .controls select, .controls button { min-height: 38px; padding: 6px 10px; font: inherit; color: #eee; background: #262422; border: 1px solid #555; border-radius: 6px; }
-  .size { margin-bottom: 14px; max-width: 100%; }
+  .size { margin: 24px 0 28px; max-width: 100%; }
   .fit { position: relative; isolation: isolate; border: 0 !important; overflow: visible !important; background: none !important; box-shadow: none !important; border-radius: 10px; min-height: 0 !important; }
   .fit.seat { display: grid; grid-template: 1fr 1fr / auto minmax(0,1fr) auto; gap: 0 9px; align-items: center; padding: 5px 12px 5px 10px; }
   .fit.is-tiny { padding-block: 2px; } .fit.is-tiny .seat-top { height: 18px; } .fit.is-tiny .seat-line { height: 17px; } .fit.is-tiny .cc-perks { height: 18px; } .fit.is-tiny .cc-perks i { width: 14px; height: 14px; }
@@ -22,7 +22,7 @@
   .fit-emblem { position: relative; grid-row: 1 / 3; aspect-ratio: 1; }
   .fit-emblem img { position: absolute; inset: 0; width: 100%; height: 100%; }
   .fit .cc-perks i { display: block; width: 17px; height: 17px; border-radius: 4px; background: #57524a; border: 1px solid #777; }
-  .wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px 14px; } .wall small { display: block; margin-top: 4px; color: #bbb; }
+  .wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 34px 30px; } .wall small { display: block; margin-top: 12px; color: #bbb; }
   .emblems { display: flex; flex-wrap: wrap; gap: 16px; } .emblems .fit-emblem { display: inline-block; max-height: none; margin-right: 6px; vertical-align: bottom; }
 </style>
 <body>

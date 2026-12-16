@@ -41,7 +41,7 @@ Study real WoW item icons, armor and zone paintings before drawing. Look at how 
 - **Dark and serious.** Deep shadows, worn steel, old gold, muted color. Bright color only where there is magic or light.
 - **Hand-painted.** Visible brush planes, painted edge highlights, color inside the shadows.
 - **One strong light** from the top left, and a colored rim light on the other side.
-- **Objects fill the frame**, usually on a diagonal, over a simple dark background.
+- **Objects fill the frame**, usually on a diagonal. On weapons, the part that matters (head, blade) fills most of the icon, so keep handles short enough.
 - **Well made.** Weapons, armor and crests are symmetrical and built correctly: handles meet the exact middle of a hammer head, matching ends are the same size, blades run straight, bands line up. They look like a master smith made them.
 - **A little wear, on the surface only.** One or two small nicks. Wear never bends, tilts or lopsides the object.
 - **Few colors.** One main hue, one accent.
@@ -50,7 +50,7 @@ Use WoW as reference, and draw everything new. Do not trace, extract, paint over
 
 ### How to make it
 
-Paintings come from an image model, never from SVG or code. The first `style-sheet.png` was rejected, so do not use it as a reference. Once the owner approves new style test pieces, pass those in as reference images every time, so 150 pieces look like one set. Expect to throw most results away, and fix the keepers by hand: clean edges, remove noise, repaint anything that melts at card size. Code is for flat silhouettes, layers and motion.
+Paintings come from an image model, never from SVG or code. The approved look is in `art/cosmetics/style-test/`: hammer 1 in `hammer-options.png`, Dalaran 3 in `dalaran-options.png`, and the dragons in `docs/cosmetics/dragon-originals.webp`. Pass the closest of those in as a reference image every time, so the whole set looks like one artist made it. Match the style, not the subject or the colors. The old `style-sheet.png` was rejected, so never use it. Expect to throw most results away, and fix the keepers by hand: clean edges, remove noise, repaint anything that melts at card size. Code is for flat silhouettes, layers and motion.
 
 ### Signs it has gone wrong
 
@@ -132,13 +132,7 @@ Class names in `effects.css` are `fx-<kind>-<id>-<n>`. Keyframes use the same na
 
 ## Order of work
 
-1. **Samples, then stop.** The 11 pieces marked **S** in `ITEMS.md`. Commit, push, and wait for approval.
-2. Borders.
-3. Emblems.
-4. Backgrounds.
-5. Title lettering.
-
-Commit in small batches. Never start a phase before the last one is approved.
+Follow `BATCHES.md`, one batch at a time, top to bottom. Tick the batch when it is pushed, then stop.
 
 Directions in `ITEMS.md` are a starting point. If you have a better idea for a piece, do it and say why in the commit message. The tier rules and sizes are fixed.
 

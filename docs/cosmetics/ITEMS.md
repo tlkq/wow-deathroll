@@ -32,7 +32,7 @@ One direction per piece. The `id` never changes, because players' saves point at
 
 | id | Name | Direction |
 |---|---|---|
-| `dalaran` **S** | Arcane Dalaran | A floating city of tall, slender violet-roofed spires on one huge rock, small lit windows for scale. Solid storm clouds, dark on the left. First real scene tier: one clear subject. |
+| `dalaran` **S** | Arcane Dalaran | A floating city of tall, slender violet-roofed spires on one huge rock, small lit windows for scale. Solid storm clouds, dark on the left. First real scene tier: one clear subject. APPROVED: Dalaran 3 in `dalaran-options.png`. Use it as it is. |
 | `shadowfang` | Shadowfang Moon | A crooked keep on a cliff against a huge moon. |
 | `nagrand` | Nagrand Skies | Floating grass islands with waterfalls falling into nothing. |
 | `winterspring` | Winterspring Aurora | Snow pines under a green aurora. |
@@ -131,7 +131,7 @@ One direction per piece. The `id` never changes, because players' saves point at
 | `crown` | Trade Crown | Heavy goblin crown, crooked gems. |
 | `eye` | Fel Eye | Slit eye in cracked green stone. |
 | `owl` | Arcane Owl | Owl head made of folded violet feathers. |
-| `hammer` **S** | Light Hammer | Regal two-faced paladin hammer, perfectly symmetrical, handle dead center. Polished steel, gold trim, one light gem in the middle. |
+| `hammer` **S** | Light Hammer | APPROVED: hammer 1 in `hammer-options.png`. Use it as it is. |
 | `moon` | Elune Crescent | Silver crescent with a hanging charm. |
 | `sun` | Sunwell Sigil | Gold sun disc, chunky rays. |
 | `thorn` | Bramble Rose | Black rose, thick thorns. |
@@ -230,14 +230,15 @@ One direction per piece. The `id` never changes, because players' saves point at
 | `bloodmoon` | Blood Moon Eclipse | Black gothic ironwork, red moon at the top. | Moon goes through its phases |
 | `obsidian` | Black Dragonflight | Overlapping black dragon scales, lava underneath. | Scales lift in a wave, lava shows |
 
-### Legendary (4)
+### Legendary (5)
 
 | id | Name | Build | Its own effect |
 |---|---|---|---|
 | `sunwell` | Sunwell Radiant | Gold phoenix wings wrapping both ends. | Feathers catch light, motes rise |
 | `legendary` | Sulfuras Gold | Molten gold hammer-work, a hammer head at one end. | Metal drips and re-forms, sparks |
 | `voidwhisper` | Old God Void | Tentacles gripping the card, small eyes between them. | Tentacles curl, eyes blink at random |
-| `shadowflame` **S** | Shadowflame Crown | THE DRAGON. A black dragon snakes all the way round, head on the top edge just left of the Rolling tag, facing left, about 48 x 24 CSS pixels so it does not cover the background's subject. The body runs right, down the side, along the bottom and tapers to a tail at the left. Thick overlapping scales painted like the head, passing over and under the card's edge in places. Not an even tube or a chain. Head, neck and back arch up above the card, and the bend bulges out past the right side. | Body slides along the edge, eyes glow, purple-black fire breath now and then |
+| `shadowflame` **S** | Shadowflame Crown | THE DRAGON. APPROVED design: Ironmaw, the middle one in `dragon-originals.webp`. A black dragon snakes all the way round, head on the top edge just left of the Rolling tag, facing left, about 48 x 24 CSS pixels so it does not cover the background's subject. The body runs right, down the side, along the bottom and tapers to a tail at the left. Thick overlapping scales painted like the head, passing over and under the card's edge in places. Not an even tube or a chain. Head, neck and back arch up above the card, and the bend bulges out past the right side. | Body slides along the edge, eyes glow, purple-black fire breath now and then |
+| `nightfin` **S** | Nightfin (new, unlock: Justin to decide) | APPROVED design: the bottom one in `dragon-originals.webp`. Violet finned dragon with a pale mane, wrapped round the card the same way as Shadowflame. | Mane and fins drift as if underwater, eye glows |
 
 ### Mythic (5)
 
