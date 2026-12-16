@@ -87,7 +87,7 @@ window.DeathrollSaves = (() => {
     function describe(data) {
       const a = data.character;
       const runs = Object.entries(data.runs).map(([slot,s]) => (slot === 'daily' ? 'Daily' : 'Gauntlet') + ' boss ' + (s.stage+1));
-      return a.name + ' · Level ' + a.level + ' · ' + a.gold.toLocaleString() + 'g · ' + a.achievements.length + ' achievements' +
+      return a.name + ' · Level ' + a.level + ' · ' + a.gold.toLocaleString() + 'g · ' + a.achievements.length + (a.achievements.length === 1 ? ' achievement' : ' achievements') +
         (runs.length ? ' · ' + runs.join(' · ') : ' · No active runs');
     }
     async function download(key, data = snapshot(key)) {
@@ -112,11 +112,11 @@ window.DeathrollSaves = (() => {
       return envelope.data;
     }
     // No awaits between the final revision check and the writes. Roll back on a storage error.
-    function install(data, expected, pin = '', cloud = false) {
+    function install(data, expected, pin = '', cloud = false, note = '') {
       const key = validate(data), records = all(), prior = current(key);
       check(canRestore(), 'Save and exit the table before restoring a character.');
-      check(!active() || active() === key,'Sign out before restoring a different character.');
-      check(!prior || active() === key,'Sign in to this local character first, then restore from Profile → Account.');
+      check(cloud || !active() || active() === key,'Sign out before restoring a different character.');
+      check(cloud || !prior || active() === key,'Sign in to this local character first, then restore from Profile → Account.');
       check(!prior || prior.id === data.character.id,'Another character already uses that name on this device. No saves were changed.');
       check(!Object.values(records).some(a => a.id === data.character.id && a.name.toLowerCase() !== key));
       check((prior ? canonical(snapshot(key)) : null) === expected,'This character changed. Reopen the save before restoring.');
@@ -140,7 +140,22 @@ window.DeathrollSaves = (() => {
         throw new Error('Not enough browser storage to restore safely. Free some space and retry.');
       }
       if (!cloud) game.changed(key);
-      game.activate(key);
+      game.activate(key, note);
+    }
+    // Make room for a different character with the same name: "Thrall" becomes "Thrall 2", runs and all.
+    function setAside(key) {
+      const records = all(), old = records[key];
+      let n = 2, name;
+      do { name = old.name.slice(0, 17 - String(n).length).trim() + ' ' + n; n++; } while (Object.hasOwn(records, name.toLowerCase()));
+      const next = name.toLowerCase(), move = (from, to) => {
+        const raw = localStorage.getItem(from);
+        if (raw !== null) { localStorage.setItem(to, raw); localStorage.removeItem(from); }
+      };
+      records[next] = {...old, name}; delete records[key];
+      localStorage.setItem(store, JSON.stringify(records));
+      for (const slot of slots) move(runKey(slot,key), runKey(slot,next));
+      move(previous(key), previous(next));
+      return next;
     }
     function panel(root,key) {
       const area = document.createElement('section');
@@ -186,7 +201,7 @@ window.DeathrollSaves = (() => {
       if(q('[data-undo]'))q('[data-undo]').onclick=()=>attempt(()=>show(JSON.parse(localStorage.getItem(previous(key)))));
       return area;
     }
-    return {panel,download,snapshot,validate,usable,describe,install,digest,canonical,current,previous};
+    return {panel,download,snapshot,validate,usable,setAside,describe,install,digest,canonical,current,previous};
   }
   return {init};
 })();

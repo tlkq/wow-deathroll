@@ -349,7 +349,7 @@
   const setActiveAccount = (key) => {
     ui.activeAcctKey = key;
     if(key) cloud?.changed(key,0);
-    else cloud?.logout().catch(()=>showToast('Cloud','Sign-out incomplete','Check your connection and sign out again.'));
+    else cloud?.switched();
     if (key) sessionStorage.setItem(SESSION_ACCT_KEY, key);
     else sessionStorage.removeItem(SESSION_ACCT_KEY);
   };
@@ -4165,8 +4165,7 @@
   function initTransfers() {
     if (!window.DeathrollSaves) return;
     const game = {
-      ready: client => { cloud=client; if(el.modalProfile.open && ui.activeProfileTab==='account')renderProfileModal(); },
-      notify: message => showToast('Cloud save','Sync paused',message),
+      notify: message => showToast('Cloud save','Needs a look',message),
       store: ACCOUNTS_KEY, runKey, schema: ACCOUNT_SCHEMA, preview: IS_PREVIEW,
       active: () => ui.activeAcctKey,
       canRestore: () => !room && el.viewTable.hidden,
@@ -4184,12 +4183,12 @@
           (!s.draftOffer || (Array.isArray(s.draftOffer.picks) && s.draftOffer.picks.every(p=>has(PERKS,p.id))));
       },
       changed: key => cloud?.changed(key),
-      activate(key) {
+      activate(key, note) {
         if (el.modalProfile.open) el.modalProfile.close();
         accounts=loadAccounts();
         setActiveAccount(key);
         showLobbyView();
-        showToast('Character save', 'Restored', 'Your character is ready.');
+        showToast('Character save', accounts[key]?.name || 'Restored', note || 'Your character is ready.');
       }
     };
     transfers=DeathrollSaves.init(game);

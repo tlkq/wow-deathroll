@@ -2742,3 +2742,12 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
     .wager-drawer .chip {font-size:11px;padding:4px 5px}
   }
 }
+
+/* Cloud saves */
+.save-code { margin: 0; padding: 12px 8px; text-align: center; font-family: var(--font-mono); font-size: clamp(15px, 4.6vw, 20px); font-weight: 700; letter-spacing: .04em; color: var(--gold); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-md); user-select: all; -webkit-user-select: all; overflow-wrap: anywhere; }
+.save-code-input { font-family: var(--font-mono); text-transform: uppercase; text-align: center; }
+.save-row { display: flex; flex-wrap: wrap; gap: 7px; }
+.save-row > button { flex: 1; }
+.save-row > .form-error { flex-basis: 100%; }
+.save-version { padding: 10px 12px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-md); font-size: 13px; line-height: 1.45; display: grid; gap: 3px; }
+.save-version p { margin: 0; }

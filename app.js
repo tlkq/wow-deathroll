@@ -271,6 +271,7 @@
       const stored = JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || '{}') || {};
       if (key && accounts[key]) stored[key] = accounts[key];
       localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(stored));
+      cloud?.changed(key);
     } catch {}
   };
 
@@ -347,6 +348,8 @@
   const activeAccount = () => (ui.activeAcctKey && accounts[ui.activeAcctKey]) ? accounts[ui.activeAcctKey] : null;
   const setActiveAccount = (key) => {
     ui.activeAcctKey = key;
+    if(key) cloud?.changed(key,0);
+    else cloud?.switched();
     if (key) sessionStorage.setItem(SESSION_ACCT_KEY, key);
     else sessionStorage.removeItem(SESSION_ACCT_KEY);
   };
@@ -1041,10 +1044,11 @@
         peek: ui.runPeek, flags: ui.roundFlags, settledSeq: ui.settledSeq, room
       }));
       sessionStorage.setItem(OPEN_RUN_KEY, runKey(runSlot(run)));
+      cloud?.changed(ui.activeAcctKey);
     } catch {}
   }
   function forgetRun(slot, acctKey = ui.activeAcctKey) {
-    try { localStorage.removeItem(runKey(slot, acctKey)); } catch {}
+    try { localStorage.removeItem(runKey(slot, acctKey)); cloud?.changed(acctKey); } catch {}
   }
   function savedRun(slot) {
     let s; try { s = JSON.parse(localStorage.getItem(runKey(slot)) || 'null'); } catch { return null; }
@@ -3588,6 +3592,7 @@
         return;
       }
       const fresh = createAccountRecord(acct.name, acct.cls, '', 'die', 'goldshire');
+      fresh.id = acct.id;
       fresh.pinHash = acct.pinHash; fresh.lastRoundId = acct.lastRoundId;
       Object.keys(CLAIM_REWARDS).forEach((k) => {
         if (acct[k]) {
@@ -3687,6 +3692,7 @@
   }
 
   function showLobbyView() {
+    cloud?.changed(ui.activeAcctKey);
     const acct = activeAccount(); if (!acct) { showAuthView(); return; }
     flushRoll(); closeTransport(); forgetHostedRoom(); sessionStorage.removeItem(OPEN_RUN_KEY); room = null; ui.roomCode = null; ui.isHost = false;
     el.viewAuth.hidden = true; el.viewTable.hidden = true; el.viewLobby.hidden = false;
@@ -4159,11 +4165,12 @@
   function initTransfers() {
     if (!window.DeathrollSaves) return;
     const game = {
+      notify: message => showToast('Cloud save','Needs a look',message),
       store: ACCOUNTS_KEY, runKey, schema: ACCOUNT_SCHEMA, preview: IS_PREVIEW,
       active: () => ui.activeAcctKey,
       canRestore: () => !room && el.viewTable.hidden,
       validClass: cls => typeof cls === 'string' && has(WOW_CLASSES, cls),
-      normalize: normalizeAccount,
+      normalize: normalizeAccount, migrate: migrateAccount,
       pinHash: pin => pin ? simpleHash(pin) : '',
       validRun(slot,s) {
         const {run,room:r}=s;
@@ -4176,12 +4183,12 @@
           (!s.draftOffer || (Array.isArray(s.draftOffer.picks) && s.draftOffer.picks.every(p=>has(PERKS,p.id))));
       },
       changed: key => cloud?.changed(key),
-      activate(key) {
+      activate(key, note) {
         if (el.modalProfile.open) el.modalProfile.close();
         accounts=loadAccounts();
         setActiveAccount(key);
         showLobbyView();
-        showToast('Character save', 'Restored', 'Your character is ready.');
+        showToast('Character save', accounts[key]?.name || 'Restored', note || 'Your character is ready.');
       }
     };
     transfers=DeathrollSaves.init(game);

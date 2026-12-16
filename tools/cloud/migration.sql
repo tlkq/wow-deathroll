@@ -1,37 +1,46 @@
--- Deathroll cloud v1. Apply in a dedicated Supabase project.
--- No table access from the browser. The owner is always the verified JWT subject.
+-- Deathroll cloud saves, keyed by a private save code. Apply in a dedicated Supabase project.
+-- The browser can only call three functions, and each one needs the full code.
+-- Only a hash of the code is stored, so the table never reveals a working code.
 begin;
 create schema if not exists deathroll_private;
 revoke all on schema deathroll_private from public, anon, authenticated;
-create table if not exists deathroll_private.characters (
-  owner_id uuid not null references auth.users(id) on delete cascade,
+create table if not exists deathroll_private.saves (
+  code_hash bytea not null,
   environment text not null check (environment in ('preview','live')),
   revision bigint not null check (revision > 0),
   snapshot jsonb not null,
+  created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  primary key(owner_id,environment)
+  primary key(code_hash,environment)
 );
-alter table deathroll_private.characters enable row level security;
-revoke all on deathroll_private.characters from public,anon,authenticated;
+alter table deathroll_private.saves enable row level security;
+revoke all on deathroll_private.saves from public,anon,authenticated;
 
-create or replace function public.deathroll_read(p_env text)
+-- 16 characters from a 32-letter alphabet: 80 random bits.
+create or replace function deathroll_private.code_key(p_code text)
+returns bytea language plpgsql immutable set search_path = ''
+as $$
+begin
+  if p_code is null or p_code !~ '^[0-9A-HJKMNP-TV-Z]{16}$' then raise exception 'Invalid save code'; end if;
+  return pg_catalog.sha256(pg_catalog.convert_to('deathroll:' || p_code,'UTF8'));
+end;
+$$;
+create or replace function public.deathroll_code_read(p_env text,p_code text)
 returns jsonb language sql stable security definer set search_path = ''
 as $$
   select jsonb_build_object('revision',revision,'snapshot',snapshot,'updated',updated_at)
-  from deathroll_private.characters
-  where owner_id = auth.uid() and environment = p_env;
+  from deathroll_private.saves
+  where code_hash = deathroll_private.code_key(p_code) and environment = p_env;
 $$;
-create or replace function public.deathroll_save(p_env text,p_expected bigint,p_snapshot jsonb)
+create or replace function public.deathroll_code_save(p_env text,p_code text,p_expected bigint,p_snapshot jsonb)
 returns bigint language plpgsql security definer set search_path = ''
 as $$
 declare
-  who uuid := auth.uid();
+  k bytea := deathroll_private.code_key(p_code);
   result bigint;
 begin
-  if who is null or not exists (select 1 from auth.users where id=who and email_confirmed_at is not null)
-    then raise exception 'Verified email required'; end if;
   if p_env is null or p_env not in ('preview','live') or p_expected is null or p_expected < 0
-     or p_snapshot is null or octet_length(p_snapshot::text)>1048576
+     or p_snapshot is null or octet_length(p_snapshot::text) > 262144
      or p_snapshot->>'format' is distinct from 'deathroll'
      or p_snapshot->>'version' is distinct from '1'
      or p_snapshot->>'env' is distinct from p_env
@@ -41,22 +50,35 @@ begin
      or (p_snapshot->'character') ? 'pinHash'
     then raise exception 'Invalid character save'; end if;
   if p_expected = 0 then
-    insert into deathroll_private.characters(owner_id,environment,revision,snapshot)
-    values(who,p_env,1,p_snapshot) on conflict do nothing returning revision into result;
+    -- The key in the game is public, so cap how many saves a stranger could create.
+    if (select count(*) from deathroll_private.saves) >= 200 then raise exception 'Cloud saves are full'; end if;
+    insert into deathroll_private.saves(code_hash,environment,revision,snapshot)
+    values(k,p_env,1,p_snapshot) on conflict do nothing returning revision into result;
   else
-    update deathroll_private.characters as c
-    set snapshot=p_snapshot, revision=c.revision+1,updated_at=now()
-    where c.owner_id=who and c.environment=p_env and c.revision=p_expected
-      and c.snapshot#>>'{character,id}' = p_snapshot#>>'{character,id}'
-      and c.snapshot#>>'{character,name}' = p_snapshot#>>'{character,name}'
-    returning c.revision into result;
+    update deathroll_private.saves as s
+    set snapshot=p_snapshot, revision=s.revision+1, updated_at=now()
+    where s.code_hash=k and s.environment=p_env and s.revision=p_expected
+      and s.snapshot#>>'{character,id}' = p_snapshot#>>'{character,id}'
+    returning s.revision into result;
   end if;
-  -- Zero means the caller has a stale revision or a different character.
+  -- Zero means the caller has an out-of-date revision, a different character or a retired code.
   return coalesce(result,0);
 end;
 $$;
-revoke all on function public.deathroll_read(text) from public,anon,authenticated;
-revoke all on function public.deathroll_save(text,bigint,jsonb) from public,anon,authenticated;
-grant execute on function public.deathroll_read(text) to authenticated;
-grant execute on function public.deathroll_save(text,bigint,jsonb) to authenticated;
+create or replace function public.deathroll_code_replace(p_env text,p_code text,p_new text)
+returns boolean language plpgsql security definer set search_path = ''
+as $$
+begin
+  update deathroll_private.saves set code_hash = deathroll_private.code_key(p_new)
+  where code_hash = deathroll_private.code_key(p_code) and environment = p_env;
+  return found;
+end;
+$$;
+revoke all on function deathroll_private.code_key(text) from public,anon,authenticated;
+revoke all on function public.deathroll_code_read(text,text) from public,anon,authenticated;
+revoke all on function public.deathroll_code_save(text,text,bigint,jsonb) from public,anon,authenticated;
+revoke all on function public.deathroll_code_replace(text,text,text) from public,anon,authenticated;
+grant execute on function public.deathroll_code_read(text,text) to anon;
+grant execute on function public.deathroll_code_save(text,text,bigint,jsonb) to anon;
+grant execute on function public.deathroll_code_replace(text,text,text) to anon;
 commit;
