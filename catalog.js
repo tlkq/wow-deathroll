@@ -350,10 +350,10 @@ window.DR_CATALOG = (() => {
     { id: 'double_5',         name: 'Double or Nothing',    pts: 35,  desc: 'Win 5 Double-or-Nothing rounds.',                            reward: '5,000g',                                                   gold: 5000, unlocks: {} },
 
     // PvP & Social Grinds
-    { id: 'pvp_10',           name: 'PvP Duelist',          pts: 25,  desc: 'Win 10 Online or Local PvP deathrolls.',                     reward: 'Title: Brawler · Executioner Axe Emblem',                  unlocks: { titles: ['brawler'], emblems: ['m_mortal'] } },
-    { id: 'pvp_25',           name: 'Arena Champion',       pts: 45,  desc: 'Win 25 Online or Local PvP deathrolls.',                     reward: 'Title: Rival Gladiator · Blood Moon Card · Shadow Smoke',  unlocks: { titles: ['duelist'], cards: ['bloodcastle'], emblems: ['m_vanish'] } },
-    { id: 'pvp_50',           name: 'Grand Marshal',        pts: 75,  desc: 'Win 50 Online or Local PvP deathrolls.',                     reward: 'Title: Merciless Gladiator · 15,000g',                     gold: 15000, unlocks: { titles: ['rankone'] } },
-    { id: 'jungle_survivor',  name: 'Jungle Survivor',      pts: 30,  desc: 'Win 5 three-player deathrolls (Online or Local).',           reward: 'Stranglethorn Card · Bloodsail Hook',                      unlocks: { cards: ['stranglethorn'], emblems: ['anchor'] } },
+    { id: 'pvp_10',           name: 'PvP Duelist',          pts: 25,  desc: 'Win 10 online deathrolls.',                     reward: 'Title: Brawler · Executioner Axe Emblem',                  unlocks: { titles: ['brawler'], emblems: ['m_mortal'] } },
+    { id: 'pvp_25',           name: 'Arena Champion',       pts: 45,  desc: 'Win 25 online deathrolls.',                     reward: 'Title: Rival Gladiator · Blood Moon Card · Shadow Smoke',  unlocks: { titles: ['duelist'], cards: ['bloodcastle'], emblems: ['m_vanish'] } },
+    { id: 'pvp_50',           name: 'Grand Marshal',        pts: 75,  desc: 'Win 50 online deathrolls.',                     reward: 'Title: Merciless Gladiator · 15,000g',                     gold: 15000, unlocks: { titles: ['rankone'] } },
+    { id: 'jungle_survivor',  name: 'Jungle Survivor',      pts: 30,  desc: 'Win 5 online three-player deathrolls.',           reward: 'Stranglethorn Card · Bloodsail Hook',                      unlocks: { cards: ['stranglethorn'], emblems: ['anchor'] } },
 
     // Gold Economy Grinds
     { id: 'high_roller',      name: 'High Roller',          pts: 25,  desc: 'Earn 25,000g in lifetime deathroll winnings.',               reward: 'Title: Goblin Tycoon · Bone Gambler Emblem',               unlocks: { titles: ['tycoon'], emblems: ['m_loaded'] } },

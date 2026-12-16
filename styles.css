@@ -2495,3 +2495,6 @@ body.has-outcome .stage > * { opacity: 0; }
 .loss-text { color: var(--danger); }
 
 
+
+.end-run-btn { margin-top: 8px; }
+.end-run-btn[hidden] { display: none; }
