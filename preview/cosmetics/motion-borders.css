@@ -1,268 +1,356 @@
-/* Preview only. Load after effects.css. Keep the painted rails fixed; move the
-   smaller pieces that actually have a reason to move. The existing reduced-
-   motion and fitting room rules still stop every .fx-border-* animation. */
+/* Deathroll Preview: subject-specific motion over the original fitted artwork.
+   The action begins as cards appear, not halfway through a loop. Fixed rails
+   and the space reserved for ornaments keep the name, perks and tag stable. */
 
-/* Sapphire and both forged metals read without a looping shine. */
-.fx-border-rare-1,
+/* Sapphire Crest: light turns on the gem's forward facet, not over the frame. */
+.fx-border-rare-1 {
+  transform-origin: 48% 60%;
+  opacity: .36;
+  animation: fx-border-rare-1 8.2s ease-in-out infinite;
+}
+@keyframes fx-border-rare-1 {
+  0%, 100% { transform: rotate(-5deg) scale(.86, .92); opacity: .36; }
+  12% { transform: rotate(5deg) scale(1.08, .97); opacity: .98; }
+  22% { transform: rotate(6deg) scale(1.06, .97); opacity: .8; }
+  38%, 84% { transform: rotate(0deg) scale(.93); opacity: .13; }
+}
+
+/* Fel-Forged Legion: hot green gas presses outward through two fixed seams. */
 .fx-border-felflame-1,
-.fx-border-felflame-2,
-.fx-border-darkiron-1::after { animation: none; }
-.fx-border-rare-1 { opacity: .15; }
-.fx-border-felflame-1 { opacity: .24; }
-.fx-border-felflame-2 { opacity: .38; }
-.fx-border-darkiron-1::after { opacity: .29; }
+.fx-border-felflame-2 {
+  transform-origin: 51% 54%;
+  opacity: .42;
+  animation: fx-border-felflame-1 7.6s ease-in-out infinite;
+}
+.fx-border-felflame-2 { animation-delay: -.7s; animation-duration: 8.3s; --wisp: -8deg; }
+@keyframes fx-border-felflame-1 {
+  0%, 100% { transform: scale(.87, .64); opacity: .34; }
+  15% { transform: skewX(var(--wisp, 11deg)) scale(1.19, .96); opacity: .88; }
+  27% { transform: skewX(0) scale(1.2, 1); opacity: 1; }
+  48%, 86% { transform: scale(.84, .69); opacity: .23; }
+}
 
-/* Kirin Tor: two opposite glyphs answer one another; the others stay etched. */
+/* Dark Iron Forge: the red seams steadily heat, stay hot, then cool. */
+.fx-border-darkiron-1::after {
+  opacity: .42;
+  animation: fx-border-darkiron-1 9.2s ease-in-out infinite;
+}
+@keyframes fx-border-darkiron-1 {
+  0%, 100% { opacity: .42; }
+  15%, 32% { opacity: 1; }
+  55% { opacity: .55; }
+  79% { opacity: .14; }
+}
+
+/* Kirin Tor: the spell travels clockwise through the four carved glyphs. */
 .fx-border-arcane-1,
-.fx-border-arcane-3 {
-  opacity: .15;
-  animation: fx-border-arcane-1 10.4s ease-in-out infinite;
-}
-.fx-border-arcane-3 { animation-delay: -5.2s; }
 .fx-border-arcane-2,
-.fx-border-arcane-4 { animation: none; opacity: .16; }
+.fx-border-arcane-3,
+.fx-border-arcane-4 {
+  opacity: .17;
+  animation: fx-border-arcane-1 8.4s ease-in-out infinite;
+}
+.fx-border-arcane-2 { animation-delay: -6.3s; }
+.fx-border-arcane-3 { animation-delay: -4.2s; }
+.fx-border-arcane-4 { animation-delay: -2.1s; }
 @keyframes fx-border-arcane-1 {
-  0%, 14%, 51%, 100% { opacity: .15; }
-  25%, 34% { opacity: .88; }
+  0%, 38%, 100% { opacity: .2; }
+  9%, 18% { opacity: 1; }
+  29% { opacity: .39; }
 }
 
-/* Azeroth Epic: one ribbon draws out from the left claw and disperses. */
-.fx-border-epic-1 {
-  top: -6.5px !important;
-  transform-origin: 4% 80%;
-  opacity: .32;
-  animation: fx-border-epic-1 10.8s linear infinite;
+/* Azeroth Epic: curling violet trails meet the first draught from each claw. */
+.fx-border-epic-1,
+.fx-border-epic-2 {
+  top: -5.8px !important;
+  transform-origin: 50% 83%;
+  opacity: .62;
+  animation: fx-border-epic-1 8.6s linear infinite;
 }
-.fx-border-epic-2 { animation: none; opacity: 0; }
+.fx-border-epic-2 { --fly: -16px; --mirror: -1; animation-delay: -.95s; }
 @keyframes fx-border-epic-1 {
-  0%, 11% { transform: translate(0, 2px) scale(.38, .72); opacity: 0; }
-  24% { transform: translate(1px, 1px) scale(.7, .88); opacity: .77; }
-  47% { transform: translate(7px, 0) scale(1.04, 1); opacity: .94; }
-  75%, 100% { transform: translate(14px, -.4px) scale(1.14, .92); opacity: 0; }
+  0% { transform: translate(0, 1.6px) scale(var(--mirror, 1), .55); opacity: 0; }
+  12% { transform: translate(3px, 1px) scale(var(--mirror, 1), .9); opacity: .87; }
+  24% { transform: translate(calc(var(--fly, 18px) * .46), .15px) scale(calc(var(--mirror, 1) * 1.13), 1.04); opacity: 1; }
+  47%, 100% { transform: translate(var(--fly, 18px), -1px) scale(calc(var(--mirror, 1) * 1.24), .92); opacity: 0; }
 }
 
-/* Dreamweave: a closed bud opens its two petals one after the other. */
+/* Emerald Dreamweave: the two petals open and a broad trailing frond bends. */
 .fx-border-emerald-1,
 .fx-border-emerald-2 {
-  transform-origin: 52% 77%;
-  animation: fx-border-emerald-1 10.8s cubic-bezier(.4, 0, .2, 1) infinite;
+  transform-origin: 52% 78%;
+  animation: fx-border-emerald-1 8.8s cubic-bezier(.34, 0, .26, 1) infinite;
 }
-.fx-border-emerald-1 { --unfurl: -29deg; }
-.fx-border-emerald-2 { --unfurl: 20deg; animation-delay: .42s; }
-.fx-border-emerald-3 { animation: none; }
+.fx-border-emerald-1 { --bloom: -40deg; }
+.fx-border-emerald-2 { --bloom: 30deg; animation-delay: -.3s; }
+.fx-border-emerald-3 { transform-origin: 93% 80%; animation: fx-border-emerald-3 8.8s ease-in-out infinite; }
 @keyframes fx-border-emerald-1 {
-  0%, 14%, 100% { transform: rotate(0) scale(.92); }
-  46%, 64% { transform: rotate(var(--unfurl)) scale(1.04); }
+  0%, 100% { transform: rotate(0deg) scale(.9); }
+  20%, 42% { transform: translateY(1.3px) rotate(var(--bloom)) scale(1.15); }
+  73% { transform: rotate(4deg) scale(.93); }
+}
+@keyframes fx-border-emerald-3 {
+  0%, 100% { transform: rotate(0deg); }
+  20% { transform: translateY(.7px) rotate(-9deg) skewX(11deg); }
+  46% { transform: translateY(1.2px) rotate(4deg) skewX(-8deg); }
+  70% { transform: rotate(-3deg); }
 }
 
-/* Frostmourne: frost fills the rails, holds, then one small piece breaks away. */
+/* Frostmourne: ice advances inward; the icicles fracture and fall. */
 .fx-border-frostmourne-1,
-.fx-border-frostmourne-2 {
-  animation: fx-border-frostmourne-1 11.6s linear infinite;
-}
-.fx-border-frostmourne-2 { animation-delay: .64s; }
-.fx-border-frostmourne-3 {
-  opacity: .46;
-  animation: fx-border-frostmourne-3 11.6s linear infinite;
-}
-.fx-border-frostmourne-4 { opacity: .6; animation: none; }
+.fx-border-frostmourne-2 { animation: fx-border-frostmourne-1 9s linear infinite; }
+.fx-border-frostmourne-2 { animation-delay: -.46s; }
+.fx-border-frostmourne-3,
+.fx-border-frostmourne-4 { opacity: .64; animation: fx-border-frostmourne-3 9s linear infinite; }
+.fx-border-frostmourne-4 { animation-delay: -.48s; }
 @keyframes fx-border-frostmourne-1 {
-  0%, 8%, 100% { transform: scale(.08, .55); opacity: 0; }
-  16% { transform: scale(.24, .73); opacity: .8; }
-  43%, 74% { transform: scale(1); opacity: .97; }
-  80% { transform: scale(.69, .9); opacity: .6; }
-  84%, 99% { transform: scale(.08, .55); opacity: 0; }
+  0%, 100% { transform: scale(.13, .56); opacity: .32; }
+  11% { transform: scale(.53, .94); opacity: .94; }
+  25%, 42% { transform: scale(1); opacity: 1; }
+  49% { transform: scale(.53, .73); opacity: .57; }
+  59%, 87% { transform: scale(.13, .56); opacity: .1; }
 }
 @keyframes fx-border-frostmourne-3 {
-  0%, 27%, 100% { transform: scale(.65, .3); opacity: 0; }
-  51%, 74% { transform: scale(1); opacity: .84; }
-  83%, 99% { transform: translateY(2.8px) scale(.84, .58); opacity: 0; }
+  0%, 100% { transform: scale(.66, .3); opacity: .22; }
+  15%, 32% { transform: scale(1); opacity: 1; }
+  40% { transform: translateY(1px) scale(.96, .81); opacity: .87; }
+  53%, 94% { transform: translateY(2.45px) scale(.85, .47); opacity: 0; }
 }
 
-/* Blood Moon: a shadow enters from one side and exits from the other. */
-.fx-border-bloodmoon-2 { animation: fx-border-bloodmoon-2 12s linear infinite; }
-.fx-border-bloodmoon-3 { animation: fx-border-bloodmoon-3 12s linear infinite; }
-.fx-border-bloodmoon-4 { animation: fx-border-bloodmoon-4 12s linear infinite; }
+/* Blood Moon: a true eclipse, with its dark mid-point in the first seconds. */
+.fx-border-bloodmoon-2 { animation: fx-border-bloodmoon-2 8.9s linear infinite; }
+.fx-border-bloodmoon-3 { animation: fx-border-bloodmoon-3 8.9s linear infinite; }
+.fx-border-bloodmoon-4 { animation: fx-border-bloodmoon-4 8.9s linear infinite; }
 @keyframes fx-border-bloodmoon-2 {
-  0%, 10%, 40%, 100% { opacity: 0; }
-  25%, 33% { opacity: 1; }
+  0%, 100% { opacity: 0; }
+  10%, 16% { opacity: 1; }
+  29%, 96% { opacity: 0; }
 }
 @keyframes fx-border-bloodmoon-3 {
-  0%, 30%, 72%, 100% { opacity: 0; }
-  45%, 56% { opacity: 1; }
+  0%, 13%, 62%, 100% { opacity: 0; }
+  28%, 43% { opacity: 1; }
 }
 @keyframes fx-border-bloodmoon-4 {
-  0%, 59%, 92%, 100% { opacity: 0; }
-  71%, 79% { opacity: 1; }
+  0%, 35%, 83%, 100% { opacity: 0; }
+  52%, 62% { opacity: 1; }
 }
 
-/* Black Dragonflight: overlapping armor plates lift once from left to right. */
+/* Black Dragonflight: a ripple lifts individual plates, leaving the rail fixed. */
 .fx-border-obsidian-1,
 .fx-border-obsidian-2,
 .fx-border-obsidian-3,
 .fx-border-obsidian-4 {
   transform-origin: 18% bottom;
-  animation: fx-border-obsidian-1 11.2s linear infinite;
+  animation: fx-border-obsidian-1 9.3s linear infinite;
 }
-.fx-border-obsidian-2 { animation-delay: .76s; }
-.fx-border-obsidian-3 { animation-delay: 1.52s; }
-.fx-border-obsidian-4 { animation-delay: 2.28s; }
+.fx-border-obsidian-1 { animation-delay: -.35s; }
+.fx-border-obsidian-2 { animation-delay: .13s; }
+.fx-border-obsidian-3 { animation-delay: .63s; }
+.fx-border-obsidian-4 { animation-delay: 1.13s; }
 @keyframes fx-border-obsidian-1 {
-  0%, 10%, 44%, 100% { transform: translateY(0); opacity: 0; }
-  17% { transform: translateY(-.7px); opacity: .9; }
-  24% { transform: translateY(-2.5px) rotate(-1deg); opacity: 1; }
-  33% { transform: translateY(-1.4px) rotate(-.4deg); opacity: .74; }
+  0%, 39%, 100% { transform: translateY(0); opacity: 0; }
+  8% { transform: translateY(-1.4px); opacity: .85; }
+  15% { transform: translateY(-3.6px) rotate(-1.8deg); opacity: 1; }
+  25% { transform: translateY(-2px) rotate(-.5deg); opacity: .78; }
 }
 
-/* Shadowflame: the border itself stays still. The eye wakes before the exhale. */
+/* Shadowflame: the eye wakes and the dragon breathes past its upper jaw. */
 .fx-border-shadowflame-1 { animation: none; }
-.fx-border-shadowflame-2 { opacity: .3; animation: fx-border-shadowflame-2 11.4s ease-in-out infinite; }
+.fx-border-shadowflame-2 { opacity: .52; animation: fx-border-shadowflame-2 8.8s ease-in-out infinite; }
 .fx-border-shadowflame-3 {
-  transform-origin: 97% 50%;
-  animation: fx-border-shadowflame-3 11.4s linear infinite;
+  top: -9.6px !important;
+  transform-origin: 98% 56%;
+  mix-blend-mode: screen;
+  filter: brightness(1.36) saturate(1.14);
+  animation: fx-border-shadowflame-3 8.8s linear infinite;
 }
 @keyframes fx-border-shadowflame-2 {
-  0%, 12%, 76%, 100% { opacity: .12; }
-  26%, 37% { opacity: .91; }
-  58% { opacity: .33; }
+  0%, 100% { opacity: .47; }
+  9%, 26% { opacity: 1; }
+  48%, 79% { opacity: .22; }
 }
 @keyframes fx-border-shadowflame-3 {
-  0%, 22% { transform: scale(.16, .43) skewY(-4deg); opacity: 0; }
-  30% { transform: scale(.37, .72) skewY(-3deg); opacity: .8; }
-  42% { transform: scale(.91, .95) skewY(-1deg); opacity: 1; }
-  56% { transform: translateX(-2px) scale(1.08, 1.09); opacity: .55; }
-  76%, 100% { transform: translateX(-5px) scale(1.14, 1.17) skewY(2deg); opacity: 0; }
+  0% { transform: scale(.15, .49); opacity: 0; }
+  10% { transform: scale(.61, .83) skewY(-2deg); opacity: .92; }
+  22% { transform: scale(1.31, 1.19) skewY(0); opacity: 1; }
+  32% { transform: translateX(-3px) scale(1.48, 1.24) skewY(2deg); opacity: .88; }
+  50%, 100% { transform: translateX(-8px) scale(1.51, 1.29) skewY(3deg); opacity: 0; }
 }
 
-/* Nightfin: the mane and the trailing fin drift through the same current. */
-.fx-border-nightfin-2 { opacity: .63; animation: none; }
-.fx-border-nightfin-3 { transform-origin: 5% 58%; animation: fx-border-nightfin-3 10.2s ease-in-out infinite; }
-.fx-border-nightfin-4 { transform-origin: 50% 88%; animation: fx-border-nightfin-4 10.2s ease-in-out infinite; }
+/* Nightfin: the long mane and the fin flex behind their fixed joints. */
+.fx-border-nightfin-2 { opacity: .69; animation: none; }
+.fx-border-nightfin-3 {
+  top: -16.9px !important;
+  transform-origin: 6% 62%;
+  animation: fx-border-nightfin-3 8.1s ease-in-out infinite;
+}
+.fx-border-nightfin-4 { transform-origin: 50% 88%; animation: fx-border-nightfin-4 8.1s ease-in-out infinite; }
 @keyframes fx-border-nightfin-3 {
-  0%, 100% { transform: skewY(0) scaleX(1); opacity: .96; }
-  28% { transform: skewY(1.4deg) scaleX(.98); opacity: .92; }
-  65% { transform: translateY(.95px) skewY(-2.25deg) scaleX(1.011); opacity: 1; }
+  0%, 100% { transform: skewY(0) scaleX(1); }
+  18% { transform: translateY(.8px) skewY(4.7deg) scaleX(.95); }
+  47% { transform: translateY(2.7px) skewY(-4.3deg) scaleX(1.027); }
+  69% { transform: translateY(1px) skewY(1.2deg) scaleX(.987); }
 }
 @keyframes fx-border-nightfin-4 {
-  0%, 100% { transform: skewX(0) scaleY(1); opacity: .95; }
-  42% { transform: skewX(-6deg) scaleY(.92); opacity: .92; }
-  79% { transform: skewX(6deg) scaleY(.96); opacity: 1; }
+  0%, 100% { transform: skewX(0) scaleY(1); }
+  31% { transform: skewX(-15deg) scaleY(.91); }
+  61% { transform: skewX(12deg) scaleY(.95); }
+  84% { transform: skewX(-5deg) scaleY(.98); }
 }
 
-/* Sunwell: just two wisps of light climb off the feather tips. */
-.fx-border-sunwell-1::after { opacity: .2; animation: none; }
-.fx-border-sunwell-2 {
-  opacity: .75;
-  --drift: 4px;
-  animation: fx-border-sunwell-2 9.1s linear infinite;
+/* Sunwell: the feather tips light up and cast two warm trails. */
+.fx-border-sunwell-1::after { opacity: .24; animation: fx-border-sunwell-1 8.9s ease-in-out infinite; }
+@keyframes fx-border-sunwell-1 {
+  0%, 100% { opacity: .33; }
+  14%, 24% { opacity: .82; }
+  51%, 80% { opacity: .19; }
 }
+.fx-border-sunwell-2,
 .fx-border-sunwell-3 {
-  opacity: .75;
-  --drift: -3px;
-  animation: fx-border-sunwell-2 11.7s -4.8s linear infinite;
+  opacity: .86;
+  animation: fx-border-sunwell-2 8.9s linear infinite;
 }
+.fx-border-sunwell-2 { --mote-x: 10px; }
+.fx-border-sunwell-3 { --mote-x: -9px; animation-delay: -.44s; }
 @keyframes fx-border-sunwell-2 {
-  0%, 10% { transform: translate(0, 7px) scale(.68); opacity: 0; }
-  25% { opacity: 1; }
-  52% { transform: translate(calc(var(--drift) * .55), 2px) scale(1); opacity: .71; }
-  71%, 100% { transform: translate(var(--drift), -.65px) scale(.52); opacity: 0; }
+  0% { transform: translate(0, 7.1px) rotate(-6deg) scale(.73); opacity: 0; }
+  12% { transform: translate(calc(var(--mote-x) * .35), 4.2px) scale(1.28); opacity: 1; }
+  25% { transform: translate(calc(var(--mote-x) * .68), 1.1px) rotate(7deg) scale(1.18); opacity: .88; }
+  42%, 100% { transform: translate(var(--mote-x), -.6px) rotate(13deg) scale(.58); opacity: 0; }
 }
 
-/* Sulfuras: the molten metal gathers, stretches, then drops. */
-.fx-border-legendary-3 { transform-origin: 48% 10%; animation: fx-border-legendary-3 9.5s linear infinite; }
-.fx-border-legendary-4 { opacity: .54; animation: none; }
+/* Sulfuras: a fan of sparks leaves the forge as liquid metal drops below. */
+.fx-border-legendary-3 { transform-origin: 48% 10%; animation: fx-border-legendary-3 8.2s linear infinite; }
+.fx-border-legendary-4 { transform-origin: 25% 91%; opacity: .66; animation: fx-border-legendary-4 8.2s linear infinite; }
 @keyframes fx-border-legendary-3 {
-  0%, 16%, 100% { transform: scale(.94, .29); opacity: .77; }
-  43% { transform: scale(1.07, .66); opacity: 1; }
-  59% { transform: scale(.93, 1); opacity: 1; }
-  66% { transform: translateY(1.5px) scale(.9, .82); opacity: .74; }
-  72% { transform: translateY(4.1px) scale(.84, .52); opacity: 0; }
-  74% { transform: scale(.94, .29); opacity: 0; }
+  0%, 100% { transform: scale(.94, .29); opacity: .7; }
+  13% { transform: scale(1.1, .62); opacity: 1; }
+  28% { transform: scale(.99, 1.03); opacity: 1; }
+  34% { transform: translateY(1.6px) scale(.89, .85); opacity: .85; }
+  42% { transform: translateY(4.1px) scale(.83, .51); opacity: 0; }
+  46%, 86% { transform: scale(.94, .29); opacity: .35; }
+}
+@keyframes fx-border-legendary-4 {
+  0% { transform: scale(.42, .49); opacity: 0; }
+  11% { transform: scale(.83, .89); opacity: .98; }
+  23% { transform: translate(4px, -.6px) skewX(-6deg) scale(1.17, .94); opacity: .88; }
+  42%, 100% { transform: translate(11px, -1px) skewX(-3deg) scale(1.34, .92); opacity: 0; }
 }
 
-/* Old God: only the large eye follows the tentacle's deliberate reach. */
-.fx-border-voidwhisper-2 { transform-origin: 91% 45%; animation: fx-border-voidwhisper-2 11.6s ease-in-out infinite; }
-.fx-border-voidwhisper-3 { transform-origin: 56% 50%; animation: fx-border-voidwhisper-3 11.6s linear infinite; }
+/* Old God: the long feeler contracts toward a searching eye, then uncoils. */
+.fx-border-voidwhisper-2 { transform-origin: 91% 65%; animation: fx-border-voidwhisper-2 8.8s ease-in-out infinite; }
+.fx-border-voidwhisper-3 { transform-origin: 56% 50%; animation: fx-border-voidwhisper-3 8.8s linear infinite; }
 .fx-border-voidwhisper-4 { animation: none; }
 @keyframes fx-border-voidwhisper-2 {
-  0%, 19%, 100% { transform: rotate(0); }
-  42%, 60% { transform: translateY(1px) rotate(-7deg) scaleX(.92); }
-  79% { transform: translateY(1px) rotate(3deg); }
+  0%, 100% { transform: rotate(0); }
+  16% { transform: rotate(-15deg) scale(.79, .95); }
+  34% { transform: translateY(1.1px) rotate(-8deg) scaleX(1.12); }
+  59% { transform: translateY(.8px) rotate(1.8deg); }
+  81% { transform: rotate(-4deg); }
 }
 @keyframes fx-border-voidwhisper-3 {
-  0%, 20%, 100% { transform: translateX(0) scaleY(1); opacity: 1; }
-  41% { transform: translateX(.8px) scaleY(.95); }
-  58% { transform: translateX(.8px) scaleY(.95); opacity: 1; }
-  62%, 63% { transform: translateX(.24px) scaleY(.08); opacity: .22; }
-  68%, 82% { transform: translateX(-.64px) scaleY(1); opacity: 1; }
+  0%, 100% { transform: translateX(0) scaleY(1); opacity: 1; }
+  12%, 22% { transform: translateX(1.6px) scale(.94, .91); opacity: 1; }
+  25%, 27% { transform: translateX(.2px) scaleY(.09); opacity: .25; }
+  33%, 53% { transform: translateX(-1.5px) scale(.96, 1); opacity: 1; }
 }
 
-/* Stormforged: one discharge grows toward the receiver, then the tail follows. */
-.fx-border-stormforged-1::after { opacity: .3; animation: none; }
+/* Stormforged: an arc races across the top, then answers on the lower rail. */
+.fx-border-stormforged-1::after { opacity: .33; animation: fx-border-stormforged-1 8.6s ease-in-out infinite; }
 .fx-border-stormforged-2 {
-  transform-origin: left center;
-  opacity: .58;
-  animation: fx-border-stormforged-2 10.4s linear infinite;
+  opacity: .71;
+  transform-origin: left 48%;
+  animation: fx-border-stormforged-2 8.6s linear infinite;
 }
-.fx-border-stormforged-3 { opacity: 0; animation: none; }
+.fx-border-stormforged-3 {
+  opacity: 0;
+  transform-origin: right 52%;
+  animation: fx-border-stormforged-3 8.6s linear infinite;
+}
+@keyframes fx-border-stormforged-1 {
+  0%, 100% { opacity: .32; }
+  12%, 25% { opacity: .83; }
+  43% { opacity: .24; }
+  58% { opacity: .49; }
+  77% { opacity: .16; }
+}
 @keyframes fx-border-stormforged-2 {
-  0%, 21% { transform: translateX(0) scaleX(.012); opacity: 0; }
-  25% { transform: translateX(0) scaleX(.29); opacity: .74; }
-  33% { transform: translateX(0) scaleX(1); opacity: .92; }
-  38% { transform: translateX(43%) scaleX(.57); opacity: .72; }
-  45%, 100% { transform: translateX(99%) scaleX(.01); opacity: 0; }
+  0% { transform: scale(.045, .96); opacity: 0; }
+  10% { transform: scale(.69, 1.1); opacity: 1; }
+  18% { transform: scale(1, 1.18); opacity: 1; }
+  25% { transform: translateX(48%) scale(.52, 1.04); opacity: .8; }
+  34%, 100% { transform: translateX(98%) scale(.02, .95); opacity: 0; }
+}
+@keyframes fx-border-stormforged-3 {
+  0%, 23% { transform: scale(.04, -1); opacity: 0; }
+  33% { transform: scale(.6, -1.05); opacity: .84; }
+  41% { transform: scale(1, -1.08); opacity: .97; }
+  47% { transform: translateX(-57%) scale(.43, -1.01); opacity: .7; }
+  57%, 100% { transform: translateX(-98%) scale(.02, -.97); opacity: 0; }
 }
 
-/* Celestial: the planet takes a shallow local orbit, staying above card text.
-   The old lap around the entire card crossed player names and perk icons. */
-.fx-border-celestial-1::after { animation: none; opacity: .31; }
+/* Celestial: ringed planet sweeps a 100 px orbit along the clear top edge. */
+.fx-border-celestial-1::after { opacity: .28; animation: none; }
 .fx-border-celestial-2,
 .fx-border-celestial-3 { animation: none; opacity: 0; }
-.fx-border-celestial-4 { animation: fx-border-celestial-4 11.6s linear infinite; }
+.fx-border-celestial-4 { top: -12px !important; animation: fx-border-celestial-4 8s linear infinite; }
 @keyframes fx-border-celestial-4 {
-  0%, 100% { transform: translate(0, -3.5px) rotate(-4deg) scale(1.04); opacity: 1; }
-  12.5% { transform: translate(18px, -2.4px) rotate(0deg) scale(1); opacity: 1; }
-  25% { transform: translate(25px, 0) rotate(5deg) scale(.94); opacity: .9; }
-  37.5% { transform: translate(18px, 2.5px) rotate(8deg) scale(.84); opacity: .7; }
-  50% { transform: translate(0, 3.5px) rotate(6deg) scale(.81); opacity: .54; }
-  62.5% { transform: translate(-18px, 2.5px) rotate(2deg) scale(.84); opacity: .7; }
-  75% { transform: translate(-25px, 0) rotate(-4deg) scale(.94); opacity: .9; }
-  87.5% { transform: translate(-18px, -2.4px) rotate(-6deg) scale(1); opacity: 1; }
+  0%, 100% { transform: translate(-30px, -2.4px) rotate(-11deg) scale(1); opacity: .94; }
+  12.5% { transform: translate(9px, -4.1px) rotate(-6deg) scale(1.09); opacity: 1; }
+  25% { transform: translate(44px, -2px) rotate(7deg) scale(1.06); opacity: 1; }
+  37.5% { transform: translate(51px, .8px) rotate(13deg) scale(.99); opacity: .96; }
+  50% { transform: translate(31px, 3.5px) rotate(12deg) scale(.83); opacity: .63; }
+  62.5% { transform: translate(-8px, 4.5px) rotate(5deg) scale(.79); opacity: .6; }
+  75% { transform: translate(-47px, 2px) rotate(-4deg) scale(.85); opacity: .77; }
+  87.5% { transform: translate(-52px, -.3px) rotate(-10deg) scale(.96); opacity: .94; }
 }
 
-/* Tavern Sovereign: an occasional draught sets the hanging lamps in motion;
-   the tankard already shows the overflow without a floating second layer. */
+/* Tavern Sovereign: a draught swings real lanterns and foam tips off the mug. */
 .fx-border-tavernking-2,
 .fx-border-tavernking-3 {
   transform-origin: center 9%;
-  --swing: -13deg; --return: 8deg; --last: -3deg;
-  animation: fx-border-tavernking-2 10.8s ease-in-out infinite;
+  --swing: -22deg; --return: 15deg; --last: -7deg;
+  animation: fx-border-tavernking-2 7.9s ease-in-out infinite;
 }
 .fx-border-tavernking-3 {
-  --swing: 10deg; --return: -6deg; --last: 2deg;
-  animation-delay: -.92s;
+  --swing: 20deg; --return: -14deg; --last: 6deg;
+  animation-delay: -.41s;
 }
-.fx-border-tavernking-4 { opacity: 0; animation: none; }
+.fx-border-tavernking-4 {
+  opacity: .62; transform-origin: 50% 10%;
+  animation: fx-border-tavernking-4 7.9s linear infinite;
+}
 @keyframes fx-border-tavernking-2 {
-  0%, 13%, 80%, 100% { transform: rotate(0); }
-  28% { transform: rotate(var(--swing)); }
-  48% { transform: rotate(var(--return)); }
-  64% { transform: rotate(var(--last)); }
+  0%, 83%, 100% { transform: rotate(0); }
+  12% { transform: rotate(var(--swing)); }
+  31% { transform: rotate(var(--return)); }
+  51% { transform: rotate(var(--last)); }
+  68% { transform: rotate(2deg); }
+}
+@keyframes fx-border-tavernking-4 {
+  0%, 100% { transform: scale(.95, .66); opacity: .31; }
+  17% { transform: scale(1.08, 1.36); opacity: .92; }
+  29% { transform: scale(.87, 1.92); opacity: .88; }
+  44%, 90% { transform: translateY(2.8px) scale(.79, 1.91); opacity: 0; }
 }
 
-/* Brutosaur: a small nod at the neck joint and one coin rolls off the pile. */
-.fx-border-brutosaur-2 { transform-origin: 93% 60%; animation: fx-border-brutosaur-2 11.9s ease-in-out infinite; }
+/* Brutosaur: a deliberate nod at the neck joint sends a coin along the tail. */
+.fx-border-brutosaur-2 { transform-origin: 94% 58%; animation: fx-border-brutosaur-2 8.8s ease-in-out infinite; }
 .fx-border-brutosaur-3 { opacity: 1; animation: none; }
-.fx-border-brutosaur-4 { opacity: 0; animation: fx-border-brutosaur-4 11.9s linear infinite; }
+.fx-border-brutosaur-4 { opacity: 0; animation: fx-border-brutosaur-4 8.8s linear infinite; }
 @keyframes fx-border-brutosaur-2 {
-  0%, 12%, 83%, 100% { transform: rotate(0); }
-  33%, 46% { transform: rotate(-6deg); }
-  60% { transform: rotate(-2deg); }
+  0%, 100% { transform: rotate(0); }
+  15%, 21% { transform: rotate(-9.4deg) translateX(-.7px); }
+  38% { transform: rotate(-3deg); }
+  53% { transform: rotate(-5deg); }
+  71% { transform: rotate(0); }
 }
 @keyframes fx-border-brutosaur-4 {
-  0%, 36% { transform: translate(-18px, -2px) rotate(-9deg) scaleX(.52); opacity: 0; }
-  42% { transform: translate(-13px, -1.2px) rotate(-7deg) scaleX(.84); opacity: 1; }
-  47% { transform: translate(-9px, -.4px) rotate(5deg) scaleX(.2); opacity: 1; }
-  54%, 72% { transform: translate(-1px, 0) rotate(0) scaleX(1); opacity: 1; }
-  89%, 100% { transform: translate(-1px, 0) rotate(0) scaleX(1); opacity: 0; }
+  0%, 100% { transform: translate(-18px, -2.7px) rotate(-11deg) scaleX(.44); opacity: 0; }
+  11% { transform: translate(-15px, -1.7px) rotate(-8deg) scaleX(.84); opacity: .89; }
+  19% { transform: translate(-5px, -.9px) rotate(9deg) scaleX(.23); opacity: 1; }
+  27% { transform: translate(6px, -.2px) rotate(-5deg) scaleX(.92); opacity: 1; }
+  32% { transform: translate(14px, 0) rotate(4deg) scaleX(.52); opacity: 1; }
+  43%, 63% { transform: translate(20px, .15px) rotate(0) scaleX(1); opacity: .98; }
+  76% { transform: translate(21px, .15px) scaleX(1); opacity: 0; }
 }
