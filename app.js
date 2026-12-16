@@ -3557,6 +3557,8 @@
         </div>
       </section>` : ''}`;
 
+    transfers?.panel(el.profileTabBody,ui.activeAcctKey);
+    cloud?.panel(el.profileTabBody,ui.activeAcctKey);
     $('redeem-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const res = await claimCode($('redeem-input').value);
@@ -4152,6 +4154,46 @@
 
   window.addEventListener('beforeunload', () => { if (ui.mode === 'online' && ui.roomCode) sendPacket('leave', { id: ui.myPeerId }); });
 
+  // A transfer never includes the local PIN, a hosted room, or the browser session.
+  let transfers, cloud;
+  function initTransfers() {
+    if (!window.DeathrollSaves) return;
+    const game = {
+      store: ACCOUNTS_KEY, runKey, schema: ACCOUNT_SCHEMA, preview: IS_PREVIEW,
+      active: () => ui.activeAcctKey,
+      canRestore: () => !room && el.viewTable.hidden,
+      validClass: cls => typeof cls === 'string' && has(WOW_CLASSES, cls),
+      normalize: normalizeAccount,
+      pinHash: pin => pin ? simpleHash(pin) : '',
+      validRun(slot,s) {
+        const {run,room:r}=s;
+        if (slot === 'daily' ? !run.isDaily || !run.mod || typeof run.date !== 'string' : run.isDaily || !has(TIERS,run.tier)) return false;
+        const perks = list => Array.isArray(list) && list.every(id=>typeof id==='string' && has(PERKS,id));
+        return r.code === 'GAUNTLET' && r.players?.length === 2 &&
+          r.players[0].id === 'hero' && r.players[1].id === 'boss' &&
+          r.players.every(p=>perks(p.perks) && perks(p.forged||[]) && perks(p.spentPerks||[])) &&
+          run.bosses.every(b=>b && typeof b.name==='string' && perks(b.perks) && perks(b.forged||[])) &&
+          (!s.draftOffer || (Array.isArray(s.draftOffer.picks) && s.draftOffer.picks.every(p=>has(PERKS,p.id))));
+      },
+      changed: key => cloud?.changed(key),
+      activate(key) {
+        if (el.modalProfile.open) el.modalProfile.close();
+        accounts=loadAccounts();
+        setActiveAccount(key);
+        showLobbyView();
+        showToast('Character save', 'Restored', 'Your character is ready.');
+      }
+    };
+    transfers=DeathrollSaves.init(game);
+    const restore=document.createElement('div');
+    el.formSignin.after(restore);
+    restore.hidden=true;
+    el.tabSignin.addEventListener('click',()=>{restore.hidden=false;});
+    el.tabSignup.addEventListener('click',()=>{restore.hidden=true;});
+    transfers.panel(restore,null);
+    if(window.DeathrollCloud) cloud=DeathrollCloud.init(game,transfers,restore);
+  }
+
   // --- Boot ---
   applyTheme();
   const params = new URLSearchParams(window.location.search);
@@ -4169,6 +4211,7 @@
   // iPhone Safari ignores user-scalable=no, so stop its pinch here; double-tap is handled in styles.css
   ['gesturestart', 'gesturechange'].forEach((t) => document.addEventListener(t, (e) => e.preventDefault(), { passive: false }));
 
+  try { initTransfers(); } catch (err) { console.warn('Character transfers unavailable', err); }
   if (ui.inviteCode && resumeHostedRoom(ui.inviteCode)) runPendingClaim();
   else if (activeAccount()) {
     const open = sessionStorage.getItem(OPEN_RUN_KEY);

@@ -1,0 +1,177 @@
+// Versioned character transfers. Credentials and browser-specific state never travel.
+window.DeathrollSaves = (() => {
+  'use strict';
+  const slots = ['tier', 'daily'];
+  const limit = 1024 * 1024;
+  const clone = x => JSON.parse(JSON.stringify(x));
+  const object = x => !!x && typeof x === 'object' && !Array.isArray(x);
+  function check(test, message = 'This save is incomplete or incompatible. Nothing was restored.') {
+    if (!test) throw new Error(message);
+  }
+  function inspect(x, depth = 0) {
+    check(depth < 32);
+    if (!x || typeof x !== 'object') return;
+    for (const [k, v] of Object.entries(x)) {
+      check(!['__proto__', 'prototype', 'constructor'].includes(k));
+      inspect(v, depth + 1);
+    }
+  }
+  // Stable across PostgreSQL JSONB key ordering. A checksum detects accidental damage.
+  function canonical(x) {
+    if (Array.isArray(x)) return '[' + x.map(canonical).join(',') + ']';
+    if (object(x)) return '{' + Object.keys(x).sort().map(k => JSON.stringify(k) + ':' + canonical(x[k])).join(',') + '}';
+    return JSON.stringify(x);
+  }
+  async function digest(data) {
+    const bytes = new TextEncoder().encode(canonical(data));
+    const sum = await crypto.subtle.digest('SHA-256', bytes);
+    return Array.from(new Uint8Array(sum), n => n.toString(16).padStart(2,'0')).join('');
+  }
+  function init(game) {
+    const {store, runKey, active, preview, schema, normalize, validRun, canRestore} = game;
+    const env = preview ? 'preview' : 'live';
+    const previous = key => store + ':recovery:' + key;
+    const all = () => JSON.parse(localStorage.getItem(store) || '{}');
+    const current = key => Object.hasOwn(all(), key) ? all()[key] : null;
+    function snapshot(key) {
+      const character = current(key);
+      check(character, 'No saved character found. Check that this browser allows local storage.');
+      delete character.pinHash;
+      const runs = {};
+      for (const slot of slots) {
+        const raw = localStorage.getItem(runKey(slot,key));
+        if (raw) {
+          const s = JSON.parse(raw);
+          delete s.tab;
+          runs[slot] = s;
+        }
+      }
+      return {format:'deathroll', version:1, env, character, runs};
+    }
+    function validate(data) {
+      check(object(data) && data.format === 'deathroll' && data.version === 1);
+      check(data.env === env, 'Preview and live characters use separate saves. Open the site where this backup was made.');
+      check(JSON.stringify(data).length <= limit);
+      inspect(data);
+      const a = data.character;
+      check(object(a) && typeof a.name === 'string' && a.name.trim() === a.name && a.name.length >= 2 && a.name.length <= 18);
+      const key = a.name.toLowerCase();
+      check(!(key in Object.prototype) && typeof a.id === 'string' && /^acct_[a-z0-9]+$/i.test(a.id));
+      check(a.schema === schema && game.validClass(a.cls) && !Object.hasOwn(a,'pinHash'));
+      for (const field of ['gold','level','xp','wins','losses']) check(Number.isSafeInteger(a[field]) && a[field] >= 0);
+      check(a.level >= 1 && a.level <= 50);
+      for (const field of ['achievements','unlockedCards','unlockedEmblems','unlockedFrames','unlockedTitles','seenPerks']) {
+        check(Array.isArray(a[field]) && a[field].every(id => typeof id === 'string'));
+      }
+      check(object(data.runs) && Object.keys(data.runs).every(k => slots.includes(k)));
+      for (const [slot,s] of Object.entries(data.runs)) {
+        check(object(s) && object(s.run) && object(s.room) && object(s.room.round));
+        check(Number.isInteger(s.stage) && s.stage >= 0 && Array.isArray(s.run.bosses) && object(s.run.bosses[s.stage]));
+        check(validRun(slot, s), 'A saved Gauntlet run is incompatible. Nothing was changed.');
+      }
+      normalize(clone(a));
+      return key;
+    }
+    function describe(data) {
+      const a = data.character;
+      const runs = Object.entries(data.runs).map(([slot,s]) => (slot === 'daily' ? 'Daily' : 'Gauntlet') + ' boss ' + (s.stage+1));
+      return a.name + ' · Level ' + a.level + ' · ' + a.gold.toLocaleString() + 'g · ' + a.achievements.length + ' achievements' +
+        (runs.length ? ' · ' + runs.join(' · ') : ' · No active runs');
+    }
+    async function download(key, data = snapshot(key)) {
+      validate(data);
+      const file = JSON.stringify({savedAt:new Date().toISOString(),data,sha256:await digest(data)});
+      const blob = new Blob([file],{type:'application/json'});
+      check(blob.size <= limit,'This character is too large for a backup. Nothing was changed.');
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = 'Deathroll-' + key.replace(/[^a-z0-9_-]/gi,'_') + '-' + new Date().toISOString().slice(0,10) + '.json';
+      document.body.append(link); link.click(); link.remove();
+      setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+    }
+    async function decode(file) {
+      check(file && file.size > 0 && file.size <= limit,'Choose a Deathroll backup under 1 MB.');
+      let envelope;
+      try {envelope = JSON.parse(await file.text());} catch {throw new Error('This is not a readable Deathroll backup.');}
+      check(object(envelope) && object(envelope.data));
+      validate(envelope.data);
+      check(envelope.sha256 === await digest(envelope.data),'This backup has been edited or damaged. Your character was not changed.');
+      return envelope.data;
+    }
+    // No awaits between the final revision check and the writes. Roll back on a storage error.
+    function install(data, expected, pin = '', cloud = false) {
+      const key = validate(data), records = all(), prior = current(key);
+      check(canRestore(), 'Save and exit the table before restoring a character.');
+      check(!active() || active() === key,'Sign out before restoring a different character.');
+      check(!prior || active() === key,'Sign in to this local character first, then restore from Profile → Account.');
+      check(!prior || prior.id === data.character.id,'Another character already uses that name on this device. No saves were changed.');
+      check(!Object.values(records).some(a => a.id === data.character.id && a.name.toLowerCase() !== key));
+      check((prior ? canonical(snapshot(key)) : null) === expected,'This character changed. Reopen the save before restoring.');
+      const next = normalize(clone(data.character));
+      next.pinHash = prior ? prior.pinHash || '' : game.pinHash(pin);
+      const before = new Map();
+      function write(k,v) {
+        before.set(k,localStorage.getItem(k));
+        if (v === null) localStorage.removeItem(k); else localStorage.setItem(k,JSON.stringify(v));
+      }
+      try {
+        if (prior) write(previous(key),snapshot(key));
+        for (const slot of slots) write(runKey(slot,key), data.runs[slot] || null);
+        records[key] = next;
+        write(store,records);
+      } catch {
+        for(const [k,v] of [...before].reverse()) {
+          if (v === null) localStorage.removeItem(k); else localStorage.setItem(k,v);
+        }
+        throw new Error('Not enough browser storage to restore safely. Free some space and retry.');
+      }
+      if (!cloud) game.changed(key);
+      game.activate(key);
+    }
+    function panel(root,key) {
+      const area = document.createElement('section');
+      area.className='acct-section';
+      area.innerHTML = '<span class="field-label">Character backup</span>' +
+        '<p class="mode-desc">Includes progress, cosmetics and both Gauntlet slots. Keep the file private. Your PIN stays on this device.</p>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+        (key ? '<button type="button" class="secondary-btn" data-export>Download backup</button>' : '') +
+        '<button type="button" class="ghost-btn" data-import>Restore file</button>' +
+        '<input type="file" accept=".json,application/json" hidden>' +
+        (key && localStorage.getItem(previous(key)) ? '<button type="button" class="ghost-btn" data-undo>Previous save</button>' : '') +
+        '</div><p class="mode-desc" role="status"></p><div data-review class="stack-form"></div>';
+      root.prepend(area);
+      const q = sel=>area.querySelector(sel), status=q('[role=status]'), review=q('[data-review]'), input=q('input');
+      const attempt = async action => {
+        try {review.replaceChildren();status.textContent='';await action();}
+        catch(e){status.textContent=e.message || 'Unable to read this save.';}
+      };
+      function show(data) {
+        const k=validate(data), exists=current(k);
+        check(canRestore(),'Save and exit your table before restoring.');
+        check(!key || key===k,'Sign out to restore a different character.');
+        check(!exists || key===k,'Sign in to the local character first. Then use Profile → Account to restore.');
+        check(!exists || exists.id===data.character.id,'A different character has this name. Nothing was replaced.');
+        const expected=exists?canonical(snapshot(k)):null;
+        status.textContent='Incoming · '+describe(data);
+        review.innerHTML=(exists?'<p class="mode-desc" data-old></p>':'<label class="field">New local PIN (optional)<input type="password" autocomplete="new-password" maxlength="24"></label>')+
+          '<button type="button" class="cta-sm-btn" data-apply></button><button type="button" class="ghost-btn" data-cancel>Cancel</button>';
+        if(exists)q('[data-old]').textContent='Replace '+describe(snapshot(k))+'? This includes both run slots. A recovery copy will be kept on this device.';
+        q('[data-apply]').textContent=exists?'Replace with this save':'Restore character';
+        q('[data-cancel]').onclick=()=>{review.replaceChildren();status.textContent='';};
+        q('[data-apply]').onclick=()=>{
+          const pin=review.querySelector('input')?.value || '';
+          attempt(()=>install(data,expected,pin));
+        };
+      }
+      if(key)q('[data-export]').onclick=()=>attempt(async()=>{
+        await download(key);status.textContent='Backup prepared. Check Downloads or save the file to Files.';
+      });
+      q('[data-import]').onclick=()=>{input.value='';input.click();};
+      input.onchange=()=>{if(input.files[0])attempt(async()=>show(await decode(input.files[0])));};
+      if(q('[data-undo]'))q('[data-undo]').onclick=()=>attempt(()=>show(JSON.parse(localStorage.getItem(previous(key)))));
+      return area;
+    }
+    return {panel,download,snapshot,validate,describe,install,digest,canonical,current,previous};
+  }
+  return {init};
+})();
