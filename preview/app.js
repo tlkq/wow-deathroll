@@ -1565,12 +1565,12 @@
     const prediction = ENGINE.forecast(room);
     const { lethalMax, saves } = prediction;
     const verdict = (v) => {
-      if (v > lethalMax) return v <= 3 ? 'Pressure' : 'Survive';
+      if (v > lethalMax && !(prediction.marked && v === 3)) return v <= 3 ? 'Pressure' : 'Survive';
       if (v === 1 && saves.reroll) return 'Shield reroll';
       if (saves.guaranteed) return `Saved by ${saves.guaranteed}`;
       return saves.chance ? `Lethal · ${saves.chance} chance` : 'Lethal';
     };
-    const warning = prediction.doom ? `Doom makes 1–${lethalMax} lethal before saves. ` : '';
+    const warning = prediction.marked ? 'Eye Beam makes 1 and 3 lethal before saves. ' : prediction.doom ? `Doom makes 1–${lethalMax} lethal before saves. ` : '';
     if (perkId === 'loaded_bone') {
       offerChoice('Loaded Bone Die', warning + 'Pick the roll that counts. Lower surviving rolls put pressure on the next player.',
         dice.map((v, i) => ({ top: `Die ${i + 1} (1–${formatNum(max)})`, big: formatNum(v), sub: verdict(v), idx: i, v })),
@@ -2277,7 +2277,19 @@
         </div>
       </button>`;
 
+  function renderBossRule(preview) {
+    const bar = $(preview ? 'boss-preview' : 'boss-rule');
+    const rule = ui.mode === 'gauntlet' && room && !room.round.finished && ENGINE.signature(room);
+    bar.hidden = !rule;
+    if (!rule) return;
+    const title = preview ? `${rule.name} · ${rule.title}` : rule.title;
+    const detail = preview ? rule.description : rule.status;
+    bar.innerHTML = `<strong>${escapeHtml(title)}</strong> · ${escapeHtml(detail)}`;
+    bar.title = rule.description;
+  }
+
   function renderDraftChoicesView(me, picks) {
+    renderBossRule(true);
     const maxSlots = slotsFor(room);
     const full = me.perks.length >= maxSlots;
     el.draftTitle.textContent = `${ui.mode === 'local' ? `${me.name}: ` : ''}${full ? 'Swap a Perk' : 'Draft a Perk'}`;
@@ -2635,6 +2647,7 @@
 
   function renderTable() {
     renderTopbarRoom(); renderTopbarAccount();
+    renderBossRule(false);
     if (!room) {
       el.rollWarning.hidden = true;
       el.oddsReadout.textContent = el.lethalRange.textContent = '—';
@@ -2652,7 +2665,7 @@
     const odds = next.deathChance * 100;
     const active = !r.finished && room.players.length >= 2;
     el.oddsReadout.textContent = !active ? '—' : odds < 0.005 && odds > 0 ? '<0.01%' : `${odds.toFixed(odds >= 10 ? 1 : 2)}%`;
-    el.lethalRange.textContent = !active ? '—' : next.doom ? `1–${next.lethalMax} lethal` : '1 lethal';
+    el.lethalRange.textContent = !active ? '—' : next.marked ? '1 & 3 lethal' : next.doom ? `1–${next.lethalMax} lethal` : '1 lethal';
     const alerts = [];
     if (active) {
       const { saves, lethalMax } = next;
@@ -2663,11 +2676,11 @@
       else if (saves.chance) alerts.push(`${saves.chance} may save the roller`);
     }
     el.rollWarning.hidden = !alerts.length;
-    el.rollWarning.classList.toggle('is-danger', Boolean(next.doom || next.saves?.blocked));
+    el.rollWarning.classList.toggle('is-danger', Boolean(next.doom || next.marked || next.saves?.blocked));
     el.rollWarning.textContent = alerts.join(' · ');
     el.potReadout.textContent = room.noWager ? 'Challenge' : formatGold(pot);
 
-    el.stage.setAttribute('data-danger', r.finished ? 'dead' : next.doom || next.max <= 10 ? 'high' : 'low');
+    el.stage.setAttribute('data-danger', r.finished ? 'dead' : next.doom || next.marked || next.max <= 10 ? 'high' : 'low');
     el.rollNumber.classList.remove('is-dead', 'is-clutch');
     if (r.finished) el.stage.dataset.result = outcomeOf(room).kind; else delete el.stage.dataset.result;
 
@@ -3569,6 +3582,7 @@
     room = makeInitialRoom('GAUNTLET', hero, 'perks');
     room.dailyMod = run.isDaily && run.mod ? run.mod.id : null;
     room.noWager = Boolean(run.isDaily);
+    room.gauntletBoss = boss.name;
     room.stageStartMax = boss.startMax || null;
     room.wager = boss.wager; room.mult = 10;
     room.players.push({
@@ -3588,6 +3602,8 @@
         ? `${runTitle}, boss ${stageIdx + 1} of ${runStages()}: ${styledName(room.players[1])} steps up (1–${formatNum(room.round.startMax)}, no wager)!`
         : `${runTitle}, boss ${stageIdx + 1} of ${runStages()}: ${styledName(room.players[1])} challenges you for ${formatGold(boss.wager)}!`);
     if (boss.perks.length) appendLog('system', `${styledName(room.players[1])} brings ${boss.perks.map((id) => `${boss.forged.includes(id) ? 'Titanforged ' : ''}${escapeHtml(PERKS[id].name)}`).join(', ')}.`);
+    const rule = ENGINE.signature(room);
+    if (rule) appendLog('perk', escapeHtml(`${rule.title} · ${rule.description}`));
     if (retry) saveRun(); else openPerkDraft();
   }
 

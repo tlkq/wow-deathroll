@@ -1283,6 +1283,9 @@ button, input, select { font: inherit; color: inherit; }
 .roll-number.is-impact { transform: scale(1.06); }
 .roll-number.is-clutch { color: var(--gold-bright); }
 .roll-number.is-dead { color: var(--danger); }
+.boss-rule { background: var(--gold-soft); border-left: 3px solid var(--gold); padding: 7px 10px; border-radius: 6px; font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
+.boss-rule strong { color: var(--gold); }
+#boss-preview { margin: 6px 0; }
 .roll-warning { font-size: 12px; font-weight: 700; color: var(--gold); overflow-wrap: anywhere; }
 .roll-warning.is-danger { color: var(--danger); }
 .stage-meta { flex-wrap: wrap; }

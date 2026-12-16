@@ -156,6 +156,41 @@
   ];
 
   // --- Solo Gauntlet ---
+  const SIGNATURES = {
+    Hogger: ['Enrage', 'Once per fight, when Hogger faces a ceiling below 20, he adds a die and keeps the highest.'],
+    'The Lich King': ['Frostmourne', 'The first time he dies, he rises at ceiling 10. You act next. Keep a finisher in reserve.'],
+    Deathwing: ['Cataclysm', 'Every surviving roll burns 2 more off the ceiling, down to 2. This affects both sides.'],
+    "C'Thun": ['Eye Beam', 'Every third roll, a 3 is lethal too. Skipping a turn passes the danger along.'],
+    'Yogg-Saron': ['Whispers', 'Every other turn, starting on your second, one active is locked. The lock rotates through your active slots.'],
+    Algalon: ['Big Bang', 'After six rolls the ceiling collapses to 2 once. Save a way to raise it or pass the turn.']
+  };
+  const fight = (room, name) => room.gauntletBoss === name && room.ruleset === 'perks';
+  const eyeTurn = (room) => fight(room, "C'Thun") && (room.round.rollCount || 0) % 3 === 2;
+  function whisper(room) {
+    const turn = room.round.heroTurns || 0;
+    const active = perksOf(room.players[0]).filter((id) => PERKS[id].kind === 'active');
+    const id = room.round.lockedPerk || (active.length ? active[Math.floor(turn / 2) % active.length] : null);
+    return { id, locked: Boolean(turn % 2), next: active.length ? active[(Math.floor(turn / 2) + 1) % active.length] : null };
+  }
+  function signature(room) {
+    const name = room?.gauntletBoss;
+    if (!name || !Object.prototype.hasOwnProperty.call(SIGNATURES, name) || !fight(room, name)) return null;
+    const [title, description] = SIGNATURES[name];
+    const r = room.round, count = r.rollCount || 0;
+    let status = description;
+    if (name === 'Hogger') status = room.players[1].fx?.enraged ? 'Enrage spent' : 'One extra die for Hogger below 20, once';
+    if (name === 'The Lich King') status = r.risen ? 'Resurrection spent' : 'One resurrection at 10 remaining';
+    if (name === 'Deathwing') status = 'Both sides leave 2 less, minimum 2';
+    if (name === "C'Thun") status = eyeTurn(room) ? 'A 3 is lethal this roll' : `3 becomes lethal in ${3 - count % 3} rolls`;
+    if (name === 'Yogg-Saron') {
+      const { id, locked, next } = whisper(room);
+      status = !id ? 'No active to lock' : `${locked && r.turnIndex === 0 ? 'Locked this turn' : 'Next lock'} · ${PERKS[id].name}`;
+      if (locked && r.turnIndex === 0 && next) status += ` · Next lock: ${PERKS[next].name}`;
+    }
+    if (name === 'Algalon') status = count >= 6 ? 'Big Bang spent' : `Ceiling falls to 2 in ${6 - count} roll${count === 5 ? '' : 's'}`;
+    return { name, title, description, status };
+  }
+
   // Every run draws one boss per stage and one of that boss's builds. Harder tiers add two bosses each.
   const boss = (name, cls, botTitle, emblem, card, frame, builds) => ({ name, cls, botTitle, emblem, card, frame, builds });
   const STAGES = [
@@ -394,6 +429,7 @@
 
   // Move to the next player, skipping anyone who has slipped away.
   function passTurn(c) {
+    c.passed = true;
     c.room.players.forEach((q) => { q.fx.turn = 0; });
     let i = nextIndex(c.room, c.r.turnIndex);
     for (let k = 0; k < c.room.players.length; k++) {
@@ -427,6 +463,10 @@
       if (max <= (thaw > 1 ? 4 : 3) && thaw && once(p, 'set_frost', thaw)) max = thaw > 1 ? 12 : 6;
       if (max <= 5 && set(c, p, 'nature', 4) && once(p, 'set_nature_heal')) max += 5;
       if (max <= 4 && test('guardian_spirit')) dice += 1;
+      if (fight(c.room, 'Hogger') && p.id === 'boss' && max < 20 && once(p, 'enraged')) {
+        dice += 1;
+        c.ev.push('Enrage! Hogger adds a high die.');
+      }
       max = Math.min(Math.max(c.r.startMax, c.r.currentMax), max);
     }
     p.fx.high = 0; p.fx.low = 0;
@@ -482,11 +522,13 @@
     const { max, dice } = face(c, p);
     const doom = Boolean(c.r.doom && c.r.doom === (c.r.rollCount || 0) + 1);
     const lethalMax = Math.min(max, doom ? doomLine(c) : 1);
-    const bad = lethalMax / max;
+    const marked = eyeTurn(room) && max >= 3 && lethalMax < 3;
+    const bad = (lethalMax + Number(marked)) / max;
     const k = 1 + Math.abs(dice);
     const risk = (fraction) => dice >= 0 ? Math.pow(fraction, k) : 1 - Math.pow(1 - fraction, k);
     const shield = on(c) && p.fx.shield && !p.fx.noSave && !p.fx.silenced;
-    return { max, dice, doom, lethalMax, saves: protection(c, p, max), deathChance: risk(bad) - (shield ? risk(1 / max) * (1 - bad) : 0) };
+    const danger = risk(lethalMax / max) + (marked ? risk(3 / max) - risk(2 / max) : 0);
+    return { max, dice, doom, lethalMax, marked, saves: protection(c, p, max), deathChance: danger - (shield ? risk(1 / max) * (1 - bad) : 0) };
   }
 
   // Short plain-language notes about what's waiting for a player.
@@ -556,6 +598,7 @@
     }
     const doomed = r.doom && r.doom === (r.rollCount || 0) + 1;
     let dead = value === 1;
+    if (eyeTurn(room) && value === 3) { dead = true; c.ev.push("Eye Beam! C'Thun marked 3."); }
     if (doomed) {
       r.doom = 0;
       if (value <= doomLine(c)) { dead = true; c.ev.push(`Curse of Doom! ${value} is death.`); } else c.ev.push('Curse of Doom passes.');
@@ -588,6 +631,7 @@
     const roll = { value, max, savedByPerk: saved || (dead && victim !== p), isOpeningRoll: opening, dead };
     if (dead) {
       die(c, victim);
+      roll.dead = Boolean(r.finished);
       return finishAction(c, p, roll);
     }
 
@@ -614,6 +658,11 @@
     if (f.grip) { f.grip = 0; v = Math.min(v, 4); }
     if (v <= 10 && has(c, p, 'ignite')) v -= rank(p, 'ignite');
     if (v <= 10 && set(c, p, 'fire', 2)) { v -= 2; if (set(c, p, 'fire', 4) && once(p, 'set_fire')) lowDice(foeOf(c, p), 2); }
+    if (fight(c.room, 'Deathwing')) v -= 2;
+    if (fight(c.room, 'Algalon') && c.r.rollCount === 6) {
+      v = 2;
+      c.ev.push('Big Bang! The ceiling collapses to 2.');
+    }
     if (c.room.dailyMod === 'high_volatility' && v <= 10) v -= 1;
     v = Math.max(2, v);
     if (v !== value) c.ev.push(`The ceiling ${v < value ? 'drops' : 'stays'} at ${v}.`.replace('drops at', 'drops to'));
@@ -680,6 +729,16 @@
   }
   function die(c, loser) {
     const { room, r } = c;
+    if (fight(room, 'The Lich King') && loser.id === 'boss' && !r.risen) {
+      r.risen = true;
+      r.currentMax = Math.min(10, r.startMax);
+      r.prevMax = 0;
+      r.turnIndex = 0;
+      room.players.forEach((q) => { q.fx.turn = 0; });
+      loser.fx.again = loser.fx.silenced = 0;
+      c.ev.push(`Frostmourne! The Lich King rises at ${r.currentMax}. You act next.`);
+      return;
+    }
     r.finished = true;
     r.currentMax = 1;
     r.loserId = loser.id;
@@ -692,6 +751,11 @@
 
   function finishAction(c, p, roll) {
     const r = c.r;
+    if (fight(c.room, 'Yogg-Saron') && p.id === 'hero' && (c.passed || !roll.nonRoll)) {
+      r.heroTurns = (r.heroTurns || 0) + 1;
+      r.lockedPerk = null;
+      if (r.heroTurns % 2) r.lockedPerk = whisper(c.room).id;
+    }
     r.rollSeq = (r.rollSeq || 0) + 1;
     r.lastRoll = {
       seq: r.rollSeq, playerId: p.id, name: p.name, cls: p.cls, nonRoll: false, dead: false, ...roll,
@@ -734,6 +798,10 @@
     const label = left > 1 ? `x${left}` : 'Ready';
     if (r.finished || room.players.length < 2 || !room.players[r.turnIndex] || room.players[r.turnIndex].id !== p.id) return no(label);
     if (p.fx && p.fx.silenced) return no('Blocked');
+    if (fight(room, 'Yogg-Saron') && p.id === 'hero') {
+      const lock = whisper(room);
+      if (lock.locked && lock.id === id) return no('Locked');
+    }
     if (p.fx && p.fx.turn >= (room.perTurn || PER_TURN)) return no('Next turn');
     if (id === 'mirror_image') {
       if (!r.lastCast || r.lastCast === 'mirror_image' || PERKS[r.lastCast]?.kind !== 'active' || CHOICE.includes(r.lastCast)) return no('Nothing to copy');
@@ -911,10 +979,12 @@
     const p = room.players[room.round.turnIndex];
     const id = chooseCast(room, p, limits);
     if (CHOICE.includes(id)) {
+      const marked = eyeTurn(room);
+      const lethal = (v) => v === 1 || (marked && v === 3);
       const { max, dice } = choiceDice(room, id, rng);
       let pick;
-      if (id === 'far_sight') pick = dice[0] === 1 ? rng(max) : dice[0];
-      else { const safe = dice.filter((v) => v > 1); pick = safe.length ? Math.min(...safe) : 1; }
+      if (id === 'far_sight') pick = lethal(dice[0]) ? rng(max) : dice[0];
+      else { const safe = dice.filter((v) => !lethal(v)); pick = safe.length ? Math.min(...safe) : 1; }
       return castWithChoice(room, p.id, id, pick, rng);
     }
     if (id) return castPerk(room, p.id, id, { rng });
@@ -924,7 +994,7 @@
   return {
     SLOTS, PER_TURN, SCHOOLS, PERKS, DUOS, STAGES, TIERS, DAILY_MODS,
     seededRand, rollGauntlet, rollDailyGauntlet, describe, schoolCount, duosFor, bonusesFor, synergyOf, draftOffers, usefulWith,
-    resetPlayer, perksOf, notes, forecast, actionInfo, availability, usesLeft, rechargeTarget, MAX_USES, choiceDice,
+    resetPlayer, perksOf, notes, forecast, signature, actionInfo, availability, usesLeft, rechargeTarget, MAX_USES, choiceDice,
     resolveRoll, castPerk, castWithChoice, payouts, nextIndex, aiStep, chooseCast
   };
 });
