@@ -81,6 +81,8 @@ Cards are **short and wide**, and their size never changes. Design for the small
 
 **Border.** Draw at 3x. Along the edges it may cover 6 pixels at the top and bottom and 10 at the sides. Corner pieces may be up to 60 x 30 and may pass **behind** text. It may stick out 2 pixels at the top and bottom and 4 at the sides. It must survive every size above, so long edges repeat or stretch while corners keep their shape.
 
+**What covers the card at the table.** The right 130 pixels hold the Rolling tag (top) and five perk icons (bottom). The left 165 hold the emblem, name and title. The clear window is between them, about 165 to 250 pixels from the left on a 380 pixel card, and a little wider along the top edge. Faces, heads and the main subject go there. Never put the best part of a piece in the right corners.
+
 White text must stay readable over everything.
 
 ## Motion
@@ -105,6 +107,8 @@ art/cosmetics/
   emblems/<id>/          base.webp, plus layers
   borders/<id>/          edge.webp, plus corner pieces
 ```
+
+Keep the full-size painting of every piece as `source.webp` in its folder, so it can be recropped later.
 
 `manifest.json` already has working examples to copy. Open `art/cosmetics/fitting.html` through a local server to see pieces on real cards at every size. Judge your work there, not at full size.
 

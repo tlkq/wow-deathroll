@@ -237,7 +237,7 @@ One direction per piece. The `id` never changes, because players' saves point at
 | `sunwell` | Sunwell Radiant | Gold phoenix wings wrapping both ends. | Feathers catch light, motes rise |
 | `legendary` | Sulfuras Gold | Molten gold hammer-work, a hammer head at one end. | Metal drips and re-forms, sparks |
 | `voidwhisper` | Old God Void | Tentacles gripping the card, small eyes between them. | Tentacles curl, eyes blink at random |
-| `shadowflame` **S** | Shadowflame Crown | THE DRAGON. A black dragon snakes all the way round, head over the top right corner, tail under the left. | Body slides along the edge, eyes glow, purple-black fire breath now and then |
+| `shadowflame` **S** | Shadowflame Crown | THE DRAGON. A black dragon snakes all the way round, head resting on the top edge a little right of center, facing left, tail under the bottom left. | Body slides along the edge, eyes glow, purple-black fire breath now and then |
 
 ### Mythic (5)
 
