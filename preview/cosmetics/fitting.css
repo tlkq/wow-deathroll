@@ -1,0 +1,157 @@
+/* Standalone preview; do not load these styles in the game. */
+.fitting-room {
+  min-height: 100vh;
+  background: radial-gradient(ellipse at 55% 0, #211c16 0%, #131110 450px, #10100f 80%);
+  color: #ede6da;
+}
+.fitting-shell {
+  width: min(1080px, 100%);
+  margin-inline: auto;
+  padding: 16px max(12px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+}
+.fitting-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #51412e;
+  font-size: 13px;
+}
+.fitting-nav a { color: #eed3a2; text-decoration: none; display: flex; align-items: center; gap: 7px; min-height: 44px; padding-inline: 5px; }
+.fitting-nav a:hover { color: #ffe1a7; text-decoration: underline; text-underline-offset: 3px; }
+.fitting-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: none;
+  padding: 4px 8px;
+  border: 1px solid #51432d;
+  border-radius: 5px;
+  color: #f2c879;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .09em;
+}
+.fitting-badge > span { width: 5px; height: 5px; background: currentColor; transform: rotate(45deg); }
+.fitting-heading { margin: clamp(20px, 4vw, 40px) 3px 20px; }
+.fitting-heading h1 { margin: 0 0 7px; font: 400 clamp(29px, 5vw, 46px)/1.12 Georgia, serif; color: #ffe5b9; }
+.fitting-heading p { max-width: 54ch; margin: 0; font-size: 14px; color: #bdb1a0; }
+.fitting-space { display: grid; gap: 14px; }
+.fitting-stage,
+.fitting-selection { min-width: 0; border: 1px solid #40382d; border-radius: 12px; }
+.fitting-stage {
+  padding: 12px 10px 14px;
+  background: radial-gradient(ellipse at 50% 38%, #221f19 0%, #151413 70%);
+}
+.fitting-stage h2,
+.fitting-selection h2 { margin: 0; color: #f2d5a5; font: 400 19px/1.25 Georgia, serif; }
+.fitting-stage-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-inline: 3px; }
+.fitting-motion {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 7px;
+  color: #dfd3c4;
+  font-size: 13px;
+  cursor: pointer;
+}
+.fitting-motion input { width: 17px; height: 17px; margin: 0; accent-color: #e2b25e; }
+.fitting-motion:has(input:disabled) { cursor: default; }
+.fitting-viewport { display: grid; min-height: 105px; place-items: center; margin-inline: -8px; }
+.fitting-card-slot { position: relative; }
+.fitting-card.calling-card {
+  position: absolute;
+  top: var(--fit-inset, 18px);
+  left: 50%;
+  width: var(--fit-w);
+  height: var(--fit-h);
+  min-height: 0;
+  margin: 0;
+  transform: translateX(-50%) scale(var(--fit-scale, 1));
+  transform-origin: center top;
+  overflow: visible;
+}
+.fitting-card .cc-bg, .fitting-card .cc-scrim { border-radius: inherit; }
+.fitting-card .cc-bg { overflow: hidden; }
+.fitting-card .fitting-border-slot { display: contents; }
+.fitting-card .fitting-title-slot { min-width: 0; max-width: 100%; }
+.fitting-card .fitting-title-slot > span { display: block; }
+.fitting-card.seat {
+  --seat-h: var(--fit-h);
+  display: block;
+  padding: 5px 12px 5px 10px;
+}
+.fitting-card[data-size="table-small"] { padding-block: 2px; }
+.fitting-table-content {
+  display: grid;
+  grid-template: 1fr 1fr / auto minmax(0, 1fr) auto;
+  align-items: center;
+  height: 100%;
+  gap: 0 9px;
+}
+.fitting-table-content .cc-emblem {
+  grid-row: 1 / 3;
+  width: min(48px, calc(var(--fit-h) - 18px));
+  height: min(48px, calc(var(--fit-h) - 18px));
+}
+.fitting-table-content .cc-perks { cursor: default; }
+.fitting-card[data-size="table-small"] .seat-top { height: 18px; }
+.fitting-card[data-size="table-small"] .seat-line,
+.fitting-card[data-size="table-small"] .cc-perks { height: 17px; }
+.fitting-card[data-size="table-small"] .cc-perks .perk-ico { width: 14px; height: 14px; }
+.fitting-size-note { margin: 0 0 11px; text-align: center; color: #beaf9d; font-size: 11px; min-height: 1.4em; }
+.fitting-sizes { margin: 0; padding: 0; border: 0; min-width: 0; }
+.fitting-sizes legend { margin: 0 0 6px 3px; padding: 0; color: #c5b5a1; font-size: 12px; }
+.fitting-size-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+.fitting-size-grid label { position: relative; min-width: 0; cursor: pointer; }
+.fitting-size-grid input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.fitting-size-grid input + span {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  min-height: 44px;
+  padding: 5px 4px;
+  border: 1px solid #504539;
+  border-radius: 6px;
+  background: #1d1a17;
+  color: #d1c4b5;
+  font-size: 12px;
+  text-align: center;
+}
+.fitting-size-grid small { margin-top: 1px; color: #b3a594; font-size: 10px; font-variant-numeric: tabular-nums; }
+.fitting-size-grid input:checked + span { color: #ffdfa2; border-color: #ba904c; background: #312719; }
+.fitting-size-grid input:checked + span small { color: #e4c694; }
+.fitting-room :focus-visible,
+.fitting-size-grid input:focus-visible + span { outline: 2px solid #ffd079; outline-offset: 2px; }
+.fitting-selection { padding: 14px 13px; background: #181715; }
+.fitting-fields { margin-top: 11px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 8px; }
+.fitting-fields label { min-width: 0; display: block; }
+.fitting-fields label > span { display: block; margin: 0 0 4px 2px; color: #c5b5a1; font-size: 12px; }
+.fitting-fields select {
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 7px;
+  border: 1px solid #5a4e3f;
+  border-radius: 6px;
+  background: #221f1a;
+  color: #f4ebdd;
+  font-size: 16px;
+}
+.fitting-caption { margin: 12px 2px 1px; color: #b6a998; font-size: 12px; }
+.fitting-notice { border: 1px solid #695337; border-radius: 8px; background: #251e17; padding: 14px; color: #f2d5ab; }
+
+@media (min-width: 540px) {
+  .fitting-stage { padding-inline: 16px; }
+  .fitting-viewport { min-height: 136px; margin-inline: 0; }
+  .fitting-size-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (min-width: 940px) {
+  .fitting-shell { padding-inline: 22px; }
+  .fitting-space { grid-template-columns: minmax(0, 1fr) 295px; gap: 20px; align-items: start; }
+  .fitting-stage { padding: 17px 17px 21px; }
+  .fitting-selection { padding: 18px 16px; }
+  .fitting-fields { grid-template-columns: 1fr; }
+  .fitting-viewport { min-height: 174px; }
+}

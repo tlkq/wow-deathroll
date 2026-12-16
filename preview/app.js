@@ -4,6 +4,7 @@
   const {
     WOW_CLASSES, CALLING_CARDS, EMBLEMS, TITLES, FRAMES, ACHIEVEMENTS
   } = window.DR_CATALOG;
+  const ART = window.DR_COSMETIC_ART;
   const ENGINE = window.DR_ENGINE;
   const { PERKS, SCHOOLS, DUOS, SLOTS, TIERS } = ENGINE;
   const PVP_SLOTS = 3;
@@ -459,15 +460,29 @@
 
   // --- Calling Card & Emblem Renderers ---
   function cardBgHtml(card) {
+    const art = ART?.background(card?.id);
+    if (art) return art;
     if (card && card.img) return `<img src="${card.img}" alt="" loading="lazy" decoding="async" />`;
     const b = (card && card.banner) || { bg: 'linear-gradient(115deg,#1d1914,#332a1f)', accent: '#d9a441', icon: 'dice' };
     return `<div class="cc-banner-art" style="background:${b.bg};--accent:${b.accent}"><span class="cc-banner-sigil">${icon(b.icon)}</span></div>`;
   }
 
-  function emblemHtml(emb) {
+  function emblemHtml(emb, id) {
+    const art = ART?.emblem(id);
+    if (art) return art;
     if (emb && emb.img) return `<img src="${emb.img}" alt="" loading="lazy" decoding="async" />`;
     const c = (emb && emb.crest) || { icon: 'dice', color: '#f5d061', metal: 'gold' };
     return `<span class="emb-crest metal-${c.metal}" style="--crest:${c.color}">${icon(c.icon)}</span>`;
+  }
+
+  function titleAttributes(title, baseClass = 'cc-title') {
+    return ART?.titleAttributes(title, baseClass) || `class="${baseClass} title-${title.rarity}${title.id === 'creator' ? ' gm-title' : ''}"`;
+  }
+
+  function frameSwatch(id) {
+    const border = ART?.border(id);
+    if (!border) return `<span class="frame-swatch frame-${id}" aria-hidden="true"></span>`;
+    return `<span class="frame-swatch${ART.borderClasses(id)}" aria-hidden="true"><span class="cosmetic-swatch-stage">${border}</span></span>`;
   }
 
   function renderCallingCard(container, opts) {
@@ -480,7 +495,7 @@
     const showLvl = !opts.rawName && Number.isFinite(opts.level) && opts.level >= 1;
     const isParagon = showLvl && (opts.paragon || 0) > 0;
     const stateClasses = [
-      'calling-card', `frame-${frame}`, opts.card === 'creator' ? 'gm-sky' : '',
+      'calling-card', `frame-${frame}${ART?.borderClasses(frame) || ''}`, opts.card === 'creator' ? 'gm-sky' : '',
       opts.isTurn ? 'is-turn' : '', opts.isDead ? 'is-dead' : '', opts.isWin ? 'is-winner' : ''
     ].filter(Boolean).join(' ');
 
@@ -488,8 +503,9 @@
     container.innerHTML = `
       <div class="cc-bg" aria-hidden="true">${cardBgHtml(card)}</div>
       <div class="cc-scrim" aria-hidden="true"></div>
+      ${ART?.border(frame) || ''}
       <div class="cc-left">
-        <span class="cc-emblem frame-${frame}">${emblemHtml(emb)}</span>
+        <span class="cc-emblem frame-${frame}">${emblemHtml(emb, opts.emblem)}</span>
         <div class="cc-info">
           <div class="cc-name-row">
             <div class="cc-name" style="color:${color}">${escapeHtml(opts.name)}${opts.isMe ? ' (You)' : ''}</div>
@@ -497,7 +513,7 @@
             ${opts.creator ? '<span class="cc-dev" title="Deathroll developer">&lt;DEV&gt;</span>' : ''}
             ${opts.playtester ? `<span class="cc-playtester" title="1-of-1 Playtester badge">${opts.creator ? 'PT' : 'Playtester'}</span>` : ''}
           </div>
-          ${hasTitle ? `<div class="cc-title title-${titleObj.rarity}${titleObj.id === 'creator' ? ' gm-title' : ''}">${escapeHtml(titleObj.label)}</div>` : ''}
+          ${hasTitle ? `<div ${titleAttributes(titleObj)}>${escapeHtml(titleObj.label)}</div>` : ''}
           <div class="cc-sub-row">
             <div class="cc-sub mono-num">${escapeHtml(opts.subtitle || '')}</div>
             ${opts.notesHtml || ''}
@@ -993,7 +1009,7 @@
     el.btnAccount.hidden = !acct;
     if (!acct) return;
     const emb = EMBLEMS[acct.equippedEmblem] || EMBLEMS.die;
-    el.acctPillEmblem.innerHTML = emblemHtml(emb);
+    el.acctPillEmblem.innerHTML = emblemHtml(emb, acct.equippedEmblem);
     if (el.acctPillLvl) {
       el.acctPillLvl.textContent = levelBadgeText(acct.level, acct.paragon);
       el.acctPillLvl.classList.toggle('is-paragon', (acct.paragon || 0) > 0);
@@ -2637,11 +2653,12 @@
     const card = CALLING_CARDS[p.card] || CALLING_CARDS.goldshire, emb = EMBLEMS[p.emblem] || EMBLEMS.die;
     const title = !p.isBot && p.title && p.title !== 'none' ? TITLES.find((t) => t.id === p.title) : null;
     const frame = FRAMES.some((f) => f.id === p.frame) ? p.frame : 'common';
-    node.className = `calling-card seat frame-${frame}${p.card === 'creator' ? ' gm-sky' : ''}`;
+    node.className = `calling-card seat frame-${frame}${ART?.borderClasses(frame) || ''}${p.card === 'creator' ? ' gm-sky' : ''}`;
     node.innerHTML = `
       <div class="cc-bg" aria-hidden="true">${cardBgHtml(card)}</div>
       <div class="cc-scrim" aria-hidden="true"></div>
-      <span class="cc-emblem frame-${frame}">${emblemHtml(emb)}</span>
+      ${ART?.border(frame) || ''}
+      <span class="cc-emblem frame-${frame}">${emblemHtml(emb, p.emblem)}</span>
       <div class="seat-top">
         <span class="cc-name" style="color:${classColor(p.cls, true)}">${escapeHtml(p.name)}${p.me ? ' (You)' : ''}</span>
         ${p.isBot ? '' : `<span class="cc-lvl-badge mono-num ${p.paragon > 0 ? 'is-paragon' : ''}">${levelBadgeText(p.level, p.paragon)}</span>`}
@@ -2649,7 +2666,7 @@
         <span class="seat-state"></span>
       </div>
       <div class="seat-line">
-        ${title ? `<span class="cc-title title-${title.rarity}${title.id === 'creator' ? ' gm-title' : ''}">${escapeHtml(title.label)}</span>` : `<span class="cc-sub">${escapeHtml(p.isBot ? p.botTitle : WOW_CLASSES[p.cls].label)}</span>`}
+        ${title ? `<span ${titleAttributes(title)}>${escapeHtml(title.label)}</span>` : `<span class="cc-sub">${escapeHtml(p.isBot ? p.botTitle : WOW_CLASSES[p.cls].label)}</span>`}
         ${p.creator ? '<span class="cc-dev" title="Deathroll developer">&lt;DEV&gt;</span>' : ''}
         ${p.playtester ? `<span class="cc-playtester" title="1-of-1 Playtester badge">${p.creator ? 'PT' : 'Playtester'}</span>` : ''}
         <span class="seat-net mono-num"></span>
@@ -3117,7 +3134,7 @@
       const shown = onlyUnlocked ? visibleCards.filter((c) => acct.unlockedCards.includes(c.id)) : visibleCards;
       const ownedCards = visibleCards.filter((c) => acct.unlockedCards.includes(c.id)).length;
       el.profileTabBody.innerHTML = `
-        ${filterBarHtml('Calling Cards', ownedCards, visibleCards.length)}
+        ${filterBarHtml('Backgrounds', ownedCards, visibleCards.length)}
         <div class="cc-picker-list">${shown.map((c) => {
           const unlocked = acct.unlockedCards.includes(c.id);
           const eq = acct.equippedCard === c.id;
@@ -3144,21 +3161,22 @@
       const shownFrames = onlyUnlocked ? visibleFrames.filter((f) => acct.unlockedFrames.includes(f.id)) : visibleFrames;
       el.profileTabBody.innerHTML = `
         ${filterBarHtml('Emblems', ownedEmblems, visibleEmblems.length)}
+        ${ART ? '<a class="cosmetics-fitting-link" href="cosmetics.html" target="_blank" rel="noopener">Open the cosmetics fitting room</a>' : ''}
         <div class="cosmetic-grid">${shownEmblems.map(([id, e]) => {
           const unlocked = acct.unlockedEmblems.includes(id);
           const eq = acct.equippedEmblem === id;
           return `<button type="button" class="grid-card equip-emblem ${eq ? 'is-equipped' : ''}" data-id="${id}" ${!unlocked ? 'disabled' : ''} title="${escapeHtml(e.hint || e.name)}">
-            <span class="grid-emb">${emblemHtml(e)}</span>
+            <span class="grid-emb">${emblemHtml(e, id)}</span>
             <span>${escapeHtml(e.name)}</span>
             <span class="muted-xs">${eq ? 'Equipped' : unlocked ? 'Equip' : (e.price ? formatGold(e.price) : 'Locked')}</span>
           </button>`;
         }).join('')}</div>
-        <div class="field-label" style="margin-top:6px">Frames (${acct.unlockedFrames.length}/${visibleFrames.length})</div>
+        <div class="field-label" style="margin-top:6px">Borders (${acct.unlockedFrames.length}/${visibleFrames.length})</div>
         <div class="cosmetic-grid">${shownFrames.map((f) => {
           const unlocked = acct.unlockedFrames.includes(f.id);
           const eq = acct.equippedFrame === f.id;
-          return `<button type="button" class="grid-card frame-${f.id} equip-frame ${eq ? 'is-equipped' : ''}" data-id="${f.id}" ${!unlocked ? 'disabled' : ''} title="${escapeHtml(f.hint)}">
-            <span class="frame-swatch frame-${f.id}" aria-hidden="true"></span>
+          return `<button type="button" class="grid-card ${ART?.borderClasses(f.id) ? '' : `frame-${f.id}`} equip-frame ${eq ? 'is-equipped' : ''}" data-id="${f.id}" ${!unlocked ? 'disabled' : ''} title="${escapeHtml(f.hint)}">
+            ${frameSwatch(f.id)}
             <strong style="color:var(--rarity-${f.rarity})">${escapeHtml(f.rarity)}</strong>
             <span>${escapeHtml(f.name)}</span>
             <span class="muted-xs">${eq ? 'Equipped' : unlocked ? 'Equip' : (f.price ? formatGold(f.price) : 'Locked')}</span>
@@ -3183,7 +3201,7 @@
           return `
             <div class="cosmetic-item ${eq ? 'is-equipped' : ''} ${!unlocked ? 'is-locked' : ''}">
               <div>
-                <strong${t.id === 'creator' ? ' class="gm-title"' : ''}>${escapeHtml(t.format(acct.name))}</strong>
+                <strong ${!ART || t.exclusive || t.id === 'none' ? (t.id === 'creator' ? 'class="gm-title"' : '') : titleAttributes(t, 'cosmetic-title-sample')}>${escapeHtml(t.format(acct.name))}</strong>
                 <span class="title-rarity-pill" style="color:var(--rarity-${t.rarity})">${t.rarity}</span>
                 <div class="muted-xs">${escapeHtml(t.hint)}</div>
               </div>
@@ -3422,8 +3440,8 @@
     const inActiveRound = Boolean(room && room.round.active && !room.round.finished);
     const achById = (id) => ACHIEVEMENTS.find((a) => a.id === id);
     const catalog = [
-      ...FRAMES.filter((f) => f.price > 0 && !f.exclusive).map((f) => ({ kind: 'frames', kindLabel: 'Frame', id: f.id, name: f.name, rarity: f.rarity, price: f.price, reqAch: f.reqAch || null, raw: f })),
-      ...Object.values(CALLING_CARDS).filter((c) => c.price > 0 && !c.exclusive).map((c) => ({ kind: 'cards', kindLabel: 'Card', id: c.id, name: c.name, rarity: c.rarity, price: c.price, reqAch: c.reqAch || null, raw: c })),
+      ...FRAMES.filter((f) => f.price > 0 && !f.exclusive).map((f) => ({ kind: 'frames', kindLabel: 'Border', id: f.id, name: f.name, rarity: f.rarity, price: f.price, reqAch: f.reqAch || null, raw: f })),
+      ...Object.values(CALLING_CARDS).filter((c) => c.price > 0 && !c.exclusive).map((c) => ({ kind: 'cards', kindLabel: 'Background', id: c.id, name: c.name, rarity: c.rarity, price: c.price, reqAch: c.reqAch || null, raw: c })),
       ...Object.entries(EMBLEMS).filter(([, e]) => e.price > 0 && !e.exclusive).map(([id, e]) => ({ kind: 'emblems', kindLabel: 'Emblem', id, name: e.name, rarity: e.rarity, price: e.price, reqAch: e.reqAch || null, raw: e })),
       ...TITLES.filter((t) => t.price > 0 && !t.exclusive).map((t) => ({ kind: 'titles', kindLabel: 'Title', id: t.id, name: t.label, rarity: t.rarity, price: t.price, reqAch: t.reqAch || null, raw: t }))
     ];
@@ -3446,8 +3464,8 @@
     const vendorCount = catalog.filter((x) => Boolean(x.reqAch)).length;
     const filters = [
       ['all', `All (${catalog.length})`],
-      ['frames', 'Frames'],
-      ['cards', 'Cards'],
+      ['frames', 'Borders'],
+      ['cards', 'Backgrounds'],
       ['emblems', 'Emblems'],
       ['titles', 'Titles'],
       ['vendor', `Vendor (${vendorCount})`]
@@ -3459,10 +3477,10 @@
     });
 
     const previewHtml = (item) => {
-      if (item.kind === 'frames') return `<div class="shop-preview shop-preview-frame"><span class="frame-swatch frame-${item.id}"></span></div>`;
+      if (item.kind === 'frames') return `<div class="shop-preview shop-preview-frame">${frameSwatch(item.id)}</div>`;
       if (item.kind === 'cards') return `<div class="shop-preview shop-preview-card frame-${item.rarity}"><div class="cc-bg" aria-hidden="true">${cardBgHtml(item.raw)}</div><div class="cc-scrim" aria-hidden="true"></div></div>`;
-      if (item.kind === 'emblems') return `<div class="shop-preview shop-preview-emb"><span class="grid-emb">${emblemHtml(item.raw)}</span></div>`;
-      return `<div class="shop-preview shop-preview-title title-${item.rarity}">${escapeHtml(item.raw.format(acct.name))}</div>`;
+      if (item.kind === 'emblems') return `<div class="shop-preview shop-preview-emb"><span class="grid-emb">${emblemHtml(item.raw, item.id)}</span></div>`;
+      return `<div ${titleAttributes(item.raw, 'shop-preview shop-preview-title')}>${escapeHtml(item.raw.format(acct.name))}</div>`;
     };
 
     el.profileTabBody.innerHTML = `
@@ -4008,7 +4026,7 @@
     const b = document.createElement('button');
     b.type = 'button'; b.dataset.card = cid;
     b.className = `starter-card-opt ${cid === ui.selectedStarterCard ? 'is-selected' : ''}`;
-    b.innerHTML = `<div class="cc-bg" aria-hidden="true"><img src="${c.img}" alt="" /></div><div class="cc-scrim" aria-hidden="true"></div><span>${escapeHtml(c.name)}</span>`;
+    b.innerHTML = `<div class="cc-bg" aria-hidden="true">${cardBgHtml(c)}</div><div class="cc-scrim" aria-hidden="true"></div><span>${escapeHtml(c.name)}</span>`;
     b.addEventListener('click', () => {
       ui.selectedStarterCard = cid;
       el.signupCards.querySelectorAll('.starter-card-opt').forEach((x) => x.classList.toggle('is-selected', x === b));
@@ -4022,7 +4040,8 @@
     const b = document.createElement('button');
     b.type = 'button'; b.dataset.emblem = eid; b.title = e.name;
     b.className = `emblem-opt ${eid === ui.selectedStarterEmblem ? 'is-selected' : ''}`;
-    b.innerHTML = `<img src="${e.img}" alt="${escapeHtml(e.name)}" />`;
+    b.setAttribute('aria-label', e.name);
+    b.innerHTML = emblemHtml(e, eid);
     b.addEventListener('click', () => {
       ui.selectedStarterEmblem = eid;
       el.signupEmblems.querySelectorAll('.emblem-opt').forEach((x) => x.classList.toggle('is-selected', x === b));

@@ -1,0 +1,141 @@
+/* Layer positions match the reviewed fitting room. Keep the game text and controls above the art. */
+.cc-bg:has(.cosmetic-bg-stack), .has-cosmetic-border > .cc-bg, .has-cosmetic-border > .cc-scrim {
+  border-radius: inherit;
+}
+.cosmetic-bg-stack {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+}
+.cc-bg .cosmetic-bg-stack img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.calling-card:has(.cosmetic-bg-stack) .cc-scrim {
+  background: linear-gradient(90deg, #0a0806b8, #0a080670 45%, #0000 76%);
+}
+
+.cosmetic-emblem-stack {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.cosmetic-emblem-stack img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.cc-emblem:has(.cosmetic-emblem-stack):not(.frame-creator) {
+  overflow: visible;
+  border-color: transparent !important;
+  background: none;
+  box-shadow: none;
+  animation: none;
+}
+.cc-emblem:has(.cosmetic-emblem-stack[data-tier='common']):not(.frame-creator) {
+  background: #12100e;
+}
+
+/* Suppress the old generic shine only on frames with replacements. */
+.calling-card.has-cosmetic-border, .frame-swatch.has-cosmetic-border {
+  overflow: visible;
+  border-color: transparent !important;
+  background: #161310;
+  animation: none;
+}
+.has-cosmetic-border:not(.is-winner):is(.calling-card, .frame-swatch) {
+  box-shadow: none;
+}
+.calling-card.has-cosmetic-border.is-dead {
+  border-color: var(--danger) !important;
+}
+.has-cosmetic-border:is(.calling-card, .frame-swatch)::before,
+.has-cosmetic-border:is(.calling-card, .frame-swatch)::after {
+  content: none;
+}
+.cosmetic-border {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.cosmetic-edge {
+  position: absolute;
+  inset: 0;
+  display: block;
+  border-style: solid;
+  border-color: transparent;
+}
+.cosmetic-border img {
+  position: absolute;
+  display: block;
+  max-width: none;
+}
+
+/* Leave space for the verified bleed without changing any card dimensions. The table
+   already has gaps; reserve only the extra space used by larger borders. */
+.cosmetic-border-epic { --cosmetic-overhang: 8px; --cosmetic-underhang: 4px; }
+.cosmetic-border-legendary, .cosmetic-border-mythic { --cosmetic-overhang: 18px; --cosmetic-underhang: 8px; }
+.seat.has-cosmetic-border {
+  margin-block: max(0px, calc(var(--cosmetic-overhang, 2px) - 5px))
+                max(0px, calc(var(--cosmetic-underhang, 2px) - 3px));
+}
+#lobby-calling-card.has-cosmetic-border, #modal-calling-card.has-cosmetic-border {
+  margin-block: max(0px, calc(var(--cosmetic-overhang, 2px) - 5px))
+                max(0px, calc(var(--cosmetic-underhang, 2px) - 3px));
+}
+
+/* Collection and shop miniatures draw the full nine-slice at its intended proportions. */
+.frame-swatch.has-cosmetic-border {
+  display: grid;
+  place-items: center;
+  background: transparent;
+}
+.cosmetic-swatch-stage {
+  display: block;
+  width: 355px;
+  height: 42px;
+  position: relative;
+  isolation: isolate;
+  background: #161310;
+  border-radius: 10px;
+  zoom: .14;
+}
+.cc-picker-item:has(.cosmetic-bg-stack) .cc-scrim {
+  background: linear-gradient(90deg, #0a0806d4, #0a080670 57%, #0001 85%);
+}
+.shop-preview-card:has(.cosmetic-bg-stack) .cc-scrim {
+  background: linear-gradient(90deg, #0a080646, transparent 52%);
+}
+.cosmetic-title-sample.art-title {
+  display: inline-block;
+  padding: 2px 5px;
+  border-radius: 4px;
+  max-width: 100%;
+  background: #161310;
+  line-height: 1.4;
+}
+
+.cosmetics-fitting-link {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: 36px;
+  padding: 5px 9px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  color: var(--text);
+  background: var(--surface-2);
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

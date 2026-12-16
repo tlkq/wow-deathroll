@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-  <title>Deathroll Preview — Calling Cards, Accounts &amp; Roguelike Perks</title>
+  <title>Deathroll Preview — Cosmetics, Accounts &amp; Roguelike Perks</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect width='28' height='28' rx='6' fill='%23181715'/%3E%3Cpath d='M14 3.5L23.5 9V19L14 24.5L4.5 19V9L14 3.5Z' fill='none' stroke='%23d9a441' stroke-width='2'/%3E%3Ccircle cx='14' cy='14' r='3.4' fill='%23d9a441'/%3E%3C/svg%3E" />
-  <meta name="description" content="Mobile-first 2–3 player World of Warcraft Deathroll with shareable room links, calling cards, emblems, titles, achievements, and 64 roguelike perks." />
+  <meta name="description" content="Mobile-first 2–3 player World of Warcraft Deathroll with shareable room links, player backgrounds, emblems, titles, achievements, and 64 roguelike perks." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
@@ -13,6 +13,9 @@
   <link rel="stylesheet" href="styles.css?v=steady1" />
   <link rel="stylesheet" href="compact.css?v=3" />
   <link rel="stylesheet" href="lobby.css?v=3" />
+  <link rel="stylesheet" href="cosmetics/effects.css?v=cosmetics1" />
+  <link rel="stylesheet" href="cosmetics/title-lettering.css?v=cosmetics1" />
+  <link rel="stylesheet" href="cosmetics/render.css?v=cosmetics1" />
 </head>
 <body>
   <div class="shell">
@@ -37,7 +40,7 @@
       </div>
 
       <div class="top-right">
-        <button id="btn-account" class="acct-chip" type="button" hidden aria-label="Open profile and calling cards">
+        <button id="btn-account" class="acct-chip" type="button" hidden aria-label="Open profile and cosmetics">
           <span id="acct-pill-emblem" class="acct-emblem" aria-hidden="true"></span>
           <span id="acct-pill-lvl" class="acct-lvl mono-num">Lv 1</span>
           <span id="acct-pill-gold" class="mono-num">1,000g</span>
@@ -326,9 +329,9 @@
       <div class="modal-tabs" role="tablist">
         <button type="button" role="tab" class="modal-tab" data-ptab="shop">Gold Shop</button>
         <button type="button" role="tab" class="modal-tab" data-ptab="perks">Perks</button>
-        <button type="button" role="tab" class="modal-tab is-active" data-ptab="cards">Calling Cards</button>
+        <button type="button" role="tab" class="modal-tab is-active" data-ptab="cards">Backgrounds</button>
         <button type="button" role="tab" class="modal-tab" data-ptab="finishes">Dice &amp; Tables</button>
-        <button type="button" role="tab" class="modal-tab" data-ptab="emblems">Emblems &amp; Frames</button>
+        <button type="button" role="tab" class="modal-tab" data-ptab="emblems">Emblems &amp; Borders</button>
         <button type="button" role="tab" class="modal-tab" data-ptab="titles">Titles</button>
         <button type="button" role="tab" class="modal-tab" data-ptab="achievements">Achievements</button>
         <button type="button" role="tab" class="modal-tab" data-ptab="stats">Stats</button>
@@ -390,7 +393,9 @@
   <script src="saves.js?v=4" defer></script>
   <script src="cloud-config.js?v=2" defer></script>
   <script src="cloud.js?v=4" defer></script>
-  <script src="app.js?v=lock1" defer></script>
+  <script src="cosmetics/manifest.js?v=cosmetics1" defer></script>
+  <script src="cosmetics/render.js?v=cosmetics1" defer></script>
+  <script src="app.js?v=preview-cosmetics1" defer></script>
   <script src="compact.js?v=2" defer></script>
 </body>
 </html>
