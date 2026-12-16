@@ -11,3 +11,7 @@ Local characters and downloads work without any cloud account. The preview integ
 The service allows one character per verified user per environment. It prevents accidental cross-character replacement and uses revision-checked writes. Gameplay is still client-authoritative. The save checksum is for corruption detection, not anti-cheat. A browser with access to a persistent session is trusted. Keep a local PIN on shared devices and sign out. Signing out does not erase local characters or downloaded files.
 
 Run the SQL checks with `node tests/cloud-db.cjs` after installing @electric-sql/pglite@0.6.3. The vendored browser auth client was built with esbuild from @supabase/auth-js@2.120.1, using an IIFE entry that imports AuthClient and assigns window.DRAuth. Its MIT license is included.
+
+## Browser regressions
+
+Run from the checkout root with Node, playwright-core, @electric-sql/pglite@0.6.3, and CHROME_PATH pointing to Chrome. Run `node tests/character-transfer.cjs` for file transfers and `node tests/cloud-sync.cjs` for linking, synchronization, stale edits, resolution, PIN handling, and automatic pulls. Tests use isolated browser contexts, synthetic identities, mocked email and HTTP, and the actual migration on local PostgreSQL. They do not verify a hosted sender.
