@@ -35,6 +35,7 @@
       <div class="top-right">
         <button id="btn-account" class="acct-chip" type="button" hidden aria-label="Open profile and calling cards">
           <span id="acct-pill-emblem" class="acct-emblem" aria-hidden="true"></span>
+          <span id="acct-pill-lvl" class="acct-lvl mono-num">Lv 1</span>
           <span id="acct-pill-gold" class="mono-num">1,000g</span>
         </button>
         <button id="btn-sound" class="icon-btn" type="button" aria-label="Toggle sound" aria-pressed="true" title="Sound on">
@@ -170,12 +171,23 @@
             <button id="btn-start-gauntlet" class="secondary-btn full-btn" type="button">Start Roguelike Run</button>
           </div>
 
+          <div class="mode-box daily-box" id="daily-board">
+            <div class="mode-box-head">
+              <strong>Daily Tavern Board</strong>
+              <span id="daily-streak-pill" class="daily-streak-pill mono-num">UTC Daily</span>
+            </div>
+            <div id="daily-gauntlet-slot" class="daily-gauntlet-card"></div>
+            <div id="daily-bounties-slot" class="daily-bounties-list"></div>
+          </div>
+
           <div class="lobby-foot">
             <button id="btn-play-local" class="text-link-btn" type="button">Local 2–3P</button>
             <span class="dot-sep">·</span>
             <button id="btn-lobby-shop" class="text-link-btn gold-text" type="button">Gold Shop</button>
             <span class="dot-sep">·</span>
-            <button id="btn-lobby-index" class="text-link-btn" type="button">Perk Index</button>
+            <button id="btn-lobby-stats" class="text-link-btn" type="button">Stats</button>
+            <span class="dot-sep">·</span>
+            <button id="btn-lobby-index" class="text-link-btn" type="button">Perks</button>
             <span class="dot-sep">·</span>
             <button id="btn-switch-account" class="text-link-btn" type="button">Switch</button>
           </div>
@@ -268,6 +280,9 @@
             <span>Double</span>
             <span id="double-wager" class="mono-num gold-text">200g</span>
           </button>
+          <button id="btn-share-daily" class="secondary-btn" type="button" hidden>
+            <span>Share Daily</span>
+          </button>
         </div>
       </section>
 
@@ -288,7 +303,7 @@
       <div class="modal-head">
         <div>
           <h2 id="profile-modal-title">Collection &amp; Perk Index</h2>
-          <p id="profile-level-line" class="muted-xs" style="margin:2px 0 0">Level 1 · 0 / 100 XP</p>
+          <p id="profile-level-line" class="muted-xs" style="margin:2px 0 0">Level 1 · 0 / 150 XP</p>
         </div>
         <button id="btn-close-profile" type="button" class="icon-btn" aria-label="Close">✕</button>
       </div>
@@ -308,6 +323,7 @@
         <button type="button" role="tab" class="modal-tab" data-ptab="emblems">Emblems &amp; Frames</button>
         <button type="button" role="tab" class="modal-tab" data-ptab="titles">Titles</button>
         <button type="button" role="tab" class="modal-tab" data-ptab="achievements">Achievements</button>
+        <button type="button" role="tab" class="modal-tab" data-ptab="stats">Stats</button>
         <button type="button" role="tab" class="modal-tab" data-ptab="account">Account</button>
       </div>
 

@@ -193,8 +193,21 @@
     'goldEarned', 'goldSpent', 'pvpWins', 'pvp3Wins', 'perkWins', 'bossesSlain', 'gauntletClears',
     'flawlessClears', 'clutchRolls', 'lowSurvivals', 'savesTriggered', 'highCurses', 'marathonWins',
     'iceBlockWins', 'pickPocketCasts', 'counterspellWins', 'tricksterCasts', 'emergencyWins',
-    'bloodlustWins', 'farSightWins', 'openerWins', 'highStakesWins', 'doubleWins', 'rerollsUsed'
+    'bloodlustWins', 'farSightWins', 'openerWins', 'highStakesWins', 'doubleWins', 'rerollsUsed',
+    'dailyClears'
   ];
+
+  function normalizeTierStats(raw) {
+    const out = {};
+    ['normal', 'hard', 'expert', 'titan', 'daily'].forEach((k) => {
+      const s = raw && raw[k] && typeof raw[k] === 'object' ? raw[k] : {};
+      out[k] = {
+        a: Number.isFinite(s.a) && s.a > 0 ? Math.floor(s.a) : 0,
+        c: Number.isFinite(s.c) && s.c > 0 ? Math.floor(s.c) : 0
+      };
+    });
+    return out;
+  }
 
   function normalizeAccount(a) {
     a.equippedCard = CALLING_CARDS[a.equippedCard] ? a.equippedCard : 'goldshire';
@@ -211,6 +224,18 @@
     a.playtester = a.playtester === true;
     a.creator = a.creator === true;
     a.stonefan = a.stonefan === true;
+    a.level = Number.isFinite(a.level) && a.level >= 1 ? Math.min(50, Math.floor(a.level)) : 1;
+    a.paragon = Number.isFinite(a.paragon) && a.paragon > 0 ? Math.floor(a.paragon) : 0;
+    a.claimedMilestones = Array.isArray(a.claimedMilestones) ? Array.from(new Set(a.claimedMilestones.filter((n) => Number.isInteger(n) && n >= 5 && n <= 50))) : [];
+    a.bounties = a.bounties && typeof a.bounties === 'object' && typeof a.bounties.date === 'string' && Array.isArray(a.bounties.items) ? a.bounties : null;
+    a.bountyStreak = Number.isFinite(a.bountyStreak) && a.bountyStreak > 0 ? Math.floor(a.bountyStreak) : 0;
+    a.lastBountyClearDate = typeof a.lastBountyClearDate === 'string' ? a.lastBountyClearDate : '';
+    a.dailyRuns = a.dailyRuns && typeof a.dailyRuns === 'object' ? a.dailyRuns : {};
+    a.tierStats = normalizeTierStats(a.tierStats);
+    const pdc = a.perkDraftCounts && typeof a.perkDraftCounts === 'object' ? a.perkDraftCounts : {};
+    a.perkDraftCounts = {};
+    Object.keys(pdc).forEach((k) => { if (PERKS[k] && Number.isFinite(pdc[k]) && pdc[k] > 0) a.perkDraftCounts[k] = Math.floor(pdc[k]); });
+    a.recentRuns = Array.isArray(a.recentRuns) ? a.recentRuns.slice(0, 15) : [];
     a.tiersCleared = Number.isInteger(a.tiersCleared) ? a.tiersCleared : (a.achievements.includes('gauntlet_king') ? 1 : 0);
     STAT_KEYS.forEach((k) => { a[k] = Number.isFinite(a[k]) && a[k] > 0 ? Math.floor(a[k]) : 0; });
     const p = a.purchased && typeof a.purchased === 'object' ? a.purchased : {};
@@ -252,7 +277,10 @@
       name,
       cls: WOW_CLASSES[cls] ? cls : 'shaman',
       pinHash: pin ? simpleHash(pin) : '',
-      gold: 1000, xp: 0, level: 1, wins: 0, losses: 0, winStreak: 0, bestStreak: 0, roundsPlayed: 0, perksCast: 0,
+      gold: 1000, xp: 0, level: 1, paragon: 0, claimedMilestones: [],
+      wins: 0, losses: 0, winStreak: 0, bestStreak: 0, roundsPlayed: 0, perksCast: 0,
+      bounties: null, bountyStreak: 0, lastBountyClearDate: '', dailyRuns: {},
+      tierStats: normalizeTierStats(null), perkDraftCounts: {}, recentRuns: [],
       equippedTitle: 'none',
       equippedEmblem: EMBLEMS[emblem] ? emblem : 'die',
       equippedCard: CALLING_CARDS[card] ? card : 'goldshire',
@@ -266,6 +294,7 @@
       seenPerks: [],
       playtester: false,
       creator: false,
+      stonefan: false,
       schema: ACCOUNT_SCHEMA
     });
   }
@@ -322,7 +351,7 @@
   const el = {
     topbar: document.querySelector('.topbar'),
     roomPill: $('room-pill'), connDot: $('conn-dot'), roomCodeBadge: $('room-code-badge'), copyTag: $('copy-tag'),
-    btnAccount: $('btn-account'), acctPillEmblem: $('acct-pill-emblem'), acctPillGold: $('acct-pill-gold'),
+    btnAccount: $('btn-account'), acctPillEmblem: $('acct-pill-emblem'), acctPillLvl: $('acct-pill-lvl'), acctPillGold: $('acct-pill-gold'),
     btnSound: $('btn-sound'), iconSoundOn: $('icon-sound-on'), iconSoundOff: $('icon-sound-off'),
     btnTheme: $('btn-theme'), btnLeave: $('btn-leave'),
     viewAuth: $('view-auth'), viewLobby: $('view-lobby'), viewTable: $('view-table'),
@@ -339,7 +368,9 @@
     btnJoinInvite: $('btn-join-invite'), btnCancelInvite: $('btn-cancel-invite'),
     rulePerks: $('rule-perks'), ruleClassic: $('rule-classic'),
     btnCreateRoom: $('btn-create-room'), joinForm: $('join-form'), inputJoinCode: $('input-join-code'),
-    btnStartGauntlet: $('btn-start-gauntlet'), tierPicker: $('tier-picker'), tierBlurb: $('tier-blurb'), btnPlayLocal: $('btn-play-local'), btnLobbyShop: $('btn-lobby-shop'), btnLobbyIndex: $('btn-lobby-index'), btnSwitchAccount: $('btn-switch-account'),
+    btnStartGauntlet: $('btn-start-gauntlet'), tierPicker: $('tier-picker'), tierBlurb: $('tier-blurb'),
+    dailyBoard: $('daily-board'), dailyStreakPill: $('daily-streak-pill'), dailyGauntletSlot: $('daily-gauntlet-slot'), dailyBountiesSlot: $('daily-bounties-slot'),
+    btnPlayLocal: $('btn-play-local'), btnLobbyShop: $('btn-lobby-shop'), btnLobbyStats: $('btn-lobby-stats'), btnLobbyIndex: $('btn-lobby-index'), btnSwitchAccount: $('btn-switch-account'),
     summaryText: $('summary-text'), connLabel: $('conn-label'), btnTableIndex: $('btn-table-index'), btnToggleWager: $('btn-toggle-wager'),
     wagerDrawer: $('wager-drawer'), wagerControls: $('wager-controls'), wagerChips: document.querySelectorAll('.chip[data-wager]'),
     inputWager: $('input-wager'), btnRulesetToggle: $('btn-ruleset-toggle'), btnMult: $('btn-mult'), btnLocalSeats: $('btn-local-seats'),
@@ -349,7 +380,7 @@
     decayFill: $('decay-fill'), rollsCount: $('rolls-count'), startMaxLabel: $('start-max-label'),
     btnRoll: $('btn-roll'), btnRollLabel: $('btn-roll-label'), btnRollHint: $('btn-roll-hint'),
     postRoundActions: $('post-round-actions'), btnRematch: $('btn-rematch'), rematchText: $('rematch-text'), rematchWager: $('rematch-wager'),
-    btnDouble: $('btn-double'), doubleWager: $('double-wager'),
+    btnDouble: $('btn-double'), doubleWager: $('double-wager'), btnShareDaily: $('btn-share-daily'),
     chatLog: $('chat-log'), chatForm: $('chat-form'), chatInput: $('chat-input'),
     modalProfile: $('modal-profile'), profileLevelLine: $('profile-level-line'), modalCallingCard: $('modal-calling-card'),
     profileXpFill: $('profile-xp-fill'), profileStatsMini: $('profile-stats-mini'), profileTabBody: $('profile-tab-body'),
@@ -368,6 +399,7 @@
   const formatGold = (n) => `${n < 0 ? '-' : ''}${Math.abs(Math.round(n)).toLocaleString()}g`;
   const formatNum = (n) => Number(n).toLocaleString();
   const styledName = (p) => `<strong style="color:${classColor(p.cls, true)}">${escapeHtml(p.name)}</strong>`;
+  const levelBadgeText = (level, paragon) => (paragon > 0 ? `★ P${paragon}` : `Lv ${level || 1}`);
 
   const rand01 = () => (secureRandomInt(1e6) - 1) / 1e6;
   function secureRandomInt(max) {
@@ -418,6 +450,8 @@
     const titleObj = TITLES.find((t) => t.id === (opts.title || 'none')) || TITLES[0];
     const hasTitle = !opts.rawName && titleObj.id !== 'none';
     const frame = FRAMES.some((f) => f.id === opts.frame) ? opts.frame : 'common';
+    const showLvl = !opts.rawName && Number.isFinite(opts.level) && opts.level >= 1;
+    const isParagon = showLvl && (opts.paragon || 0) > 0;
     const stateClasses = [
       'calling-card', `frame-${frame}`,
       opts.isTurn ? 'is-turn' : '', opts.isDead ? 'is-dead' : '', opts.isWin ? 'is-winner' : ''
@@ -432,6 +466,7 @@
         <div class="cc-info">
           <div class="cc-name-row">
             <div class="cc-name" style="color:${color}">${escapeHtml(opts.name)}${opts.isMe ? ' (You)' : ''}</div>
+            ${showLvl ? `<span class="cc-lvl-badge mono-num ${isParagon ? 'is-paragon' : ''}" title="${isParagon ? `Level 50 · Paragon ${opts.paragon}` : `Account Level ${opts.level}`}">${levelBadgeText(opts.level, opts.paragon)}</span>` : ''}
             ${opts.creator ? '<span class="cc-dev" title="Creator of Deathroll">&lt;DEV&gt;</span>' : ''}
             ${opts.playtester ? `<span class="cc-playtester" title="1-of-1 Playtester badge">${opts.creator ? 'PT' : 'Playtester'}</span>` : ''}
           </div>
@@ -669,15 +704,208 @@
     return true;
   }
 
-  function grantXp(amount) {
-    const acct = activeAccount(); if (!acct) return;
-    acct.xp += amount;
-    while (acct.xp >= acct.level * 150) {
-      acct.xp -= acct.level * 150;
-      acct.level += 1;
+  const MAX_BASE_LEVEL = 50;
+  const PARAGON_XP = 7500;
+  const PARAGON_GOLD = 10000;
+  const LEVEL_MILESTONES = [
+    { lv: 5,  gold: 1000,  label: '+1,000g Tavern Regular Bonus' },
+    { lv: 10, gold: 2000,  label: '+2,000g · Title: Highlord' },
+    { lv: 15, gold: 3500,  label: '+3,500g Seasoned Roller Bonus' },
+    { lv: 20, gold: 5000,  label: '+5,000g · Title: Conqueror' },
+    { lv: 25, gold: 7500,  label: '+7,500g Veteran Vault Bonus' },
+    { lv: 30, gold: 10000, label: '+10,000g Mythic Contender Bonus' },
+    { lv: 35, gold: 12500, label: '+12,500g · Title: Herald of the Titans' },
+    { lv: 40, gold: 15000, label: '+15,000g Grand Tavern Bonus' },
+    { lv: 45, gold: 20000, label: '+20,000g Apex Challenger Bonus' },
+    { lv: 50, gold: 30000, label: '+30,000g · Cap 50 & Endless Paragon' }
+  ];
+  const xpRequiredFor = (acct) => (acct.level >= MAX_BASE_LEVEL ? PARAGON_XP : acct.level * 150);
+
+  function grantXp(amount, silent = false) {
+    const acct = activeAccount(); if (!acct || !amount) return;
+    acct.xp = (acct.xp || 0) + amount;
+    let gainedLevels = 0, gainedParagon = 0, bonusGold = 0;
+    const hitMilestones = [];
+    while (acct.xp >= xpRequiredFor(acct)) {
+      const req = xpRequiredFor(acct);
+      acct.xp -= req;
+      if (acct.level < MAX_BASE_LEVEL) {
+        acct.level += 1;
+        gainedLevels += 1;
+        const lvlGold = acct.level * 150;
+        acct.gold += lvlGold;
+        acct.goldEarned = (acct.goldEarned || 0) + lvlGold;
+        bonusGold += lvlGold;
+        const ms = LEVEL_MILESTONES.find((m) => m.lv === acct.level);
+        if (ms && !(acct.claimedMilestones || []).includes(ms.lv)) {
+          if (!acct.claimedMilestones) acct.claimedMilestones = [];
+          acct.claimedMilestones.push(ms.lv);
+          acct.gold += ms.gold;
+          acct.goldEarned = (acct.goldEarned || 0) + ms.gold;
+          bonusGold += ms.gold;
+          hitMilestones.push(ms);
+        }
+      } else {
+        acct.paragon = (acct.paragon || 0) + 1;
+        gainedParagon += 1;
+        acct.gold += PARAGON_GOLD;
+        acct.goldEarned = (acct.goldEarned || 0) + PARAGON_GOLD;
+        bonusGold += PARAGON_GOLD;
+      }
     }
-    grantLevelTitles(acct);
+    if (gainedLevels > 0) grantLevelTitles(acct, silent);
+    if (!silent && (gainedLevels > 0 || gainedParagon > 0)) {
+      if (gainedParagon > 0) {
+        showToast('Paragon Level Up!', `★ Paragon ${acct.paragon}`, `+${formatGold(bonusGold)} Paragon Chest awarded`);
+      } else {
+        const msNote = hitMilestones.length ? ` · Milestone Lv ${hitMilestones[hitMilestones.length - 1].lv}!` : '';
+        showToast('Level Up!', `Level ${acct.level}`, `+${formatGold(bonusGold)} bonus${msNote}`);
+      }
+    }
     saveAccounts(); renderTopbarAccount();
+  }
+
+  // --- Daily Tavern Bounties & Daily Seeded Gauntlet ---
+  const todayUtc = () => new Date().toISOString().slice(0, 10);
+  const yesterdayUtc = () => new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+  const BOUNTY_POOL = [
+    { id: 'win_rounds',        title: 'Win 3 rounds',                           target: 3, gold: 1200, xp: 150, event: 'win' },
+    { id: 'slay_bosses',       title: 'Slay 5 Gauntlet bosses',                 target: 5, gold: 1500, xp: 180, event: 'boss' },
+    { id: 'cast_perks',        title: 'Use 8 active perks',                     target: 8, gold: 1000, xp: 140, event: 'cast' },
+    { id: 'survive_low',       title: 'Survive 4 rolls at ceiling 5 or lower',  target: 4, gold: 1400, xp: 160, event: 'low_survive' },
+    { id: 'draft_perks',       title: 'Draft 6 perks',                          target: 6, gold: 900,  xp: 120, event: 'draft' },
+    { id: 'play_rounds',       title: 'Play 6 rounds',                          target: 6, gold: 1000, xp: 120, event: 'round' },
+    { id: 'win_streak_2',      title: 'Reach a 2-win streak',                   target: 2, gold: 1200, xp: 150, event: 'streak' },
+    { id: 'high_wager',        title: 'Win 2 rounds at 500g+ wager',            target: 2, gold: 1600, xp: 180, event: 'high_wager' },
+    { id: 'clutch_rolls',      title: 'Roll a clutch 2 (ceiling 5+)',           target: 1, gold: 1300, xp: 150, event: 'clutch' },
+    { id: 'win_holy_shadow',   title: 'Win 2 rounds with a Holy or Shadow perk', target: 2, gold: 1300, xp: 150, event: 'school_hs' },
+    { id: 'win_frost_fire',    title: 'Win 2 rounds with a Frost or Fire perk', target: 2, gold: 1300, xp: 150, event: 'school_ff' },
+    { id: 'win_other_school',  title: 'Win 2 rounds with Nature, Arcane, Steel or Trickery', target: 2, gold: 1300, xp: 150, event: 'school_other' }
+  ];
+
+  function ensureDailyBounties(acct) {
+    if (!acct) return null;
+    const today = todayUtc();
+    if (acct.lastBountyClearDate && acct.lastBountyClearDate !== today && acct.lastBountyClearDate !== yesterdayUtc()) {
+      acct.bountyStreak = 0;
+    }
+    if (!acct.bounties || acct.bounties.date !== today || !Array.isArray(acct.bounties.items) || acct.bounties.items.length !== 3) {
+      const rand = ENGINE.seededRand('bounties:' + today);
+      const pool = BOUNTY_POOL.slice();
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(rand() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      acct.bounties = {
+        date: today,
+        bonusClaimed: false,
+        items: pool.slice(0, 3).map((b) => ({ id: b.id, progress: 0, target: b.target, done: false }))
+      };
+      // Prune stale dailyRuns older than 14 entries so localStorage stays lean.
+      const runDates = Object.keys(acct.dailyRuns || {}).sort();
+      while (runDates.length > 14) { delete acct.dailyRuns[runDates.shift()]; }
+      saveAccounts();
+    }
+    return acct.bounties;
+  }
+
+  function progressBounties(event, amount = 1) {
+    const acct = activeAccount(); if (!acct) return;
+    const b = ensureDailyBounties(acct); if (!b) return;
+    let changed = false;
+    b.items.forEach((item) => {
+      if (item.done) return;
+      const def = BOUNTY_POOL.find((x) => x.id === item.id);
+      if (!def || def.event !== event) return;
+      item.progress = event === 'streak'
+        ? Math.min(item.target, Math.max(item.progress, amount))
+        : Math.min(item.target, item.progress + amount);
+      changed = true;
+      if (item.progress >= item.target) {
+        item.done = true;
+        acct.gold += def.gold;
+        acct.goldEarned = (acct.goldEarned || 0) + def.gold;
+        grantXp(def.xp);
+        showToast('Daily Bounty Complete!', def.title, `+${formatGold(def.gold)} · +${def.xp} XP`);
+      }
+    });
+    if (changed && !b.bonusClaimed && b.items.every((x) => x.done)) {
+      b.bonusClaimed = true;
+      const today = todayUtc();
+      acct.bountyStreak = acct.lastBountyClearDate === yesterdayUtc() ? (acct.bountyStreak || 0) + 1 : 1;
+      acct.lastBountyClearDate = today;
+      const streakBonus = Math.min(5000, acct.bountyStreak * 500);
+      const totalGold = 2500 + streakBonus;
+      acct.gold += totalGold;
+      acct.goldEarned = (acct.goldEarned || 0) + totalGold;
+      grantXp(300);
+      showToast('All 3 Bounties Cleared!', `Day ${acct.bountyStreak} Daily Streak`, `+${formatGold(totalGold)} · +300 XP`);
+    }
+    if (changed) {
+      saveAccounts();
+      if (!el.viewLobby.hidden) renderDailyBoard();
+    }
+  }
+
+  function renderDailyBoard() {
+    const acct = activeAccount();
+    if (!acct || !el.dailyGauntletSlot || !el.dailyBountiesSlot) return;
+    const today = todayUtc();
+    const daily = ENGINE.rollDailyGauntlet(today);
+    const runRec = (acct.dailyRuns && acct.dailyRuns[today]) || { attempts: 0, cleared: false, bestStage: 0 };
+    const freeRun = runRec.attempts === 0;
+    const fee = freeRun ? 0 : daily.retryFee;
+    const canAfford = fee === 0 || acct.gold >= fee;
+    const bounties = ensureDailyBounties(acct);
+    const doneCount = bounties.items.filter((x) => x.done).length;
+
+    if (el.dailyStreakPill) {
+      el.dailyStreakPill.textContent = acct.bountyStreak > 0 ? `🔥 ${acct.bountyStreak}d Streak · ${doneCount}/3` : `${today} · ${doneCount}/3`;
+    }
+
+    const statusTag = runRec.cleared
+      ? '<span class="daily-status-pill is-done">Cleared ✓</span>'
+      : freeRun ? '<span class="daily-status-pill is-free">Free 1st Run</span>'
+      : `<span class="daily-status-pill">Best: Boss ${runRec.bestStage}/7</span>`;
+
+    el.dailyGauntletSlot.innerHTML = `
+      <div class="daily-g-top">
+        <div class="daily-g-meta">
+          <div class="daily-g-title">
+            <strong>Daily Seeded Gauntlet</strong>
+            ${statusTag}
+          </div>
+          <div class="daily-mod-row">
+            <span class="mod-pill">${escapeHtml(daily.mod.name)}</span>
+            <span class="muted-xs">${escapeHtml(daily.mod.desc)}</span>
+          </div>
+          <div class="muted-xs">7 shared bosses · First clear chest: <strong class="gold-text">+${formatGold(daily.chest)} &amp; 400 XP</strong></div>
+        </div>
+        <button id="btn-start-daily" type="button" class="cta-sm-btn daily-play-btn" ${canAfford ? '' : 'disabled'}>${runRec.cleared ? `Replay · ${formatGold(fee)}` : freeRun ? 'Play Free' : canAfford ? `Retry · ${formatGold(fee)}` : `Need ${formatGold(fee)}`}</button>
+      </div>`;
+
+    const playBtn = $('btn-start-daily');
+    if (playBtn) playBtn.addEventListener('click', () => startDailyGauntletRun());
+
+    el.dailyBountiesSlot.innerHTML = `
+      <div class="bounties-head">
+        <span class="muted-xs"><strong>Daily Contracts</strong> (${doneCount}/3 · 3/3 Bonus: <span class="gold-text">+${formatGold(2500 + Math.min(5000, ((acct.bountyStreak || 0) + (bounties.bonusClaimed ? 0 : 1)) * 500))}</span>)</span>
+      </div>
+      ${bounties.items.map((item) => {
+        const def = BOUNTY_POOL.find((x) => x.id === item.id) || { title: item.id, gold: 1000, xp: 100 };
+        const pct = Math.min(100, Math.round((item.progress / item.target) * 100));
+        return `
+          <div class="bounty-row ${item.done ? 'is-done' : ''}">
+            <div class="bounty-main">
+              <span class="bounty-title">${item.done ? '✓ ' : ''}${escapeHtml(def.title)}</span>
+              <span class="bounty-reward mono-num">${formatGold(def.gold)} · ${def.xp} XP</span>
+            </div>
+            <div class="bounty-prog">
+              <div class="bounty-bar"><div class="bounty-fill" style="width:${pct}%"></div></div>
+              <span class="bounty-count mono-num">${item.progress}/${item.target}</span>
+            </div>
+          </div>`;
+      }).join('')}`;
   }
 
   function renderTopbarAccount() {
@@ -686,13 +914,18 @@
     if (!acct) return;
     const emb = EMBLEMS[acct.equippedEmblem] || EMBLEMS.die;
     el.acctPillEmblem.innerHTML = emblemHtml(emb);
+    if (el.acctPillLvl) {
+      el.acctPillLvl.textContent = levelBadgeText(acct.level, acct.paragon);
+      el.acctPillLvl.classList.toggle('is-paragon', (acct.paragon || 0) > 0);
+    }
     el.acctPillGold.textContent = formatGold(acct.gold);
     el.btnAccount.className = `acct-chip frame-${acct.equippedFrame || 'common'}`;
     if (!el.viewLobby.hidden) {
       renderCallingCard(el.lobbyCallingCard, {
         name: acct.name, cls: acct.cls, title: acct.equippedTitle, emblem: acct.equippedEmblem,
-        card: acct.equippedCard, frame: acct.equippedFrame, playtester: acct.playtester, creator: acct.creator,
-        subtitle: `Lv ${acct.level} ${WOW_CLASSES[acct.cls].label} · ${formatGold(acct.gold)} · ${achievementPoints(acct)} pts`
+        card: acct.equippedCard, frame: acct.equippedFrame, level: acct.level, paragon: acct.paragon,
+        playtester: acct.playtester, creator: acct.creator,
+        subtitle: `${WOW_CLASSES[acct.cls].label} · ${formatGold(acct.gold)} · ${achievementPoints(acct)} pts`
       });
     }
   }
@@ -703,7 +936,9 @@
     return {
       id: idOverride || ui.myPeerId,
       name: acct.name, cls: acct.cls, title: acct.equippedTitle,
-      emblem: acct.equippedEmblem, card: acct.equippedCard, frame: acct.equippedFrame, playtester: acct.playtester, creator: acct.creator,
+      emblem: acct.equippedEmblem, card: acct.equippedCard, frame: acct.equippedFrame,
+      level: acct.level || 1, paragon: acct.paragon || 0,
+      playtester: acct.playtester, creator: acct.creator,
       bank: acct.gold, net: 0, perks: [], spentPerks: []
     };
   }
@@ -880,6 +1115,7 @@
       emblem: has(EMBLEMS, p.emblem) ? p.emblem : 'die',
       card: has(CALLING_CARDS, p.card) ? p.card : 'goldshire',
       frame: FRAMES.some((f) => f.id === p.frame) ? p.frame : 'common',
+      level: cleanInt(p.level, 1, 50, 1), paragon: cleanInt(p.paragon, 0, 9999, 0),
       playtester: p.playtester === true, creator: p.creator === true,
       bank: cleanInt(p.bank, 0, 1e12, null),
       net: cleanInt(p.net, -1e12, 1e12, 0),
@@ -1140,6 +1376,7 @@
     if (perkId === 'polymorph' || perkId === 'cursed_idol') acct.tricksterCasts = (acct.tricksterCasts || 0) + 1;
     saveAccounts();
     evaluateMilestones(acct);
+    progressBounties('cast', 1);
     if (perkId === 'ice_block') ui.roundFlags.usedIceBlock = true;
     if (perkId === 'counterspell') ui.roundFlags.usedCounterspell = true;
     if (perkId === 'lay_on_hands' || perkId === 'pw_shield') ui.roundFlags.usedEmergency = true;
@@ -1255,6 +1492,7 @@
       if (existing) {
         existing.name = p.name; existing.cls = p.cls; existing.title = p.title;
         existing.emblem = p.emblem; existing.card = p.card; existing.frame = p.frame;
+        existing.level = p.level; existing.paragon = p.paragon;
         existing.playtester = p.playtester; existing.creator = p.creator; existing.bank = p.bank;
         if (p.perks.length && !room.round.active) existing.perks = p.perks.slice(0, slotsFor(room));
       } else if (room.players.length < MAX_PLAYERS && msg.kind === 'join') {
@@ -1361,7 +1599,10 @@
     if (lr.playerId === myId) {
       if (lr.max <= 5) {
         ui.roundFlags.lowStart = true;
-        if (!lr.dead) ui.roundFlags.lowRolls = (ui.roundFlags.lowRolls || 0) + 1;
+        if (!lr.dead && !lr.nonRoll) {
+          ui.roundFlags.lowRolls = (ui.roundFlags.lowRolls || 0) + 1;
+          progressBounties('low_survive', 1);
+        }
       }
       if (lr.savedByPerk) {
         ui.roundFlags.usedSavePerk = true;
@@ -1454,6 +1695,7 @@
           acct.clutchRolls = (acct.clutchRolls || 0) + 1;
           saveAccounts();
           evaluateMilestones(acct);
+          progressBounties('clutch', 1);
         }
       }
       renderTable(); scheduleBotIfNeeded();
@@ -1496,12 +1738,18 @@
     const how = r.lastRoll && !r.lastRoll.nonRoll && r.lastRoll.value === 1 && r.lastRoll.playerId === r.loserId ? 'rolled a 1' : 'is dead';
     if (!me) return { kind: 'neutral', title: `${winners.map((p) => p.name).join(' & ')} win${winners.length > 1 ? '' : 's'}`, detail: `${loser.name} ${how}`, amount: pay.wins[0] ? pay.wins[0].amount : 0 };
     const won = r.winnerIds.includes(me.id);
-    const amount = won ? (pay.wins.find((w) => w.id === me.id) || { amount: 0 }).amount : -pay.loss;
+    let amount = won ? (pay.wins.find((w) => w.id === me.id) || { amount: 0 }).amount : -pay.loss;
     if (ui.mode !== 'gauntlet') return { kind: won ? 'win' : 'lose', title: won ? 'Victory' : 'Defeat', detail: won ? `${loser.name} ${how}` : `You ${how === 'is dead' ? 'died' : how}`, amount };
+    const run = ui.gauntletRun;
     const last = ui.gauntletStage === runStages() - 1;
-    const retry = !won && ui.gauntletRun.lives > 0;
+    const retry = !won && run.lives > 0;
+    const tierName = run.isDaily ? `Daily (${run.mod.name})` : TIERS[run.tier].name;
+    const chestGold = won && last ? (run.lastChestAwarded || 0) : 0;
+    const gobGold = won && run.isDaily && run.mod.id === 'treasure_goblin' ? 500 : 0;
+    amount += chestGold + gobGold;
+    const clearNote = chestGold > 0 ? `${tierName} cleared! +${formatGold(chestGold)} Clear Chest` : `${tierName} complete. ${loser.name} ${how}`;
     return won
-      ? { kind: 'win', big: last, title: last ? 'Gauntlet Cleared' : 'Victory', detail: last ? `${TIERS[ui.gauntletRun.tier].name} complete. ${loser.name} ${how}` : `${loser.name} ${how}`, amount }
+      ? { kind: 'win', big: last, title: last ? (run.isDaily ? 'Daily Cleared!' : 'Gauntlet Cleared') : 'Victory', detail: last ? clearNote : `${loser.name} ${how}${gobGold ? ' (+500g Goblin)' : ''}`, amount }
       : { kind: 'lose', title: retry ? 'Defeat' : 'Run Over', detail: retry ? 'The Spirit Healer can bring you back' : `You fell to boss ${ui.gauntletStage + 1} of ${runStages()}`, amount };
   }
 
@@ -1581,6 +1829,13 @@
     })(start);
   }
 
+  function logRecentRun(acct, entry) {
+    if (!acct) return;
+    if (!Array.isArray(acct.recentRuns)) acct.recentRuns = [];
+    acct.recentRuns.unshift({ date: todayUtc(), ...entry });
+    if (acct.recentRuns.length > 15) acct.recentRuns = acct.recentRuns.slice(0, 15);
+  }
+
   function recordMatchOutcome(snapshot, myId) {
     const acct = activeAccount(); if (!acct) return;
     const meSeated = snapshot.players.find((p) => p.id === myId); if (!meSeated) return;
@@ -1592,6 +1847,7 @@
     const won = snapshot.round.winnerIds.includes(myId);
     const unitStake = Math.round(snapshot.wager * (snapshot.round.potBonusMult || 1));
     const pay = ENGINE.payouts(snapshot, snapshot.players.find((p) => p.id === snapshot.round.loserId) || { id: snapshot.round.loserId, perks: [] });
+    const run = ui.mode === 'gauntlet' ? ui.gauntletRun : null;
 
     if (won) {
       const mine = pay.wins.find((w) => w.id === myId);
@@ -1618,25 +1874,72 @@
       grantXp(45);
       appendLog('system', `${styledName(meSeated)} wins ${formatGold(winnings)}!`);
 
-      if (ui.mode === 'gauntlet') {
+      // Daily Bounty progress on wins
+      progressBounties('win', 1);
+      progressBounties('streak', acct.winStreak);
+      if (snapshot.wager >= 500) progressBounties('high_wager', 1);
+      const heldPerks = ENGINE.perksOf(meSeated);
+      if (heldPerks.some((id) => PERKS[id] && ['holy', 'shadow'].includes(PERKS[id].school))) progressBounties('school_hs', 1);
+      if (heldPerks.some((id) => PERKS[id] && ['frost', 'fire'].includes(PERKS[id].school))) progressBounties('school_ff', 1);
+      if (heldPerks.some((id) => PERKS[id] && ['nature', 'arcane', 'steel', 'trick'].includes(PERKS[id].school))) progressBounties('school_other', 1);
+
+      if (run) {
+        run.net = (run.net || 0) + winnings;
+        if (!run.results) run.results = [];
+        run.results[ui.gauntletStage] = 'W';
         acct.bossesSlain = (acct.bossesSlain || 0) + 1;
+        progressBounties('boss', 1);
+        if (run.isDaily && run.mod && run.mod.id === 'treasure_goblin') {
+          acct.gold += 500; acct.goldEarned = (acct.goldEarned || 0) + 500; run.net += 500;
+          appendLog('system', 'Treasure Goblin! +500g bonus gold.');
+        }
+        if (run.isDaily) {
+          if (!acct.dailyRuns) acct.dailyRuns = {};
+          const dr = acct.dailyRuns[run.date] || { attempts: 1, cleared: false, bestStage: 0, deaths: 0 };
+          dr.bestStage = Math.max(dr.bestStage || 0, ui.gauntletStage + 1);
+          acct.dailyRuns[run.date] = dr;
+        }
         if (ui.gauntletStage === 4) {
           unlockAchievement('gauntlet_king');
           // Perks carry between stages and can't be dropped, so an empty hand means none were drafted all run.
           if (meSeated.perks.length === 0) unlockAchievement('no_perks');
-          const cp = ui.gauntletRun && TIERS[ui.gauntletRun.tier] ? TIERS[ui.gauntletRun.tier].checkpoint : 0;
+          const cp = !run.isDaily && TIERS[run.tier] ? TIERS[run.tier].checkpoint : 0;
           if (cp > 0 && runStages() > 5) {
-            ui.gauntletRun.lives += cp;
+            run.lives += cp;
             appendLog('system', `Checkpoint! The Spirit Healer grants +${cp} second chance for the endgame.`);
             showPerkCallout(`Stage 5 cleared! +${cp} Spirit Healer second chance.`, 4500);
           }
         }
         if (ui.gauntletStage === runStages() - 1) {
-          const tier = ui.gauntletRun.tier;
+          const tier = run.tier;
           acct.gauntletClears = (acct.gauntletClears || 0) + 1;
-          acct.tiersCleared = Math.max(acct.tiersCleared || 0, TIER_IDS.indexOf(tier) + 1);
-          if (tier !== 'normal') unlockAchievement(`clear_${tier}`);
-          if ((ui.gauntletRun.deaths || 0) === 0) {
+          if (acct.tierStats && acct.tierStats[tier]) acct.tierStats[tier].c += 1;
+          let chestGold = 0;
+          if (run.isDaily) {
+            const dr = (acct.dailyRuns && acct.dailyRuns[run.date]) || { attempts: 1, cleared: false, bestStage: 7, deaths: 0 };
+            if (!dr.cleared) {
+              chestGold = run.chest || 7500;
+              dr.cleared = true;
+              dr.deaths = run.deaths || 0;
+              acct.dailyRuns[run.date] = dr;
+              acct.dailyClears = (acct.dailyClears || 0) + 1;
+              grantXp(400);
+            }
+          } else {
+            chestGold = (TIERS[tier] && TIERS[tier].chest) || 0;
+            acct.tiersCleared = Math.max(acct.tiersCleared || 0, TIER_IDS.indexOf(tier) + 1);
+            if (tier !== 'normal') unlockAchievement(`clear_${tier}`);
+          }
+          run.lastChestAwarded = chestGold;
+          if (chestGold > 0) {
+            acct.gold += chestGold;
+            acct.goldEarned = (acct.goldEarned || 0) + chestGold;
+            run.net += chestGold;
+            const chestName = run.isDaily ? 'Daily Clear Chest' : `${TIERS[tier].name} Clear Bounty Chest`;
+            appendLog('system', `${chestName}! +${formatGold(chestGold)}${run.isDaily ? ' · +400 XP' : ''}!`);
+            showToast(chestName, `+${formatGold(chestGold)}`, run.isDaily ? 'First daily clear bonus (+400 XP)' : `${TIERS[tier].name} Gauntlet conquered!`);
+          }
+          if ((run.deaths || 0) === 0) {
             acct.flawlessClears = (acct.flawlessClears || 0) + 1;
             if (tier === 'expert' || tier === 'titan') unlockAchievement('flawless_apex');
             else unlockAchievement('flawless_clear');
@@ -1644,14 +1947,48 @@
           Object.keys(SCHOOLS).forEach((s) => {
             if (ENGINE.schoolCount(meSeated.perks, s) >= 4) unlockAchievement(`school_${s}`);
           });
+          logRecentRun(acct, {
+            mode: 'gauntlet', tier,
+            label: run.isDaily ? `Daily (${run.mod.name})` : `${TIERS[tier].name} Gauntlet`,
+            cleared: true, stage: runStages(), total: runStages(), net: run.net,
+            perks: meSeated.perks.slice(0, 5)
+          });
         }
+      } else {
+        logRecentRun(acct, {
+          mode: ui.mode, tier: snapshot.ruleset,
+          label: `${ui.mode === 'online' ? 'Online' : 'Local'} ${snapshot.players.length}P`,
+          cleared: true, stage: 1, total: 1, net: winnings,
+          perks: meSeated.perks.slice(0, 5)
+        });
       }
     } else {
       acct.gold = Math.max(0, acct.gold - pay.loss);
       acct.losses += 1; acct.winStreak = 0;
       grantXp(20);
       appendLog('system', `${styledName(meSeated)} pays ${formatGold(pay.loss)}.`);
+      if (run) {
+        run.net = (run.net || 0) - pay.loss;
+        if (!run.results) run.results = [];
+        run.results[ui.gauntletStage] = 'L';
+        if (run.lives <= 0) {
+          logRecentRun(acct, {
+            mode: 'gauntlet', tier: run.tier,
+            label: run.isDaily ? `Daily (${run.mod.name})` : `${TIERS[run.tier].name} Gauntlet`,
+            cleared: false, stage: ui.gauntletStage + 1, total: runStages(), net: run.net,
+            perks: meSeated.perks.slice(0, 5)
+          });
+        }
+      } else {
+        logRecentRun(acct, {
+          mode: ui.mode, tier: snapshot.ruleset,
+          label: `${ui.mode === 'online' ? 'Online' : 'Local'} ${snapshot.players.length}P`,
+          cleared: false, stage: 1, total: 1, net: -pay.loss,
+          perks: meSeated.perks.slice(0, 5)
+        });
+      }
     }
+    progressBounties('round', 1);
     evaluateMilestones(acct);
     checkMetaUnlocks(acct);
     saveAccounts(); renderTopbarAccount();
@@ -1682,6 +2019,13 @@
     el.modalDraft.close();
     closePerkTooltip();
     recordSeenPerk(pid);
+    const acct = activeAccount();
+    if (acct && PERKS[pid]) {
+      if (!acct.perkDraftCounts) acct.perkDraftCounts = {};
+      acct.perkDraftCounts[pid] = (acct.perkDraftCounts[pid] || 0) + 1;
+      saveAccounts();
+      progressBounties('draft', 1);
+    }
     ui.draftOffer = null;
     ui.localDrafts[me.id] = (ui.localDrafts[me.id] || 0) + 1;
     if (ui.mode === 'online' && !ui.isHost) {
@@ -1716,7 +2060,7 @@
     finishDraft();
   }
 
-  // Gauntlet runs open with two drafts in a row.
+  // Gauntlet runs open with two drafts in a row (or 3 on Tavern Feast daily).
   function finishDraft() {
     if (ui.mode !== 'gauntlet' || ui.pendingDrafts <= 0) return;
     ui.pendingDrafts -= 1;
@@ -1728,7 +2072,13 @@
   // The opening draft pays nothing, or starting and leaving runs would print gold.
   const skipBonusActive = () => ui.mode === 'gauntlet' && ui.gauntletStage > 0;
 
-  const REROLL_COST = 50;
+  const GAUNTLET_REROLL_COSTS = [50, 150, 400];
+  const PVP_REROLL_COSTS = [50];
+  function rerollCostFor() {
+    const costs = ui.mode === 'gauntlet' ? GAUNTLET_REROLL_COSTS : PVP_REROLL_COSTS;
+    const used = (ui.draftOffer && ui.draftOffer.rerolls) || 0;
+    return used < costs.length ? costs[used] : null;
+  }
   // What this pick would switch on with the perks already held.
   function synergyHtml(perks, id) {
     const s = ENGINE.synergyOf(perks, id);
@@ -1754,10 +2104,15 @@
     el.draftTitle.textContent = `${ui.mode === 'local' ? `${me.name}: ` : ''}${full ? 'Swap a Perk' : 'Draft a Perk'}`;
     el.draftSub.textContent = full
       ? `You hold ${maxSlots} perks. Pick one to swap in, or skip.`
-      : `Pick 1 of 3 (${me.perks.length} of ${maxSlots} slots filled).${ui.mode === 'gauntlet' && ui.pendingDrafts > 1 ? ' You get another draft after this.' : ''}`;
+      : `Pick 1 of 3 (${me.perks.length} of ${maxSlots} slots filled).${ui.mode === 'gauntlet' && ui.pendingDrafts > 1 ? ` ${ui.pendingDrafts - 1} more draft${ui.pendingDrafts > 2 ? 's' : ''} after this.` : ''}`;
     el.btnRerollDraft.hidden = false;
     const acct = activeAccount();
-    el.btnRerollDraft.disabled = Boolean(ui.draftOffer && ui.draftOffer.rerolled) || !acct || acct.gold < REROLL_COST;
+    const cost = rerollCostFor();
+    const leftCount = (ui.mode === 'gauntlet' ? GAUNTLET_REROLL_COSTS.length : PVP_REROLL_COSTS.length) - ((ui.draftOffer && ui.draftOffer.rerolls) || 0);
+    el.btnRerollDraft.textContent = cost !== null
+      ? `Reroll (${formatGold(cost)})${ui.mode === 'gauntlet' ? ` · ${leftCount}` : ''}`
+      : 'No rerolls left';
+    el.btnRerollDraft.disabled = cost === null || !acct || acct.gold < cost;
     el.btnDraftBack.hidden = true;
     el.btnSkipDraft.textContent = skipBonusActive() ? 'Skip (+50g)' : 'Skip Draft';
 
@@ -1788,16 +2143,22 @@
   }
 
   function newOffer(me) {
-    const tier = ui.mode === 'gauntlet' ? TIERS[ui.gauntletRun.tier] : TIERS.normal;
-    return ENGINE.draftOffers(me.perks, { rand: rand01, forged: me.forged || [], forgeChance: tier.forgeOffer, upgrades: tier.forgeOffer > 0 && ui.gauntletStage >= 4, slots: slotsFor(room) });
+    const run = ui.mode === 'gauntlet' ? ui.gauntletRun : null;
+    let forgeChance = run ? (run.isDaily ? (run.forgeOffer || 0.25) : TIERS[run.tier].forgeOffer) : 0;
+    if (run && run.isDaily && run.mod && run.mod.id === 'arcane_surge' && ui.gauntletStage === 0) forgeChance = 1;
+    const allowUpgrades = forgeChance > 0 && ui.gauntletStage >= 4;
+    return ENGINE.draftOffers(me.perks, { rand: rand01, forged: me.forged || [], forgeChance, upgrades: allowUpgrades, slots: slotsFor(room) });
   }
   function rerollDraft() {
     const acct = activeAccount(), me = getMySeat();
-    if (!acct || !me || !ui.draftOffer || ui.draftOffer.rerolled || acct.gold < REROLL_COST) return;
-    acct.gold -= REROLL_COST;
+    const cost = rerollCostFor();
+    if (!acct || !me || !ui.draftOffer || cost === null || acct.gold < cost) return;
+    acct.gold -= cost;
+    acct.goldSpent = (acct.goldSpent || 0) + cost;
     acct.rerollsUsed = (acct.rerollsUsed || 0) + 1;
+    if (ui.mode === 'gauntlet' && ui.gauntletRun) ui.gauntletRun.net = (ui.gauntletRun.net || 0) - cost;
     saveAccounts(); evaluateMilestones(acct); renderTopbarAccount();
-    ui.draftOffer.rerolled = true;
+    ui.draftOffer.rerolls = (ui.draftOffer.rerolls || 0) + 1;
     ui.draftOffer.picks = pendingDraftPicks = newOffer(me);
     renderDraftChoicesView(me, pendingDraftPicks);
   }
@@ -1808,7 +2169,7 @@
     if (ui.mode !== 'gauntlet' && (room.round.draftedIds || []).includes(me.id)) return;
     // The offer stays put until it's used, so closing and reopening can't fish for better perks.
     const key = [ui.roundId, me.id, ui.pendingDrafts].join('|');
-    if (!ui.draftOffer || ui.draftOffer.key !== key) ui.draftOffer = { key, rerolled: false, picks: newOffer(me) };
+    if (!ui.draftOffer || ui.draftOffer.key !== key) ui.draftOffer = { key, rerolls: 0, picks: newOffer(me) };
     pendingDraftPicks = ui.draftOffer.picks;
     renderDraftChoicesView(me, pendingDraftPicks);
     if (!el.modalDraft.open) el.modalDraft.showModal();
@@ -1838,7 +2199,8 @@
     if (!inTable) return;
 
     if (ui.mode === 'gauntlet') {
-      el.roomCodeBadge.textContent = `RUN ${ui.gauntletStage + 1}/${runStages()}`;
+      const prefix = ui.gauntletRun && ui.gauntletRun.isDaily ? 'DAILY' : 'RUN';
+      el.roomCodeBadge.textContent = `${prefix} ${ui.gauntletStage + 1}/${runStages()}`;
       el.copyTag.hidden = true;
       el.connDot.className = 'status-dot is-local';
       el.connLabel.textContent = room ? room.players[1].name : '';
@@ -1881,7 +2243,9 @@
 
       renderCallingCard(cardEl, {
         name: p.name, cls: p.cls, title: p.title || 'none', rawName: Boolean(p.isBot),
-        emblem: p.emblem || 'die', card: p.card || 'goldshire', frame: p.frame || 'common', playtester: p.playtester, creator: p.creator,
+        emblem: p.emblem || 'die', card: p.card || 'goldshire', frame: p.frame || 'common',
+        level: p.isBot ? null : (p.level || 1), paragon: p.isBot ? 0 : (p.paragon || 0),
+        playtester: p.playtester, creator: p.creator,
         subtitle, notesHtml: r.finished ? '' : notesHtml(p), isMe: p.id === myId, isTurn, isDead, isWin, tagHtml, perkIcons,
         seatId: held.length ? p.id : null
       });
@@ -2008,7 +2372,7 @@
     const limit = canEdit ? wagerLimit() : MAX_WAGER;
 
     el.summaryText.textContent = isGauntlet
-      ? `${TIERS[ui.gauntletRun.tier].name} ${ui.gauntletStage + 1}/${runStages()} · ${formatGold(room.wager)} · ${chancesText()}`
+      ? `${ui.gauntletRun.isDaily ? `Daily (${ui.gauntletRun.mod.name})` : TIERS[ui.gauntletRun.tier].name} ${ui.gauntletStage + 1}/${runStages()} · ${formatGold(room.wager)} · ${chancesText()}`
       : `${formatGold(room.wager)} · ${room.mult}× · ${room.ruleset === 'perks' ? 'Perks ON' : 'Classic'}`;
 
     el.btnToggleWager.hidden = isGauntlet || !canEdit;
@@ -2029,6 +2393,7 @@
 
     el.btnRoll.hidden = over;
     el.postRoundActions.hidden = !over;
+    if (el.btnShareDaily) el.btnShareDaily.hidden = true;
 
     if (!over) {
       if (room.players.length < 2) {
@@ -2046,23 +2411,25 @@
         }
       }
     } else if (isGauntlet) {
+      const run = ui.gauntletRun;
       const won = r.winnerIds.includes('hero');
       const more = ui.gauntletStage < runStages() - 1;
-      const retry = !won && ui.gauntletRun && ui.gauntletRun.lives > 0;
+      const retry = !won && run && run.lives > 0;
       const startingFresh = (!won && !retry) || (won && !more);
-      const t = TIERS[ui.gauntletRun.tier];
-      const entry = t.entry || 0;
+      const entry = run.isDaily ? (run.retryFee || 500) : ((TIERS[run.tier] && TIERS[run.tier].entry) || 0);
+      const tierLabel = run.isDaily ? 'Daily' : TIERS[run.tier].name;
       const acct = activeAccount();
       const canAfford = !startingFresh || !entry || (acct && acct.gold >= entry);
       el.btnRematch.disabled = !canAfford; el.btnDouble.hidden = true;
+      if (el.btnShareDaily) el.btnShareDaily.hidden = !(run.isDaily && startingFresh);
       el.rematchText.textContent = won && more ? 'Draft Perk & Next Boss'
         : !canAfford ? `Need ${formatGold(entry)}`
-        : won ? 'Gauntlet Cleared! New Run'
+        : won ? (run.isDaily ? 'Replay Daily' : 'Gauntlet Cleared! New Run')
         : retry ? 'Spirit Healer: Fight Again'
-        : 'New Gauntlet Run';
+        : (run.isDaily ? 'Retry Daily' : 'New Gauntlet Run');
       el.rematchWager.textContent = won && more ? `Boss ${ui.gauntletStage + 2}/${runStages()}`
         : retry ? `Boss ${ui.gauntletStage + 1}/${runStages()}`
-        : entry > 0 ? `${t.name} · ${formatGold(entry)}` : t.name;
+        : entry > 0 ? `${tierLabel} · ${formatGold(entry)}` : tierLabel;
     } else {
       const canHostNext = ui.mode === 'local' || ui.isHost;
       el.btnDouble.hidden = false; el.btnRematch.disabled = !canHostNext; el.btnDouble.disabled = !canHostNext || room.wager * 2 > wagerLimit();
@@ -2153,11 +2520,14 @@
     const acct = activeAccount(); if (!acct) return;
     renderCallingCard(el.modalCallingCard, {
       name: acct.name, cls: acct.cls, title: acct.equippedTitle, emblem: acct.equippedEmblem,
-      card: acct.equippedCard, frame: acct.equippedFrame, playtester: acct.playtester, creator: acct.creator,
-      subtitle: `Lv ${acct.level} ${WOW_CLASSES[acct.cls].label} · ${formatGold(acct.gold)}`
+      card: acct.equippedCard, frame: acct.equippedFrame, level: acct.level, paragon: acct.paragon,
+      playtester: acct.playtester, creator: acct.creator,
+      subtitle: `${WOW_CLASSES[acct.cls].label} · ${formatGold(acct.gold)}`
     });
-    const xpNeeded = acct.level * 150;
-    el.profileLevelLine.textContent = `Level ${acct.level} · ${acct.xp} / ${xpNeeded} XP`;
+    const xpNeeded = xpRequiredFor(acct);
+    el.profileLevelLine.textContent = acct.level >= MAX_BASE_LEVEL
+      ? `Level 50 · ★ Paragon ${acct.paragon || 0} · ${formatNum(acct.xp)} / ${formatNum(xpNeeded)} XP`
+      : `Level ${acct.level} · ${formatNum(acct.xp)} / ${formatNum(xpNeeded)} XP`;
     el.profileXpFill.style.width = `${Math.min(100, (acct.xp / xpNeeded) * 100)}%`;
     el.profileStatsMini.textContent = `${acct.wins}W–${acct.losses}L · ${achievementPoints(acct)} pts`;
     el.profileTabs.forEach((t) => t.classList.toggle('is-active', t.dataset.ptab === ui.activeProfileTab));
@@ -2350,21 +2720,219 @@
         acct.equippedTitle = b.dataset.id; saveAccounts(); syncProfileToRoom(); renderProfileModal(); renderTopbarAccount();
       }));
     } else if (tab === 'achievements') {
-      const shownAch = onlyUnlocked ? ACHIEVEMENTS.filter((a) => acct.achievements.includes(a.id)) : ACHIEVEMENTS;
-      el.profileTabBody.innerHTML = `
-        ${filterBarHtml('Achievements', acct.achievements.length, ACHIEVEMENTS.length)}
-        <div class="cosmetic-list">${shownAch.map((a) => {
-          const done = acct.achievements.includes(a.id);
-          return `
-            <div class="ach-item ${done ? 'is-unlocked' : ''}">
-              <div><strong>${done ? icon('trophy', 'inline') + ' ' : ''}${escapeHtml(a.name)}</strong><div class="muted-xs">${escapeHtml(a.desc)}</div><div class="muted-xs gold-text">${escapeHtml(a.reward)}</div></div>
-              <span class="ach-pts">${done ? '✓ ' : ''}${a.pts}</span>
-            </div>`;
-        }).join('')}</div>`;
-      wireFilterButtons();
+      renderAchievementsTab(acct, onlyUnlocked);
+    } else if (tab === 'stats') {
+      renderStatsTab(acct);
     } else {
       renderAccountTab(acct);
     }
+  }
+
+  function achievementProgress(acct, id) {
+    const nonMeta = acct.achievements.filter((x) => !['collector', 'grand_collector', 'archivist'].includes(x)).length;
+    const map = {
+      first_blood: [acct.wins, 1],
+      wins_10: [acct.wins, 10],
+      gladiator_wins: [acct.wins, 25],
+      warlord_wins: [acct.wins, 50],
+      wins_100: [acct.wins, 100],
+      wins_250: [acct.wins, 250],
+      tavern_regular: [acct.roundsPlayed, 25],
+      rounds_100: [acct.roundsPlayed, 100],
+      rounds_250: [acct.roundsPlayed, 250],
+      hat_trick: [acct.bestStreak || 0, 3],
+      scarab_streak: [acct.bestStreak || 0, 5],
+      streak_7: [acct.bestStreak || 0, 7],
+      streak_10: [acct.bestStreak || 0, 10],
+      roguelike_victor: [acct.perkWins || 0, 10],
+      spellweaver: [acct.perksCast || 0, 25],
+      master_perks: [acct.perksCast || 0, 100],
+      perks_250: [acct.perksCast || 0, 250],
+      perks_500: [acct.perksCast || 0, 500],
+      seen_32: [(acct.seenPerks || []).length, 32],
+      seen_64: [(acct.seenPerks || []).length, 64],
+      reroll_15: [acct.rerollsUsed || 0, 15],
+      dancing_death: [acct.clutchRolls || 0, 5],
+      against_odds: [acct.lowSurvivals || 0, 15],
+      bubble_hearth: [acct.savesTriggered || 0, 10],
+      curse_of_1: [acct.highCurses || 0, 3],
+      titan_patience: [acct.marathonWins || 0, 5],
+      ice_cold: [acct.iceBlockWins || 0, 10],
+      cutpurse: [acct.pickPocketCasts || 0, 10],
+      silent_assassin: [acct.counterspellWins || 0, 5],
+      trickster: [acct.tricksterCasts || 0, 15],
+      emergency_save: [acct.emergencyWins || 0, 5],
+      blood_win: [acct.bloodlustWins || 0, 5],
+      far_seeker: [acct.farSightWins || 0, 5],
+      openers_edge: [acct.openerWins || 0, 5],
+      high_stakes: [acct.highStakesWins || 0, 5],
+      double_5: [acct.doubleWins || 0, 5],
+      pvp_10: [acct.pvpWins || 0, 10],
+      pvp_25: [acct.pvpWins || 0, 25],
+      pvp_50: [acct.pvpWins || 0, 50],
+      jungle_survivor: [acct.pvp3Wins || 0, 5],
+      high_roller: [acct.goldEarned || 0, 25000, 'g'],
+      gold_100k: [acct.goldEarned || 0, 100000, 'g'],
+      gold_350k: [acct.goldEarned || 0, 350000, 'g'],
+      gold_1m: [acct.goldEarned || 0, 1000000, 'g'],
+      shop_25k: [acct.goldSpent || 0, 25000, 'g'],
+      bosses_15: [acct.bossesSlain || 0, 15],
+      bosses_50: [acct.bossesSlain || 0, 50],
+      bosses_150: [acct.bossesSlain || 0, 150],
+      gauntlet_5: [acct.gauntletClears || 0, 5],
+      gauntlet_10: [acct.gauntletClears || 0, 10],
+      gauntlet_25: [acct.gauntletClears || 0, 25],
+      level_50: [acct.level || 1, 50],
+      collector: [nonMeta, 15],
+      grand_collector: [nonMeta, 30],
+      archivist: [nonMeta, 50]
+    };
+    const row = map[id];
+    if (!row) return null;
+    const [rawCur, max, unit = ''] = row;
+    const cur = Math.min(max, Math.max(0, rawCur || 0));
+    const pct = Math.min(100, Math.round((cur / max) * 100));
+    const fmt = (n) => (unit === 'g' ? formatGold(n) : formatNum(n));
+    return { cur, max, pct, label: `${fmt(cur)} / ${fmt(max)}` };
+  }
+
+  function renderAchievementsTab(acct, onlyUnlocked) {
+    const shownAch = onlyUnlocked ? ACHIEVEMENTS.filter((a) => acct.achievements.includes(a.id)) : ACHIEVEMENTS;
+    const closest = !onlyUnlocked
+      ? ACHIEVEMENTS
+          .filter((a) => !acct.achievements.includes(a.id))
+          .map((a) => ({ a, prog: achievementProgress(acct, a.id) }))
+          .filter((x) => x.prog && x.prog.pct < 100)
+          .sort((x, y) => y.prog.pct - x.prog.pct || x.prog.max - y.prog.max)
+          .slice(0, 3)
+      : [];
+
+    const closestHtml = closest.length ? `
+      <div class="ach-closest">
+        <div class="field-label">Closest to Unlock</div>
+        <div class="ach-closest-list">${closest.map(({ a, prog }) => `
+          <div class="ach-closest-card">
+            <div class="ach-closest-top">
+              <strong>${escapeHtml(a.name)}</strong>
+              <span class="mono-num gold-text">${prog.pct}%</span>
+            </div>
+            <div class="ach-prog-bar"><div class="ach-prog-fill" style="width:${prog.pct}%"></div></div>
+            <div class="ach-closest-sub">
+              <span class="mono-num muted-xs">${prog.label}</span>
+              <span class="muted-xs">${escapeHtml(a.reward)}</span>
+            </div>
+          </div>`).join('')}</div>
+      </div>` : '';
+
+    el.profileTabBody.innerHTML = `
+      ${filterBarHtml('Achievements', acct.achievements.length, ACHIEVEMENTS.length)}
+      ${closestHtml}
+      <div class="cosmetic-list">${shownAch.map((a) => {
+        const done = acct.achievements.includes(a.id);
+        const prog = !done ? achievementProgress(acct, a.id) : null;
+        return `
+          <div class="ach-item ${done ? 'is-unlocked' : ''}">
+            <div class="ach-body">
+              <strong>${done ? icon('trophy', 'inline') + ' ' : ''}${escapeHtml(a.name)}</strong>
+              <div class="muted-xs">${escapeHtml(a.desc)}</div>
+              <div class="muted-xs gold-text">${escapeHtml(a.reward)}</div>
+              ${prog ? `<div class="ach-prog"><div class="ach-prog-bar"><div class="ach-prog-fill" style="width:${prog.pct}%"></div></div><span class="ach-prog-text mono-num">${prog.label}</span></div>` : ''}
+            </div>
+            <span class="ach-pts">${done ? '✓ ' : ''}${a.pts}</span>
+          </div>`;
+      }).join('')}</div>`;
+    wireFilterButtons();
+  }
+
+  function renderStatsTab(acct) {
+    const totalGames = (acct.wins || 0) + (acct.losses || 0);
+    const wr = totalGames > 0 ? `${((acct.wins / totalGames) * 100).toFixed(1)}%` : '—';
+    const netGold = (acct.goldEarned || 0) - (acct.goldSpent || 0);
+    const ts = acct.tierStats || normalizeTierStats(null);
+    const tierRows = [
+      ['normal', 'Normal (5)'],
+      ['hard', 'Hard (7)'],
+      ['expert', 'Expert (9)'],
+      ['titan', 'Titan (11)'],
+      ['daily', 'Daily (7)']
+    ];
+    const topPerks = Object.entries(acct.perkDraftCounts || {})
+      .filter(([id]) => Boolean(PERKS[id]))
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5);
+    const runs = acct.recentRuns || [];
+
+    const milestoneHtml = LEVEL_MILESTONES.map((m) => {
+      const done = acct.level >= m.lv;
+      const next = !done && LEVEL_MILESTONES.find((x) => acct.level < x.lv)?.lv === m.lv;
+      return `
+        <div class="ms-chip ${done ? 'is-done' : next ? 'is-next' : ''}">
+          <div class="ms-lv mono-num">${done ? '✓ ' : ''}Lv ${m.lv}</div>
+          <div class="ms-reward">${escapeHtml(m.label)}</div>
+        </div>`;
+    }).join('');
+
+    el.profileTabBody.innerHTML = `
+      <section class="stats-section">
+        <div class="stats-head">
+          <span class="field-label">Career Overview</span>
+          <span class="mono-num muted-xs">${levelBadgeText(acct.level, acct.paragon)} · ${achievementPoints(acct)} pts</span>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-tile"><span class="stat-k">Win Rate</span><strong class="stat-v mono-num">${wr}</strong><span class="stat-s mono-num">${acct.wins}W–${acct.losses}L</span></div>
+          <div class="stat-tile"><span class="stat-k">Best Streak</span><strong class="stat-v mono-num">${acct.bestStreak || 0}</strong><span class="stat-s">Current: ${acct.winStreak || 0}</span></div>
+          <div class="stat-tile"><span class="stat-k">Daily Streak</span><strong class="stat-v mono-num">${acct.bountyStreak || 0}d</strong><span class="stat-s">${acct.dailyClears || 0} daily clears</span></div>
+          <div class="stat-tile"><span class="stat-k">Gold Earned</span><strong class="stat-v mono-num gold-text">${formatGold(acct.goldEarned || 0)}</strong><span class="stat-s">Spent: ${formatGold(acct.goldSpent || 0)}</span></div>
+          <div class="stat-tile"><span class="stat-k">Bosses Slain</span><strong class="stat-v mono-num">${formatNum(acct.bossesSlain || 0)}</strong><span class="stat-s">${acct.gauntletClears || 0} full clears</span></div>
+          <div class="stat-tile"><span class="stat-k">Perks Seen</span><strong class="stat-v mono-num">${(acct.seenPerks || []).length}/64</strong><span class="stat-s">${formatNum(acct.perksCast || 0)} casts</span></div>
+        </div>
+      </section>
+
+      <section class="stats-section">
+        <div class="stats-head">
+          <span class="field-label">Level Milestones &amp; Paragon</span>
+          <span class="muted-xs">Every level pays Lv × 150g · Past Lv 50: +10,000g / Paragon</span>
+        </div>
+        <div class="milestone-grid">
+          ${milestoneHtml}
+          <div class="ms-chip is-paragon ${acct.paragon > 0 ? 'is-done' : ''}">
+            <div class="ms-lv mono-num">★ Paragon ${acct.paragon || 0}</div>
+            <div class="ms-reward">+10,000g Chest every 7,500 XP past Lv 50</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="stats-section">
+        <span class="field-label">Gauntlet Record by Tier</span>
+        <div class="tier-stats-list">
+          ${tierRows.map(([k, lbl]) => {
+            const s = ts[k] || { a: 0, c: 0 };
+            const rate = s.a > 0 ? `${Math.round((s.c / s.a) * 100)}%` : '—';
+            return `<div class="tier-stat-row"><span>${lbl}</span><span class="mono-num">${s.c} / ${s.a} clears <span class="muted-xs">(${rate})</span></span></div>`;
+          }).join('')}
+        </div>
+      </section>
+
+      <section class="stats-section">
+        <span class="field-label">Most-Drafted Perks</span>
+        ${topPerks.length ? `<div class="top-perks-list">${topPerks.map(([id, cnt]) => `
+          <div class="top-perk-row">
+            <span class="top-perk-name">${perkIcon(id)}<strong>${escapeHtml(PERKS[id].name)}</strong>${schoolTag(PERKS[id].school)}</span>
+            <span class="mono-num muted-xs">${cnt}×</span>
+          </div>`).join('')}</div>` : '<p class="muted-xs">Draft perks in Gauntlet or PvP to track your favorites.</p>'}
+      </section>
+
+      <section class="stats-section">
+        <span class="field-label">Recent Runs &amp; Matches (${runs.length})</span>
+        ${runs.length ? `<div class="run-log-list">${runs.map((r) => `
+          <div class="run-log-item ${r.cleared ? 'is-win' : 'is-loss'}">
+            <div class="run-log-main">
+              <strong>${escapeHtml(r.label || 'Match')}</strong>
+              <span class="muted-xs mono-num">${r.mode === 'gauntlet' ? (r.cleared ? `Cleared ${r.total}/${r.total}` : `Boss ${r.stage}/${r.total}`) : (r.cleared ? 'Victory' : 'Defeat')} · ${escapeHtml(r.date || '')}</span>
+            </div>
+            <span class="run-log-net mono-num ${(r.net || 0) >= 0 ? 'gold-text' : 'loss-text'}">${(r.net || 0) >= 0 ? '+' : ''}${formatGold(r.net || 0)}</span>
+          </div>`).join('')}</div>` : '<p class="muted-xs">Finish a match or Gauntlet run to build your match history.</p>'}
+      </section>`;
   }
 
   function renderShopTab(acct) {
@@ -2516,6 +3084,7 @@
         <div class="sandbox-grid">
           <button type="button" class="secondary-btn" id="sb-gold">+1,000g &amp; +100 XP</button>
           <button type="button" class="secondary-btn" id="sb-gold-50k">+50,000g (Shop Test)</button>
+          <button type="button" class="secondary-btn" id="sb-xp-5k">+5,000 XP (Level / Paragon)</button>
           <button type="button" class="secondary-btn" id="sb-unlock-all">Unlock All (except 1-of-1 sets)</button>
           <button type="button" class="secondary-btn" id="sb-toast">Test Achievement Toast</button>
         </div>
@@ -2547,12 +3116,13 @@
       });
       accounts[ui.activeAcctKey] = fresh;
       saveAccounts(); syncProfileToRoom(); renderProfileModal(); renderTopbarAccount();
-      if (!el.viewLobby.hidden) renderTierPicker();
+      if (!el.viewLobby.hidden) { renderTierPicker(); renderDailyBoard(); }
     });
 
     if (!IS_PREVIEW) return;
-    $('sb-gold').addEventListener('click', () => { acct.gold += 1000; grantXp(100); saveAccounts(); renderProfileModal(); if (!el.viewLobby.hidden) renderTierPicker(); });
-    $('sb-gold-50k').addEventListener('click', () => { acct.gold += 50000; saveAccounts(); renderTopbarAccount(); renderProfileModal(); if (!el.viewLobby.hidden) renderTierPicker(); });
+    $('sb-gold').addEventListener('click', () => { acct.gold += 1000; grantXp(100); saveAccounts(); renderProfileModal(); if (!el.viewLobby.hidden) { renderTierPicker(); renderDailyBoard(); } });
+    $('sb-gold-50k').addEventListener('click', () => { acct.gold += 50000; saveAccounts(); renderTopbarAccount(); renderProfileModal(); if (!el.viewLobby.hidden) { renderTierPicker(); renderDailyBoard(); } });
+    $('sb-xp-5k').addEventListener('click', () => { grantXp(5000); saveAccounts(); renderProfileModal(); if (!el.viewLobby.hidden) { renderTierPicker(); renderDailyBoard(); } });
     $('sb-unlock-all').addEventListener('click', () => {
       const open = (list) => list.filter((x) => !x.exclusive).map((x) => x.id);
       const withIds = (obj) => Object.entries(obj).map(([id, x]) => ({ ...x, id }));
@@ -2562,7 +3132,7 @@
       acct.level = Math.max(acct.level, 50);
       acct.tiersCleared = TIER_IDS.length;
       saveAccounts(); renderProfileModal(); renderTopbarAccount();
-      if (!el.viewLobby.hidden) renderTierPicker();
+      if (!el.viewLobby.hidden) { renderTierPicker(); renderDailyBoard(); }
       showToast('Preview sandbox', 'Everything unlocked', 'All cards, emblems, frames, titles & achievements except 1-of-1 sets');
     });
     $('sb-toast').addEventListener('click', () => showAchievementToast(ACHIEVEMENTS.find((a) => !acct.achievements.includes(a.id)) || ACHIEVEMENTS[0]));
@@ -2574,7 +3144,9 @@
     const me = ui.mode === 'local' ? room.players[0] : getMySeat();
     if (me) {
       me.name = acct.name; me.title = acct.equippedTitle; me.emblem = acct.equippedEmblem;
-      me.card = acct.equippedCard; me.frame = acct.equippedFrame; me.playtester = acct.playtester; me.creator = acct.creator;
+      me.card = acct.equippedCard; me.frame = acct.equippedFrame;
+      me.level = acct.level || 1; me.paragon = acct.paragon || 0;
+      me.playtester = acct.playtester; me.creator = acct.creator;
       if (ui.mode === 'online') {
         if (ui.isHost) broadcastState();
         else sendPacket('profile_sync', { ...myPlayerDescriptor(), perks: me.perks });
@@ -2592,7 +3164,8 @@
       emblem: ui.selectedStarterEmblem,
       card: ui.selectedStarterCard,
       frame: 'common',
-      subtitle: `Lv 1 ${WOW_CLASSES[el.signupClass.value || 'shaman'].label} · 1,000g`
+      level: 1, paragon: 0,
+      subtitle: `${WOW_CLASSES[el.signupClass.value || 'shaman'].label} · 1,000g`
     });
   }
 
@@ -2606,8 +3179,9 @@
       const cardBox = document.createElement('div');
       renderCallingCard(cardBox, {
         name: a.name, cls: a.cls, title: a.equippedTitle, emblem: a.equippedEmblem,
-        card: a.equippedCard, frame: a.equippedFrame, playtester: a.playtester, creator: a.creator,
-        subtitle: `Lv ${a.level} · ${formatGold(a.gold)} · ${a.achievements.length}/${ACHIEVEMENTS.length} ach`,
+        card: a.equippedCard, frame: a.equippedFrame, level: a.level, paragon: a.paragon,
+        playtester: a.playtester, creator: a.creator,
+        subtitle: `${formatGold(a.gold)} · ${a.achievements.length}/${ACHIEVEMENTS.length} ach`,
         tagHtml: `<span class="cc-pill">${a.pinHash ? 'Enter PIN' : 'Sign in'}</span>`
       });
       btn.appendChild(cardBox);
@@ -2641,6 +3215,7 @@
     if (hasInvite) { el.inviteLobbyCode.textContent = ui.inviteCode; el.btnJoinInvite.textContent = `Join Table ${ui.inviteCode}`; }
     else syncUrl(null);
     renderTierPicker();
+    renderDailyBoard();
     runPendingClaim();
   }
 
@@ -2671,7 +3246,7 @@
   function startLocalTable() {
     closeTransport(); ui.mode = 'local'; ui.isHost = true; ui.roomCode = null; syncUrl(null);
     room = makeInitialRoom('LOCAL', myPlayerDescriptor('local_1'), ui.ruleset);
-    room.players.push({ id: 'local_2', name: 'Jaina', cls: 'mage', title: 'archmage', emblem: 'star', card: 'dalaran', frame: 'rare', net: 0, perks: [], spentPerks: [] });
+    room.players.push({ id: 'local_2', name: 'Jaina', cls: 'mage', title: 'archmage', emblem: 'star', card: 'dalaran', frame: 'rare', level: 1, paragon: 0, net: 0, perks: [], spentPerks: [] });
     showTableView(); appendLog('system', 'Local 2P table ready.'); renderTable();
   }
 
@@ -2682,11 +3257,13 @@
     const t = TIERS[prefs.tier];
     const lives = t.lives;
     const entry = t.entry || 0;
+    const chest = t.chest || 0;
     const acct = activeAccount();
     const canAfford = !entry || (acct && acct.gold >= entry);
     const cpText = t.checkpoint ? ` (+${t.checkpoint} after Stage 5)` : '';
     const entryText = entry > 0 ? `Entry: ${formatGold(entry)}` : 'Free entry';
-    el.tierBlurb.textContent = `${t.blurb} ${lives === 1 ? '1 second chance' : `${lives} second chances`}${cpText} · ${entryText}.`;
+    const chestText = chest > 0 ? ` · Clear Chest: +${formatGold(chest)}` : '';
+    el.tierBlurb.textContent = `${t.blurb} ${lives === 1 ? '1 second chance' : `${lives} second chances`}${cpText} · ${entryText}${chestText}.`;
     el.btnStartGauntlet.disabled = !canAfford;
     el.btnStartGauntlet.textContent = canAfford
       ? (entry > 0 ? `Start ${t.name} Run · ${formatGold(entry)}` : `Start ${t.name} Run`)
@@ -2694,9 +3271,38 @@
     el.tierPicker.querySelectorAll('[data-tier]').forEach((b) => b.addEventListener('click', () => { prefs.tier = b.dataset.tier; savePrefs(); renderTierPicker(); }));
   }
 
-  function startGauntletRun(stageIdx = 0, carry = null, retry = false) {
-    let paidEntry = 0;
-    if (stageIdx === 0 && !retry) {
+  function startDailyGauntletRun() {
+    const acct = activeAccount(); if (!acct) return;
+    const today = todayUtc();
+    const daily = ENGINE.rollDailyGauntlet(today);
+    if (!acct.dailyRuns) acct.dailyRuns = {};
+    const rec = acct.dailyRuns[today] || { attempts: 0, cleared: false, bestStage: 0, deaths: 0 };
+    const fee = rec.attempts === 0 ? 0 : daily.retryFee;
+    if (fee > 0) {
+      if (acct.gold < fee) {
+        showToast('Daily Gauntlet', 'Not enough gold', `Need ${formatGold(fee)} to retry today's Daily Gauntlet.`);
+        return;
+      }
+      acct.gold -= fee;
+      acct.goldSpent = (acct.goldSpent || 0) + fee;
+    }
+    rec.attempts += 1;
+    acct.dailyRuns[today] = rec;
+    if (!acct.tierStats) acct.tierStats = normalizeTierStats(null);
+    acct.tierStats.daily.a += 1;
+    saveAccounts(); renderTopbarAccount();
+    ui.gauntletRun = {
+      tier: 'daily', isDaily: true, date: today, mod: daily.mod,
+      bosses: daily.stages, lives: daily.lives, deaths: 0,
+      chest: daily.chest, retryFee: daily.retryFee, forgeOffer: daily.forgeOffer,
+      openingDrafts: daily.openingDrafts, net: -fee, results: [], lastChestAwarded: 0
+    };
+    startGauntletRun(0, null, false, true, fee);
+  }
+
+  function startGauntletRun(stageIdx = 0, carry = null, retry = false, useExistingRun = false, prePaidFee = 0) {
+    let paidEntry = prePaidFee;
+    if (stageIdx === 0 && !retry && !useExistingRun) {
       const tier = tierOpen(prefs.tier) ? prefs.tier : 'normal';
       const t = TIERS[tier];
       const entry = t.entry || 0;
@@ -2707,32 +3313,68 @@
           return;
         }
         acct.gold -= entry;
+        acct.goldSpent = (acct.goldSpent || 0) + entry;
         paidEntry = entry;
+      }
+      if (acct) {
+        if (!acct.tierStats) acct.tierStats = normalizeTierStats(null);
+        if (acct.tierStats[tier]) acct.tierStats[tier].a += 1;
         saveAccounts();
         renderTopbarAccount();
       }
-      ui.gauntletRun = { tier, bosses: ENGINE.rollGauntlet(tier, rand01), lives: t.lives, deaths: 0 };
+      ui.gauntletRun = {
+        tier, isDaily: false, bosses: ENGINE.rollGauntlet(tier, rand01),
+        lives: t.lives, deaths: 0, openingDrafts: 2, net: -paidEntry, results: [], lastChestAwarded: 0
+      };
     }
     closeTransport(); ui.mode = 'gauntlet'; ui.isHost = true; ui.roomCode = null; ui.gauntletStage = stageIdx; syncUrl(null);
-    const boss = ui.gauntletRun.bosses[stageIdx];
+    const run = ui.gauntletRun;
+    const boss = run.bosses[stageIdx];
     const hero = myPlayerDescriptor('hero');
     if (carry) { hero.perks = carry.perks.slice(0, SLOTS); hero.forged = (carry.forged || []).slice(); }
     room = makeInitialRoom('GAUNTLET', hero, 'perks');
+    room.dailyMod = run.isDaily && run.mod ? run.mod.id : null;
     room.wager = boss.wager; room.mult = 10;
     room.players.push({
       id: 'boss', name: boss.name, cls: boss.cls, title: 'none', botTitle: boss.botTitle,
       emblem: boss.emblem, card: boss.card, frame: boss.frame, isBot: true, net: 0, perks: [...boss.perks], forged: [...boss.forged], spentPerks: []
     });
     ui.draftOffer = null;
-    ui.pendingDrafts = retry ? 0 : stageIdx === 0 ? 2 : 1;
+    ui.pendingDrafts = retry ? 0 : stageIdx === 0 ? (run.openingDrafts || 2) : 1;
     if (stageIdx === 0 && !retry) showTableView();
     startNewRound(boss.wager, false, false);
-    if (paidEntry > 0) appendLog('system', `Paid ${formatGold(paidEntry)} entry fee for ${TIERS[ui.gauntletRun.tier].name} Gauntlet.`);
+    const runTitle = run.isDaily ? `Daily Gauntlet (${run.mod.name})` : `${TIERS[run.tier].name} Gauntlet`;
+    if (paidEntry > 0) appendLog('system', `Paid ${formatGold(paidEntry)} entry fee for ${runTitle}.`);
+    if (stageIdx === 0 && !retry && run.isDaily && run.mod) appendLog('perk', `Daily Modifier — ${escapeHtml(run.mod.name)}: ${escapeHtml(run.mod.desc)}`);
     appendLog('system', retry
       ? `The Spirit Healer returns you to face ${styledName(room.players[1])} again. ${chancesText()} left.`
-      : `${TIERS[ui.gauntletRun.tier].name} Gauntlet, boss ${stageIdx + 1} of ${runStages()}: ${styledName(room.players[1])} challenges you for ${formatGold(boss.wager)}!`);
+      : `${runTitle}, boss ${stageIdx + 1} of ${runStages()}: ${styledName(room.players[1])} challenges you for ${formatGold(boss.wager)}!`);
     if (boss.perks.length) appendLog('system', `${styledName(room.players[1])} brings ${boss.perks.map((id) => `${boss.forged.includes(id) ? 'Titanforged ' : ''}${escapeHtml(PERKS[id].name)}`).join(', ')}.`);
     if (!retry) openPerkDraft();
+  }
+
+  async function copyDailyShareCard() {
+    const run = ui.gauntletRun;
+    if (!run || !run.isDaily || !room) return;
+    const total = run.bosses.length;
+    const wonFinal = room.round.winnerIds.includes('hero') && ui.gauntletStage === total - 1;
+    const cells = Array.from({ length: total }, (_, i) => {
+      if (i < ui.gauntletStage) return '🟩';
+      if (i === ui.gauntletStage) return wonFinal ? '🟩' : '🟥';
+      return '⬜';
+    }).join('');
+    const heroPerks = (room.players[0] && room.players[0].perks || []).map((id) => PERKS[id] ? PERKS[id].name : id);
+    const status = wonFinal ? `Cleared! (${run.deaths || 0} death${run.deaths === 1 ? '' : 's'})` : `Fell at Boss ${ui.gauntletStage + 1}/${total}`;
+    const text = [
+      `Deathroll Daily · ${run.date}`,
+      `Modifier: ${run.mod.name}`,
+      `${cells} ${status}`,
+      heroPerks.length ? `Build: ${heroPerks.join(', ')}` : 'Build: Purist (0 perks)'
+    ].join('\n');
+    try { await navigator.clipboard.writeText(text); } catch {
+      const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+    }
+    showToast('Daily Run Copied!', `Deathroll Daily · ${run.date}`, 'Paste into Discord or group chat to compare!');
   }
 
   function triggerRoll() {
@@ -2914,6 +3556,7 @@
         ui.gauntletRun.deaths = (ui.gauntletRun.deaths || 0) + 1;
         startGauntletRun(ui.gauntletStage, room.players[0], true);
       }
+      else if (ui.gauntletRun && ui.gauntletRun.isDaily) startDailyGauntletRun();
       else startGauntletRun(0);
       return;
     }
@@ -2924,6 +3567,7 @@
     if (!room || !room.round.finished || ui.animating || !(ui.mode === 'local' || ui.isHost)) return;
     if (room.wager * 2 <= wagerLimit()) startNewRound(room.wager * 2, true, true);
   });
+  if (el.btnShareDaily) el.btnShareDaily.addEventListener('click', copyDailyShareCard);
 
   el.chatForm.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -2953,6 +3597,7 @@
   el.btnAccount.addEventListener('click', () => openProfile());
   el.btnOpenProfile.addEventListener('click', () => openProfile('cards'));
   if (el.btnLobbyShop) el.btnLobbyShop.addEventListener('click', () => openProfile('shop'));
+  if (el.btnLobbyStats) el.btnLobbyStats.addEventListener('click', () => openProfile('stats'));
   if (el.btnLobbyIndex) el.btnLobbyIndex.addEventListener('click', () => openProfile('perks'));
   if (el.btnTableIndex) el.btnTableIndex.addEventListener('click', () => openProfile('perks'));
   el.btnCloseProfile.addEventListener('click', () => el.modalProfile.close());
