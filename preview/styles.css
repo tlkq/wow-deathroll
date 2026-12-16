@@ -1283,6 +1283,12 @@ button, input, select { font: inherit; color: inherit; }
 .roll-number.is-impact { transform: scale(1.06); }
 .roll-number.is-clutch { color: var(--gold-bright); }
 .roll-number.is-dead { color: var(--danger); }
+.roll-warning { font-size: 12px; font-weight: 700; color: var(--gold); overflow-wrap: anywhere; }
+.roll-warning.is-danger { color: var(--danger); }
+.stage-meta { flex-wrap: wrap; }
+.perk-target { display: block; max-width: 100%; overflow-wrap: anywhere; line-height: 1.2; }
+.perks-scroll.is-grid .perk-chip-meta { max-width: 100%; overflow-wrap: anywhere; }
+.loaded-btn .muted-xs { white-space: normal; overflow-wrap: anywhere; }
 .roll-subline { margin-top: 5px; font-size: 12px; color: var(--text-muted); }
 
 .decay-wrap { display: flex; flex-direction: column; gap: 4px; }

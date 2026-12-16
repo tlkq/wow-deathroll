@@ -238,20 +238,21 @@
       <section id="roll-stage" class="stage" data-danger="low" aria-label="Roll arena">
         <div class="stage-meta">
           <span class="meta-item"><span class="meta-key">Range</span><strong id="range-readout" class="mono-num">1–1,000</strong></span>
-          <span class="meta-item"><span class="meta-key">Death</span><strong id="odds-readout" class="mono-num">0.10%</strong></span>
+          <span class="meta-item"><span class="meta-key" title="Chance of a lethal result before saves, if rolled">Lethal roll</span><strong id="odds-readout" class="mono-num">0.10%</strong></span>
           <span class="meta-item"><span class="meta-key">Pot</span><strong id="pot-readout" class="mono-num gold-text">100g</strong></span>
         </div>
 
         <div class="roll-center" aria-live="assertive">
           <div id="turn-banner" class="turn-banner">Waiting for players…</div>
           <div id="roll-number" class="roll-number mono-num">1,000</div>
+          <div id="roll-warning" class="roll-warning" hidden></div>
           <div id="roll-subline" class="roll-subline">Roll down to 1</div>
         </div>
 
         <div class="decay-wrap">
           <div class="decay-track"><div id="decay-fill" class="decay-fill" style="width: 100%"></div></div>
           <div class="decay-ticks mono-num">
-            <span>1 (Death)</span>
+            <span id="lethal-range">1 lethal</span>
             <span id="rolls-count">Ready</span>
             <span id="start-max-label">1,000</span>
           </div>

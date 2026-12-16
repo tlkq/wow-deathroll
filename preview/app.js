@@ -379,7 +379,7 @@
     wagerDrawer: $('wager-drawer'), wagerControls: $('wager-controls'), wagerChips: document.querySelectorAll('.chip[data-wager]'),
     inputWager: $('input-wager'), btnRulesetToggle: $('btn-ruleset-toggle'), btnMult: $('btn-mult'), btnLocalSeats: $('btn-local-seats'),
     seatsRow: $('seats-row'), perkCallout: $('perk-callout'), perkTooltip: $('perk-tooltip'), outcome: $('outcome'), perksTray: $('perks-tray'), buildLine: $('build-line'), perksList: $('perks-list'), btnDraftPerk: $('btn-draft-perk'),
-    stage: $('roll-stage'), rangeReadout: $('range-readout'), oddsReadout: $('odds-readout'), potReadout: $('pot-readout'),
+    stage: $('roll-stage'), rangeReadout: $('range-readout'), oddsReadout: $('odds-readout'), rollWarning: $('roll-warning'), lethalRange: $('lethal-range'), potReadout: $('pot-readout'),
     turnBanner: $('turn-banner'), rollNumber: $('roll-number'), rollSubline: $('roll-subline'),
     decayFill: $('decay-fill'), rollsCount: $('rolls-count'), startMaxLabel: $('start-max-label'),
     btnRoll: $('btn-roll'), btnRollLabel: $('btn-roll-label'), btnRollHint: $('btn-roll-hint'),
@@ -1112,7 +1112,7 @@
   const isForged = (seat, id) => (seat.forged || []).includes(id);
   const kindText = (id, forged) => {
     const p = PERKS[id], uses = p.n[forged ? 1 : 0];
-    return p.kind === 'passive' ? 'Passive' : `Active, ${uses} ${uses === 1 ? 'use' : 'uses'}${p.noCharge ? ' · No recharge' : ''}`;
+    return p.kind === 'passive' ? 'Passive' : `${ENGINE.actionInfo(id).timing} · ${uses} ${uses === 1 ? 'use' : 'uses'}${p.noCharge ? ' · No recharge' : ''}`;
   };
   function buildRowsHtml(perks) {
     const row = (head, desc) => `<div class="perk-tip-seat-row"><div class="perk-tip-seat-row-head">${head}</div><div class="muted-xs">${escapeHtml(desc)}</div></div>`;
@@ -1158,7 +1158,9 @@
       if (!me || !p || !ENGINE.perksOf(me).includes(p.id)) { closePerkTooltip(); return; }
       const { usable, label } = perkAvailability(me, p.id);
       const forged = isForged(me, p.id);
-      const statusText = usable ? 'Ready to use' : p.kind === 'passive' ? (label === 'Used' ? 'Used up this round' : 'Works on its own')
+      const info = ENGINE.actionInfo(p.id, room, me);
+      const details = [info.timing, info.target && `Target → ${info.target}`].filter(Boolean).join(' · ');
+      const statusText = usable ? details : p.kind === 'passive' ? (label === 'Used' ? 'Used up this round' : 'Works on its own')
         : label === 'Used' ? 'Used up this round' : label === 'Ready' || /^x/.test(label) ? 'Use it on your turn' : label;
 
       el.perkTooltip.innerHTML = `
@@ -1174,6 +1176,7 @@
           </div>
         </div>
         <p class="perk-tip-desc">${escapeHtml(ENGINE.describe(p.id, forged))}</p>
+        ${info.copy ? `<p class="perk-tip-desc"><strong>Copies ${escapeHtml(PERKS[info.copy].name)}</strong> · ${escapeHtml(ENGINE.describe(info.copy))}</p>` : ''}
         <div class="perk-tip-foot">
           <span class="perk-tip-status">${escapeHtml(statusText)}</span>
           ${usable ? `<button type="button" class="perk-tip-cast-btn" data-tip-cast="${p.id}">Use ${escapeHtml(p.name)}</button>` : ''}
@@ -1212,7 +1215,9 @@
       el.perkTooltip.hidden = false;
     } else if (tip.kind === 'build') {
       const me = getMySeat();
-      const rows = me ? buildRowsHtml(ENGINE.perksOf(me)) : '';
+      const rows = me ? buildRowsHtml(ENGINE.perksOf(me)) +
+        '<div class="muted-xs">Instant keeps your turn. Roll now resolves it immediately. Choose lets you pick a result. End turn passes without rolling. May pass depends on the outcome.</div>' +
+        '<div class="muted-xs">Recharge adds one use to the eligible active with the fewest uses (max 3). Ties go to the first slot. Passives and No recharge cards are skipped.</div>' : '';
       if (!rows) { closePerkTooltip(); return; }
       el.perkTooltip.innerHTML = `
         <div class="perk-tip-head">
@@ -1557,14 +1562,22 @@
   }
 
   function showChoiceDialog(perkId, max, dice, onSelect) {
-    const verdict = (v) => v === 1 ? 'Death!' : v <= 3 ? 'Aggressive' : 'Safe';
+    const prediction = ENGINE.forecast(room);
+    const { lethalMax, saves } = prediction;
+    const verdict = (v) => {
+      if (v > lethalMax) return v <= 3 ? 'Pressure' : 'Survive';
+      if (v === 1 && saves.reroll) return 'Shield reroll';
+      if (saves.guaranteed) return `Saved by ${saves.guaranteed}`;
+      return saves.chance ? `Lethal · ${saves.chance} chance` : 'Lethal';
+    };
+    const warning = prediction.doom ? `Doom makes 1–${lethalMax} lethal before saves. ` : '';
     if (perkId === 'loaded_bone') {
-      offerChoice('Loaded Bone Die', 'Pick the roll that counts. High keeps the round going, low puts the next player in trouble.',
+      offerChoice('Loaded Bone Die', warning + 'Pick the roll that counts. Lower surviving rolls put pressure on the next player.',
         dice.map((v, i) => ({ top: `Die ${i + 1} (1–${formatNum(max)})`, big: formatNum(v), sub: verdict(v), idx: i, v })),
         (o) => onSelect(o.idx, o.v));
     } else {
       const peek = dice[0];
-      offerChoice('Far Sight', `You see a ${formatNum(peek)} coming (1–${formatNum(max)}). Keep it or roll again.`, [
+      offerChoice('Far Sight', `${warning}You see a ${formatNum(peek)} coming (1–${formatNum(max)}). Keep it or roll again.`, [
         { top: 'Keep it', big: formatNum(peek), sub: verdict(peek), idx: 0, v: peek },
         { top: 'Roll again', big: '?', sub: `1–${formatNum(max)}`, idx: -1, v: 0 }
       ], (o) => onSelect(o.idx, o.v));
@@ -2503,8 +2516,11 @@
       btn.className = `perk-chip ${isForged(me, pid) ? 'is-forged' : ''} ${p.kind === 'passive' ? 'is-passive' : ''} ${usable ? 'is-usable' : 'is-inactive'} ${spent ? 'is-spent' : ''} ${!usable && isSelected ? 'is-selected' : ''}`;
       btn.setAttribute('aria-disabled', String(!usable));
       btn.style.setProperty('--school', SCHOOLS[p.school].color);
-      btn.title = ENGINE.describe(pid, isForged(me, pid));
-      btn.innerHTML = `${perkIcon(pid)}<strong>${tileName(p.name)}</strong><span class="perk-chip-meta">${escapeHtml(label)}</span>`;
+      const { timing, target, copy } = ENGINE.actionInfo(pid, room, me);
+      const hint = usable ? [timing, label === 'Ready' ? '' : label].filter(Boolean).join(' · ') : label;
+      const detail = usable ? [copy && PERKS[copy].name, target && `→ ${target}`].filter(Boolean).join(' ') : '';
+      btn.title = [hint, detail, ENGINE.describe(pid, isForged(me, pid))].filter(Boolean).join(' · ');
+      btn.innerHTML = `${perkIcon(pid)}<strong>${tileName(p.name)}</strong><span class="perk-chip-meta">${escapeHtml(hint)}${detail ? `<span class="perk-target">${escapeHtml(detail)}</span>` : ''}</span>`;
 
       if (usable) {
         btn.addEventListener('click', () => castActivePerk(me, pid));
@@ -2620,6 +2636,8 @@
   function renderTable() {
     renderTopbarRoom(); renderTopbarAccount();
     if (!room) {
+      el.rollWarning.hidden = true;
+      el.oddsReadout.textContent = el.lethalRange.textContent = '—';
       el.turnBanner.textContent = `Joining table ${ui.roomCode}…`;
       el.rollNumber.textContent = '—'; el.rollSubline.textContent = 'Syncing table state';
       el.btnRoll.disabled = true; el.btnRollLabel.textContent = 'Joining…'; el.btnRollHint.hidden = true;
@@ -2632,10 +2650,24 @@
     const next = !r.finished && room.players.length >= 2 ? ENGINE.forecast(room) : { max: r.currentMax, deathChance: 1 / Math.max(1, r.currentMax), dice: 0, doom: false };
     el.rangeReadout.textContent = `1–${formatNum(next.max)}`;
     const odds = next.deathChance * 100;
-    el.oddsReadout.textContent = odds >= 10 ? `${odds.toFixed(1)}%` : `${odds.toFixed(2)}%`;
+    const active = !r.finished && room.players.length >= 2;
+    el.oddsReadout.textContent = !active ? '—' : odds < 0.005 && odds > 0 ? '<0.01%' : `${odds.toFixed(odds >= 10 ? 1 : 2)}%`;
+    el.lethalRange.textContent = !active ? '—' : next.doom ? `1–${next.lethalMax} lethal` : '1 lethal';
+    const alerts = [];
+    if (active) {
+      const { saves, lethalMax } = next;
+      if (next.doom) alerts.push(`Doom · 1–${lethalMax} lethal`);
+      if (saves.blocked) alerts.push('Saves blocked');
+      if (saves.reroll) alerts.push('Shield rerolls a 1');
+      if (saves.guaranteed) alerts.push(`${saves.guaranteed} ready`);
+      else if (saves.chance) alerts.push(`${saves.chance} may save the roller`);
+    }
+    el.rollWarning.hidden = !alerts.length;
+    el.rollWarning.classList.toggle('is-danger', Boolean(next.doom || next.saves?.blocked));
+    el.rollWarning.textContent = alerts.join(' · ');
     el.potReadout.textContent = room.noWager ? 'Challenge' : formatGold(pot);
 
-    el.stage.setAttribute('data-danger', r.finished ? 'dead' : r.currentMax <= 10 ? 'high' : 'low');
+    el.stage.setAttribute('data-danger', r.finished ? 'dead' : next.doom || next.max <= 10 ? 'high' : 'low');
     el.rollNumber.classList.remove('is-dead', 'is-clutch');
     if (r.finished) el.stage.dataset.result = outcomeOf(room).kind; else delete el.stage.dataset.result;
 

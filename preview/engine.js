@@ -86,7 +86,7 @@
   passive('arcane', 'arcane_bril', 'Arcane Brilliance', [1, 2], (n) => `Start each round with a recharge. ${times(n)}, using a perk doesn't use it up.`);
   active('arcane', 'far_sight', 'Far Sight', 'See your roll first. Keep it or roll again.', { ai: 6, order: 9 });
   active('arcane', 'time_warp', 'Time Warp', 'Undo the last roll. The ceiling goes back to what it was before.', { ai: 3 });
-  active('arcane', 'mirror_image', 'Mirror Image', 'Copy the last perk anyone used. Your ceiling goes up by 2 this turn.', { ai: 8, order: 4 });
+  active('arcane', 'mirror_image', 'Mirror Image', 'Copy the last active cast, skipping Mirror Image and choice perks. Gain +2 on your next roll.', { ai: 8, order: 4 });
   passive('arcane', 'presence', 'Presence of Mind', [1, 3], (n) => `${times(n)}, using a perk at ceiling 10 or lower lets you roll 2 dice and keep the highest.`);
 
   // STEEL: win the endgame
@@ -406,53 +406,94 @@
     c.r.turnIndex = i;
   }
 
-  // The real ceiling and dice for this roll. "spend" uses up one-off effects; without it this only previews.
-  function face(c, p, spend) {
-    const test = (id) => (spend ? trigger(c, p, id) : has(c, p, id) && (passiveLeft(p, id) > 0 || (id !== 'mark_wild' && has(c, p, 'mark_wild') && (p.fx.t_mark_wild || 0) < rank(p, 'mark_wild'))));
+  // Apply pre-roll effects. Forecasts use a private copy of the player state.
+  function face(c, p) {
+    const test = (id) => trigger(c, p, id);
     let max = c.r.currentMax;
     let dice = (p.fx.high || 0) - (p.fx.low || 0);
     if (on(c)) {
       c.room.players.forEach((q) => { if (q !== p && foeOf(c, q) === p && has(c, q, 'curse_agony')) max = Math.max(2, max - rank(q, 'curse_agony')); });
-      if (p.fx.selfBump > 0) { max += p.fx.selfBump; if (spend) p.fx.selfBump = 0; }
-      if (p.fx.nextBump > 0) { max += p.fx.nextBump; if (spend) p.fx.nextBump = 0; }
-      if (p.fx.rejuv > 0) { max += duo(c, p, 'overgrowth') ? 5 : 3; if (spend) p.fx.rejuv -= 1; }
-      if (p.fx.cauter > 0) { max += 6; if (spend) p.fx.cauter = 0; }
+      if (p.fx.selfBump > 0) { max += p.fx.selfBump; p.fx.selfBump = 0; }
+      if (p.fx.nextBump > 0) { max += p.fx.nextBump; p.fx.nextBump = 0; }
+      if (p.fx.rejuv > 0) { max += duo(c, p, 'overgrowth') ? 5 : 3; p.fx.rejuv -= 1; }
+      if (p.fx.cauter > 0) { max += 6; p.fx.cauter = 0; }
       if (has(c, p, 'frost_armor')) max = Math.max(max, rank(p, 'frost_armor'));
       if (max <= 3 && test('last_stand')) {
         max = 15;
         if (duo(c, p, 'avatar')) dice += 1;
-        if (spend) { c.ev.push(`Last Stand raises ${p.name}'s ceiling to 15.`); c.stood = true; }
+        c.ev.push(`Last Stand raises ${p.name}'s ceiling to 15.`); c.stood = true;
       }
       const thaw = set(c, p, 'frost', 4) ? 3 : set(c, p, 'frost', 2) ? 1 : 0;
-      if (max <= (thaw > 1 ? 4 : 3) && thaw && (spend ? once(p, 'set_frost', thaw) : (p.fx.set_frost || 0) < thaw)) max = thaw > 1 ? 12 : 6;
-      if (max <= 5 && set(c, p, 'nature', 4) && (spend ? once(p, 'set_nature_heal') : !p.fx.set_nature_heal)) max += 5;
+      if (max <= (thaw > 1 ? 4 : 3) && thaw && once(p, 'set_frost', thaw)) max = thaw > 1 ? 12 : 6;
+      if (max <= 5 && set(c, p, 'nature', 4) && once(p, 'set_nature_heal')) max += 5;
       if (max <= 4 && test('guardian_spirit')) dice += 1;
       max = Math.min(Math.max(c.r.startMax, c.r.currentMax), max);
     }
-    if (spend) { p.fx.high = 0; p.fx.low = 0; }
+    p.fx.high = 0; p.fx.low = 0;
     return { max, dice };
   }
 
   const doomLine = (c) => (c.r.doomDeep ? 4 : 3);
+  // Resolve a card's timing and target before the one-tap cast, including copied spells.
+  function actionInfo(id, room, owner) {
+    const last = room?.round.lastCast;
+    const copy = id === 'mirror_image' && last !== id && !CHOICE.includes(last) && PERKS[last]?.kind === 'active' ? last : null;
+    const effect = copy || id;
+    const timing = PERKS[id].kind === 'passive' ? 'Passive'
+      : CHOICE.includes(effect) ? 'Choose'
+      : effect === 'ice_block' ? 'Roll now'
+      : ['blink', 'vanish'].includes(effect) ? 'End turn'
+      : ['duel', 'combustion'].includes(effect) ? 'May pass'
+      : effect === 'blizzard' ? 'Foes roll'
+      : effect === 'mirror_image' ? 'Copy' : 'Instant';
+    const index = owner && room ? room.players.findIndex((q) => q.id === owner.id) : -1;
+    let target = '';
+    if (index >= 0 && room.players.length > 1) {
+      const next = room.players[nextIndex(room, index)];
+      if (effect === 'blizzard') target = room.players.filter((q) => q.id !== owner.id).map((q) => q.name).join(', ');
+      else if (['judgment', 'siphon_soul', 'deep_freeze', 'combustion', 'counterspell', 'mortal_strike',
+        'battle_shout', 'duel', 'pick_pocket', 'sap'].includes(effect)
+        || (effect === 'death_grip' && !owner.fx?.grip_agony && duosFor(perksOf(owner)).some((d) => d.id === 'grip_agony'))) target = next.name;
+    }
+    return { timing, target, copy };
+  }
+
+  function protection(c, p, max) {
+    if (!on(c)) return {};
+    if (p.fx.noSave || p.fx.silenced) return { blocked: true };
+    const ready = (id) => has(c, p, id) && (passiveLeft(p, id) > 0 ||
+      (has(c, p, 'mark_wild') && passiveLeft(p, 'mark_wild') > 0));
+    const guaranteed = max >= (duo(c, p, 'death_taxes') ? 4 : 6) && ready('cheat_death') ? 'Cheat Death'
+      : max >= 6 && ready('divine_shield') ? 'Divine Shield' : '';
+    const chance = max <= 4 && ready('reincarnation') ? 'Reincarnation'
+      : set(c, p, 'holy', 2) && !p.fx.set_holy ? 'Holy'
+      : max >= 3 && ready('soulstone') ? 'Soul Link'
+      : has(c, p, 'thorns') ? 'Thorns' : set(c, p, 'shadow', 2) ? 'Shadow' : '';
+    return { guaranteed, chance, reroll: Boolean(p.fx.shield) };
+  }
+
   // What the player about to act is really facing. Reads only, never changes the room.
   function forecast(room) {
-    const c = makeCtx(room, () => 2);
-    const p = room.players[room.round.turnIndex];
+    // Consume pre-roll effects on a copy so a single Mark cannot renew two saves.
+    const players = room.players.map((q) => ({ ...q, fx: { ...q.fx } }));
+    const c = makeCtx({ ...room, players }, () => 2);
+    const p = players[room.round.turnIndex];
     if (!p) return { max: room.round.currentMax, dice: 0, deathChance: 1, doom: false };
-    const { max, dice } = face(c, p, false);
+    const { max, dice } = face(c, p);
     const doom = Boolean(c.r.doom && c.r.doom === (c.r.rollCount || 0) + 1);
-    const bad = Math.min(max, doom ? doomLine(c) : 1) / max;
+    const lethalMax = Math.min(max, doom ? doomLine(c) : 1);
+    const bad = lethalMax / max;
     const k = 1 + Math.abs(dice);
     const risk = (fraction) => dice >= 0 ? Math.pow(fraction, k) : 1 - Math.pow(1 - fraction, k);
     const shield = on(c) && p.fx.shield && !p.fx.noSave && !p.fx.silenced;
-    return { max, dice, doom, deathChance: risk(bad) - (shield ? risk(1 / max) * (1 - bad) : 0) };
+    return { max, dice, doom, lethalMax, saves: protection(c, p, max), deathChance: risk(bad) - (shield ? risk(1 / max) * (1 - bad) : 0) };
   }
 
   // Short plain-language notes about what's waiting for a player.
   function notes(room, p) {
     if (!p.fx || room.ruleset !== 'perks') return [];
     const out = [];
-    if (p.fx.shield) out.push({ good: true, text: 'Reroll a 1' });
+    if (p.fx.shield && !p.fx.noSave && !p.fx.silenced) out.push({ good: true, text: 'Reroll a 1' });
     if (p.fx.blast) out.push({ good: true, text: 'Leaves 2' });
     const dice = (p.fx.high || 0) - (p.fx.low || 0);
     if (dice) out.push({ good: dice > 0, text: `${1 + Math.abs(dice)} dice, keeps ${dice > 0 ? 'highest' : 'lowest'}` });
@@ -503,7 +544,7 @@
 
     const faced = r.currentMax;
     const opening = !r.rollCount;
-    const { max, dice } = face(c, p, true);
+    const { max, dice } = face(c, p);
     let value = forced !== null ? Math.max(1, Math.min(max, forced)) : safe ? rng(Math.max(1, max - 1)) + 1 : rollDice(c, max, dice);
     if (safe) value = Math.min(value, Math.max(2, max));
     if (on(c) && p.fx.shield) {
@@ -695,7 +736,7 @@
     if (p.fx && p.fx.silenced) return no('Blocked');
     if (p.fx && p.fx.turn >= (room.perTurn || PER_TURN)) return no('Next turn');
     if (id === 'mirror_image') {
-      if (!r.lastCast || r.lastCast === 'mirror_image' || !PERKS[r.lastCast]) return no('Nothing to copy');
+      if (!r.lastCast || r.lastCast === 'mirror_image' || PERKS[r.lastCast]?.kind !== 'active' || CHOICE.includes(r.lastCast)) return no('Nothing to copy');
       const blocked = checkCastRule(room, p, r.lastCast);
       if (blocked) return no(blocked);
       return { usable: true, label };
@@ -883,7 +924,7 @@
   return {
     SLOTS, PER_TURN, SCHOOLS, PERKS, DUOS, STAGES, TIERS, DAILY_MODS,
     seededRand, rollGauntlet, rollDailyGauntlet, describe, schoolCount, duosFor, bonusesFor, synergyOf, draftOffers, usefulWith,
-    resetPlayer, perksOf, notes, forecast, availability, usesLeft, rechargeTarget, MAX_USES, choiceDice,
+    resetPlayer, perksOf, notes, forecast, actionInfo, availability, usesLeft, rechargeTarget, MAX_USES, choiceDice,
     resolveRoll, castPerk, castWithChoice, payouts, nextIndex, aiStep, chooseCast
   };
 });

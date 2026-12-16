@@ -59,3 +59,28 @@ for (const id of Object.keys(E.PERKS)) {
   check(E.describe(id) && E.describe(id, true), id);
 }
 for (const d of E.DUOS) check(d.perks.every(key => E.PERKS[key]), d.name);
+
+g = game(10, ['divine_shield'], [], ['mirror_image']);
+g.round.doom = 1;
+g.round.doomDeep = true;
+const before = JSON.stringify(g);
+const danger = E.forecast(g);
+check(danger.lethalMax === 4 && danger.deathChance === 0.4, 'Doomsday lethal range');
+check(danger.saves.guaranteed === 'Divine Shield', 'guaranteed save preview');
+check(JSON.stringify(g) === before, 'forecast does not spend effects');
+g.players[0].fx.t_divine_shield = 1;
+check(!E.forecast(g).saves.guaranteed, 'spent saves hidden');
+g.players[0].perks.push('mark_wild');
+check(E.forecast(g).saves.guaranteed === 'Divine Shield', 'Mark renews a spent save');
+g.players[0].fx.noSave = 1;
+check(E.forecast(g).saves.blocked && !E.forecast(g).saves.guaranteed, 'Mortal Strike blocks saves');
+g.round.lastCast = 'sap';
+const mirror = E.actionInfo('mirror_image', g, g.players[2]);
+check(mirror.copy === 'sap' && mirror.target === 'P0', 'copied target wraps to first seat');
+check(E.actionInfo('blizzard', g, g.players[1]).target === 'P0, P2', 'storm targets all opponents');
+check(E.actionInfo('blink').timing === 'End turn' && E.actionInfo('ice_block').timing === 'Roll now', 'turn-ending cards');
+check(E.actionInfo('far_sight').timing === 'Choose' && E.actionInfo('duel').timing === 'May pass', 'choice and conditional turns');
+g = game(3, ['last_stand', 'cheat_death', 'mark_wild'], []);
+g.players[0].fx = { t_last_stand: 1, t_cheat_death: 1, t_mark_wild: 1 };
+check(E.forecast(g).max === 15 && !E.forecast(g).saves.guaranteed, 'Mark cannot renew two effects');
+check(roll(g, 1).dead, 'preview matches actual spent Mark');
