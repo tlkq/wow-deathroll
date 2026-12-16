@@ -2597,3 +2597,12 @@ body.has-outcome .stage > * { opacity: 0; }
   .calling-card:has(.cc-dev) .cc-name-row .cc-lvl-badge { padding-inline: 3px; }
   .gm-sky:has(.cc-perks) .cc-scrim { background: linear-gradient(90deg,#0b0628bb,#100926b8 52%,#15093644 82%); }
 }
+
+/* Lethal roll odds: green to red, flashing from 20% */
+:root { --odds-light: 31%; }
+:root[data-theme='dark'] { --odds-light: 62%; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { --odds-light: 62%; } }
+#odds-readout.has-odds { color: hsl(var(--odds-hue, 140) 78% var(--odds-light)); transition: color 250ms ease-out; }
+#odds-readout.is-lethal { animation: odds-flash 900ms ease-in-out infinite; }
+@keyframes odds-flash { 0%, 45%, 100% { opacity: 1; } 70% { opacity: 0.2; } }
+@media (prefers-reduced-motion: reduce) { #odds-readout.is-lethal { animation: none; } }

@@ -2730,6 +2730,7 @@
     if (!room) {
       el.rollWarning.hidden = true;
       el.oddsReadout.textContent = el.lethalRange.textContent = '—';
+      el.oddsReadout.classList.remove('has-odds', 'is-lethal');
       el.turnBanner.textContent = `Joining table ${ui.roomCode}…`;
       el.rollNumber.textContent = '—'; el.rollSubline.textContent = 'Syncing table state';
       el.btnRoll.disabled = true; el.btnRollLabel.textContent = 'Joining…'; el.btnRollHint.hidden = true;
@@ -2744,6 +2745,10 @@
     const odds = next.deathChance * 100;
     const active = !r.finished && room.players.length >= 2;
     el.oddsReadout.textContent = !active ? '—' : odds < 0.005 && odds > 0 ? '<0.01%' : `${odds.toFixed(odds >= 10 ? 1 : 2)}%`;
+    // Green when safe, through yellow, to red at 20%, where it starts to flash.
+    el.oddsReadout.style.setProperty('--odds-hue', Math.round(140 * (1 - Math.min(1, odds / 20))));
+    el.oddsReadout.classList.toggle('has-odds', active);
+    el.oddsReadout.classList.toggle('is-lethal', active && odds >= 20);
     el.lethalRange.textContent = !active ? '—' : next.marked ? '1 & 3 lethal' : next.doom ? `1–${next.lethalMax} lethal` : '1 lethal';
     const alerts = [];
     if (active) {
