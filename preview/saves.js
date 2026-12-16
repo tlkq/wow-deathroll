@@ -43,10 +43,21 @@ window.DeathrollSaves = (() => {
         if (raw) {
           const s = JSON.parse(raw);
           delete s.tab;
-          runs[slot] = s;
+          if (playable(slot,s)) runs[slot] = s;
         }
       }
       return {format:'deathroll', version:1, env, character, runs};
+    }
+    // A run saved before a game update can hold perks that no longer exist. Leave it out; never lose the character over it.
+    function playable(slot,s) {
+      try {
+        return object(s) && object(s.run) && object(s.room) && object(s.room.round) &&
+          Number.isInteger(s.stage) && s.stage >= 0 && Array.isArray(s.run.bosses) && object(s.run.bosses[s.stage]) && !!validRun(slot,s);
+      } catch { return false; }
+    }
+    function usable(data) {
+      if (!object(data) || !object(data.runs)) return data;
+      return {...data, runs:Object.fromEntries(Object.entries(data.runs).filter(([slot,s]) => !slots.includes(slot) || playable(slot,s)))};
     }
     function validate(data) {
       check(object(data) && data.format === 'deathroll' && data.version === 1);
@@ -57,7 +68,8 @@ window.DeathrollSaves = (() => {
       check(object(a) && typeof a.name === 'string' && a.name.trim() === a.name && a.name.length >= 2 && a.name.length <= 18);
       const key = a.name.toLowerCase();
       check(!(key in Object.prototype) && typeof a.id === 'string' && /^acct_[a-z0-9]+$/i.test(a.id));
-      check(a.schema === schema && game.validClass(a.cls) && !Object.hasOwn(a,'pinHash'));
+      check(Number.isInteger(a.schema) && a.schema >= 1 && game.validClass(a.cls) && !Object.hasOwn(a,'pinHash'));
+      check(a.schema <= schema, 'This backup is from a newer version of the game. Refresh the page and try again.');
       for (const field of ['gold','level','xp','wins','losses']) check(Number.isSafeInteger(a[field]) && a[field] >= 0);
       check(a.level >= 1 && a.level <= 50);
       for (const field of ['achievements','unlockedCards','unlockedEmblems','unlockedFrames','unlockedTitles','seenPerks']) {
@@ -94,8 +106,9 @@ window.DeathrollSaves = (() => {
       let envelope;
       try {envelope = JSON.parse(await file.text());} catch {throw new Error('This is not a readable Deathroll backup.');}
       check(object(envelope) && object(envelope.data));
-      validate(envelope.data);
+      inspect(envelope.data);
       check(envelope.sha256 === await digest(envelope.data),'This backup has been edited or damaged. Your character was not changed.');
+      validate(usable(envelope.data));
       return envelope.data;
     }
     // No awaits between the final revision check and the writes. Roll back on a storage error.
@@ -108,6 +121,7 @@ window.DeathrollSaves = (() => {
       check(!Object.values(records).some(a => a.id === data.character.id && a.name.toLowerCase() !== key));
       check((prior ? canonical(snapshot(key)) : null) === expected,'This character changed. Reopen the save before restoring.');
       const next = normalize(clone(data.character));
+      game.migrate(next);
       next.pinHash = prior ? prior.pinHash || '' : game.pinHash(pin);
       const before = new Map();
       function write(k,v) {
@@ -145,14 +159,15 @@ window.DeathrollSaves = (() => {
         try {review.replaceChildren();status.textContent='';await action();}
         catch(e){status.textContent=e.message || 'Unable to read this save.';}
       };
-      function show(data) {
+      function show(raw) {
+        const data=usable(raw), dropped=Object.keys(data.runs).length<Object.keys(raw.runs).length;
         const k=validate(data), exists=current(k);
         check(canRestore(),'Save and exit your table before restoring.');
         check(!key || key===k,'Sign out to restore a different character.');
         check(!exists || key===k,'Sign in to the local character first. Then use Profile → Account to restore.');
         check(!exists || exists.id===data.character.id,'A different character has this name. Nothing was replaced.');
         const expected=exists?canonical(snapshot(k)):null;
-        status.textContent='Incoming · '+describe(data);
+        status.textContent='Incoming · '+describe(data)+(dropped?' · A saved run from an older version of the game can’t be continued and will be left out.':'');
         review.innerHTML=(exists?'<p class="mode-desc" data-old></p>':'<label class="field">New local PIN (optional)<input type="password" autocomplete="new-password" maxlength="24"></label>')+
           '<button type="button" class="cta-sm-btn" data-apply></button><button type="button" class="ghost-btn" data-cancel>Cancel</button>';
         if(exists)q('[data-old]').textContent='Replace '+describe(snapshot(k))+'? This includes both run slots. A recovery copy will be kept on this device.';
@@ -171,7 +186,7 @@ window.DeathrollSaves = (() => {
       if(q('[data-undo]'))q('[data-undo]').onclick=()=>attempt(()=>show(JSON.parse(localStorage.getItem(previous(key)))));
       return area;
     }
-    return {panel,download,snapshot,validate,describe,install,digest,canonical,current,previous};
+    return {panel,download,snapshot,validate,usable,describe,install,digest,canonical,current,previous};
   }
   return {init};
 })();

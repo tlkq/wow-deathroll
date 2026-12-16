@@ -4171,7 +4171,7 @@
       active: () => ui.activeAcctKey,
       canRestore: () => !room && el.viewTable.hidden,
       validClass: cls => typeof cls === 'string' && has(WOW_CLASSES, cls),
-      normalize: normalizeAccount,
+      normalize: normalizeAccount, migrate: migrateAccount,
       pinHash: pin => pin ? simpleHash(pin) : '',
       validRun(slot,s) {
         const {run,room:r}=s;

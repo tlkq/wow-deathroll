@@ -82,7 +82,7 @@ window.DeathrollCloud = (() => {
         } else if (remote.revision===link.revision && remoteHash===link.hash) {
           await upload(link.user,key,data,link.revision);
         } else if(hash===link.hash && game.canRestore() && !document.querySelector('dialog[open]')) {
-          saves.install(remote.snapshot,saves.canonical(data),'',true);
+          saves.install(saves.usable(remote.snapshot),saves.canonical(data),'',true);
           storeMeta(key,link.user,remote.revision,remote.snapshot,remoteHash);
         } else {
           throw new Error('Progress differs. Review both saves in Account before continuing.');
@@ -156,13 +156,13 @@ window.DeathrollCloud = (() => {
               await upload(uid,key,data,0);await menu();status.textContent='Linked and synced with '+email+'.';
             });
           }else{
-            const data=remote.snapshot,k=saves.validate(data);
+            const data=saves.usable(remote.snapshot),k=saves.validate(data);
             if(key && key!==k)throw new Error('This email belongs to a different character. Sign out to switch.');
             const old=saves.current(k);
             if(old && (!key || old.id!==data.character.id))throw new Error('A local character has this name. Open it first. Different characters cannot overwrite each other.');
             if(meta(k)&&meta(k).user!==uid)throw new Error('Already linked to another email on this device.');
             const local=old?saves.snapshot(k):null,expected=local?saves.canonical(local):null;
-            const hash=await saves.digest(data);
+            const hash=await saves.digest(remote.snapshot);
             if(expected===saves.canonical(data)){
               storeMeta(k,uid,remote.revision,data,hash);await menu();status.textContent='Linked. Both copies match.';return;
             }
