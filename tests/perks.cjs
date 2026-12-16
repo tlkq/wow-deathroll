@@ -187,11 +187,25 @@ g = game(10, ['retribution', 'deep_freeze'], []);
 g.players[0].fx.low = 1;
 E.castWithChoice(g, 0, 'deep_freeze', 4, () => 2);
 check(!g.players[0].fx.t_retribution && !g.players[1].fx.low, 'choice does not spend Aegis');
-g = game(10, ['thorns'], ['lay_on_hands']);
-roll(g, 5); cast(g, 'lay_on_hands');
-check(E.forecast(g).max === 5, 'Thorns caps boosted die');
+g = game(10, ['thorns'], ['divine_shield']);
+roll(g, 5);
+check(E.forecast(g).dice === -1 && E.forecast(g).saves.blocked, 'Thorns adds a low die and blocks saves');
 roll(g, 4);
-check(!g.players[1].fx.briars, 'Thorns lasts one roll');
+check(!g.players[1].fx.noSave && !g.players[1].fx.low, 'Thorns lasts one roll');
+for (const seats of [2, 3]) {
+  g = game(90, ...Array.from({ length: seats }, (_, i) => (i ? [] : ['doom'])));
+  cast(g, 'doom');
+  for (let left = 80; !E.forecast(g).doom; left -= 10) roll(g, left);
+  check(g.round.turnIndex === 1, `Doom marks the next player with ${seats} seats`);
+}
+g = game(2, ['deep_freeze'], []);
+check(!E.availability(g, g.players[0], 'deep_freeze').usable, 'Split Ice needs ceiling 3');
+g = game(10, ['battle_shout', 'innervate'], []);
+g.players[0].fx.u_battle_shout = 0;
+check(!E.rechargeTarget(g.players[0]), 'Battle Shout cannot be recharged');
+g = encounter('The Lich King');
+roll(g, 9);
+check(roll(g, 1, 2).dead && g.round.finished, 'tails, The Lich King stays dead');
 g = game(9, ['pyroblast'], []);
 cast(g, 'pyroblast'); roll(g, 4);
 check(g.round.currentMax === 2 && g.round.turnIndex === 1, 'win lower half bet');
@@ -204,6 +218,7 @@ for (const stage of E.STAGES) for (const boss of stage.bosses) for (const build 
 
 g = game(10, ['counterspell'], ['divine_shield', 'sap']);
 cast(g, 'counterspell'); roll(g, 7);
+check(E.forecast(g).dice === -1, 'Counterspell adds a low die');
 check(!cast(g, 'sap') && E.forecast(g).saves.guaranteed === 'Divine Shield', 'block only active casts');
 check(roll(g, 1).savedByPerk, 'passives survive Counterspell');
 roll(g, 6);
