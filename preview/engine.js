@@ -16,8 +16,8 @@
     shadow: { name: 'Shadow',   color: '#b08cf0', two: 'When you roll a 1, there\'s a 10% chance the next player dies instead.', four: 'That chance becomes 20%.' },
     frost:  { name: 'Frost',    color: '#7cc8f5', two: 'The first time you face a ceiling of 3 or lower each round, it becomes 6.', four: 'Ceiling 4 or lower becomes 12, up to 3 times a round.' },
     fire:   { name: 'Fire',     color: '#f58a4b', two: 'Any ceiling you leave at 10 or lower drops by 2 more.', four: 'Once a round, that also makes the next player roll 3 dice and keep the lowest.' },
-    nature: { name: 'Nature',   color: '#7fcf77', two: 'The first perk you use up each round comes back.', four: 'The first 3 come back, and once a round a ceiling of 5 or lower goes up by 5.' },
-    arcane: { name: 'Arcane',   color: '#d78bea', two: 'Start each round with an extra use of one active perk.', four: 'Start with an extra use of all of them, and your first perk each round lets you roll 2 dice and keep the highest.' },
+    nature: { name: 'Nature',   color: '#7fcf77', two: 'The first rechargeable active you use up each round comes back.', four: 'The first 3 come back, and once a round a ceiling of 5 or lower goes up by 5.' },
+    arcane: { name: 'Arcane',   color: '#d78bea', two: 'Start each round with one recharge.', four: 'Start with one recharge for every rechargeable active, and your first perk each round lets you roll 2 dice and keep the highest.' },
     steel:  { name: 'Steel',    color: '#c8bfae', two: 'Once a round, surviving a ceiling of 3 or lower makes the next player roll 2 dice and keep the lowest.', four: 'It works every time at ceiling 10 or lower, and raises your next ceiling by 2.' },
     trick:  { name: 'Trickery', color: '#f0b93a', two: 'At ceiling 10 or lower, you have a 1 in 10 chance to dodge your turn.', four: 'That chance becomes 1 in 3.' }
   };
@@ -31,13 +31,13 @@
 
   // HOLY: refuse to die
   passive('holy', 'divine_shield', 'Divine Shield', [1, 2], (n) => `${times(n)}, a 1 rolled at ceiling 6 or higher becomes an 8.`);
-  active('holy', 'pw_shield', 'Power Word: Shield', 'Raise the ceiling by 5.', { ai: 3 });
+  active('holy', 'pw_shield', 'Power Word: Shield', 'Reroll a 1 once on your next roll. Blocked by silence or No saves.', { ai: 5 });
   active('holy', 'lay_on_hands', 'Lay on Hands', 'At ceiling 20 or lower, raise it to 100.', { ai: 3 });
   passive('holy', 'guardian_spirit', 'Guardian Spirit', [1, 3], (n) => `${times(n)}, when you face a ceiling of 4 or lower, roll 2 dice and keep the highest.`);
-  passive('holy', 'prayer_mending', 'Prayer of Mending', [2, 4], (n) => `${times(n)}, surviving a ceiling of 6 or lower charges a perk and raises your next ceiling by 2.`);
+  passive('holy', 'prayer_mending', 'Prayer of Mending', [2, 4], (n) => `${times(n)}, surviving a ceiling of 6 or lower grants a recharge and raises your next ceiling by 2.`);
   active('holy', 'judgment', 'Judgment', 'The next player rolls 2 dice and keeps the lowest.', { ai: 10 });
-  passive('holy', 'retribution', 'Retribution Aura', [2, 4], (n) => `${times(n)}, when another player uses a perk, charge one of yours.`);
-  passive('holy', 'kings', 'Blessing of Kings', [1, 2], (n) => `Every ceiling you face is ${n} higher.`);
+  passive('holy', 'retribution', 'Retribution Aura', [2, 4], (n) => `${times(n)}, when another player uses a perk, gain a recharge.`);
+  passive('holy', 'kings', 'Blessing of Kings', [1, 2], (n) => `${times(n)}, survive a roll at the exact maximum to skip your next turn.`);
 
   // SHADOW: make them pay
   passive('shadow', 'cheat_death', 'Cheat Death', [1, 2], (n) => `${times(n)}, a 1 rolled at ceiling 6 or higher becomes half the ceiling instead.`);
@@ -46,44 +46,44 @@
   active('shadow', 'cursed_idol', 'Cursed Idol', 'Double the ceiling now. The ceiling you leave is cut in half.', { ai: 4 });
   passive('shadow', 'curse_agony', 'Curse of Agony', [2, 3], (n) => `Every ceiling the next player faces is ${n} lower.`);
   active('shadow', 'doom', 'Curse of Doom', 'On the 4th roll from now, a 1, 2 or 3 is death for whoever is rolling.', { ai: 1e9 });
-  active('shadow', 'dark_pact', 'Dark Pact', 'Cut the ceiling in half, then charge all your other perks.', { ai: 1e9, min: 12, order: 8 });
-  active('shadow', 'siphon_soul', 'Siphon Soul', 'Copy one of the next player\'s perks for the rest of the round. If they have none, charge one of yours.', { ai: 1e9, order: 1 });
+  active('shadow', 'dark_pact', 'Dark Pact', 'Cut the ceiling in half, then recharge all eligible actives.', { ai: 1e9, min: 12, order: 8 });
+  active('shadow', 'siphon_soul', 'Siphon Soul', 'Copy one of the next player\'s perks for the rest of the round. If there are no new perks to copy, gain a recharge.', { ai: 1e9, order: 1 });
 
   // FROST: control the number
   active('frost', 'ice_block', 'Ice Block', 'At ceiling 3 or higher, roll with no chance of a 1.', { ai: 5, order: 9 });
   passive('frost', 'frost_armor', 'Frost Armor', [3, 4], (n) => `You never face a ceiling below ${n}.`);
-  active('frost', 'deep_freeze', 'Deep Freeze', 'The next player\'s roll doesn\'t lower the ceiling. Charge one of your other perks.', { ai: 12 });
+  active('frost', 'deep_freeze', 'Deep Freeze', 'The next player\'s roll doesn\'t lower the ceiling. Gain a recharge.', { ai: 12 });
   active('frost', 'blizzard', 'Blizzard', 'At ceiling 5 or higher, every other player rolls that die right now. A 1 kills them.', { ai: 6 });
-  active('frost', 'cold_snap', 'Cold Snap', 'Every other perk you\'ve used up is ready again. Roll 2 dice and keep the highest this turn.', { ai: 10, order: 10 });
+  active('frost', 'cold_snap', 'Cold Snap', 'Refill all spent rechargeable actives to their starting uses. Roll 2 dice and keep the highest this turn.', { ai: 10, order: 10 });
   active('frost', 'frostbolt', 'Frostbolt', 'Your ceiling goes up by 2 this turn, and the ceiling you leave is cut in half.', { n: [2, 3], ai: 14 });
   passive('frost', 'winters_chill', 'Winter\'s Chill', [2, 4], (n) => `${times(n)}, rolling the highest number possible makes the next player roll 2 dice and keep the lowest.`);
-  passive('frost', 'frozen_orb', 'Frozen Orb', [2, 4], (n) => `${times(n)}, every 3rd roll of the round charges one of your perks, no matter who rolls it.`);
+  passive('frost', 'frozen_orb', 'Frozen Orb', [1, 2], (n) => `${times(n)}, leave the ceiling at 2 to bank +6 for your next roll.`);
 
   // FIRE: speed everything up
-  active('fire', 'bloodlust', 'Bloodlust', 'Double the pot and charge 2 of your other perks.', { ai: 1e9, order: 2 });
+  active('fire', 'bloodlust', 'Bloodlust', 'Double the pot and gain two recharges.', { ai: 1e9, order: 2 });
   active('fire', 'pyroblast', 'Pyroblast', 'Your ceiling goes up by 2 this turn, and the ceiling you leave is cut to a quarter.', { ai: 20 });
   passive('fire', 'ignite', 'Ignite', [3, 6], (n) => `Any ceiling you leave at 10 or lower drops by ${n} more.`);
   active('fire', 'combustion', 'Combustion', 'Flip a coin. Heads, the next player takes your turn at ceiling 2. Tails, you roll at ceiling 2.', { ai: 2, order: 9 });
   passive('fire', 'cauterize', 'Cauterize', [1, 2], (n) => `${times(n)}, when another player survives a ceiling of 5 or lower, the ceiling you face goes up by 6.`);
-  active('fire', 'fire_blast', 'Fire Blast', 'Your ceiling goes up by 2 this turn, and the ceiling you leave is 4 lower.', { n: [2, 3], ai: 12 });
-  passive('fire', 'hot_streak', 'Hot Streak', [2, 4], (n) => `${times(n)}, surviving on less than half the ceiling charges a perk and raises your next ceiling by 2.`);
+  active('fire', 'fire_blast', 'Fire Blast', 'Above 6, cut the ceiling to 6 now. Survive your next roll to leave a 2.', { min: 7, ai: 30 });
+  passive('fire', 'hot_streak', 'Hot Streak', [2, 4], (n) => `${times(n)}, surviving on less than half the ceiling grants a recharge and raises your next ceiling by 2.`);
   passive('fire', 'backdraft', 'Backdraft', [1, 2], (n) => `${times(n)}, using a perk also makes the next player roll 2 dice and keep the lowest.`);
 
   // NATURE: keep going
-  active('nature', 'innervate', 'Innervate', 'Charge one of your other perks twice and raise the ceiling by 3.', { ai: 12, order: 2 });
+  active('nature', 'innervate', 'Innervate', 'Gain two recharges and raise the ceiling by 3.', { ai: 12, order: 2 });
   passive('nature', 'reincarnation', 'Reincarnation', [1, 2], (n) => `${times(n)}, a 1 rolled at ceiling 4 or lower flips a coin. Heads, it becomes a 4.`);
   passive('nature', 'thorns', 'Thorns', [7, 4], (n) => `When you roll a 1, there's a 1 in ${n} chance the next player dies instead.`);
   passive('nature', 'mark_wild', 'Mark of the Wild', [2, 4], (n) => `${times(n)}, when one of your passive perks runs out, it works one more time.`);
   passive('nature', 'windfury', 'Windfury', [1, 2], (n) => `${times(n)}, surviving on 10 or lower has a 1 in 2 chance to make the next player roll twice in a row.`);
   active('nature', 'rejuvenation', 'Rejuvenation', 'The next 2 ceilings you face are 3 higher.', { ai: 8 });
   active('nature', 'wild_growth', 'Wild Growth', 'Triple the ceiling.', { ai: 3 });
-  passive('nature', 'eclipse', 'Eclipse', [3, 5], (n) => `${times(n)}, rolling two even or two odd numbers in a row charges a perk and raises your next ceiling by 2.`);
+  passive('nature', 'eclipse', 'Eclipse', [2, 4], (n) => `${times(n)}, survive on 10 or less. Even: roll an extra die next time and keep the highest. Odd: the next player rolls an extra die and keeps the lowest.`);
 
   // ARCANE: break the rules
   active('arcane', 'blink', 'Blink', 'Above ceiling 3, cut it in half and skip your turn.', { ai: 14, order: 9 });
   active('arcane', 'counterspell', 'Counterspell', 'The next player\'s perks don\'t work on their next turn.', { ai: 10 });
   active('arcane', 'polymorph', 'Polymorph', 'The ceiling becomes a random number from 2 to 30.', { ai: 3 });
-  passive('arcane', 'arcane_bril', 'Arcane Brilliance', [1, 2], (n) => `Start each round by charging a perk. ${times(n)}, using a perk doesn't use it up.`);
+  passive('arcane', 'arcane_bril', 'Arcane Brilliance', [1, 2], (n) => `Start each round with a recharge. ${times(n)}, using a perk doesn't use it up.`);
   active('arcane', 'far_sight', 'Far Sight', 'See your roll first. Keep it or roll again.', { ai: 6, order: 9 });
   active('arcane', 'time_warp', 'Time Warp', 'Undo the last roll. The ceiling goes back to what it was before.', { ai: 3 });
   active('arcane', 'mirror_image', 'Mirror Image', 'Copy the last perk anyone used. Your ceiling goes up by 2 this turn.', { ai: 8, order: 4 });
@@ -93,7 +93,7 @@
   active('steel', 'mortal_strike', 'Mortal Strike', 'The ceiling you leave is 5 lower, and the next player can\'t be saved from a 1.', { ai: 12 });
   passive('steel', 'execute', 'Execute', [1, 2], (n) => `${times(n)}, leaving a ceiling of 4 or lower makes the next player roll 2 dice and keep the lowest.`);
   passive('steel', 'last_stand', 'Last Stand', [1, 2], (n) => `${times(n)}, when you face a ceiling of 3 or lower, it becomes 15.`);
-  passive('steel', 'battle_shout', 'Battle Shout', [2, 4], (n) => `Start each round by charging your perks ${n} times, at random.`);
+  active('steel', 'battle_shout', 'Battle Shout', 'At ceiling 10 or lower, roll an extra die and keep the highest. The next player rolls an extra die and keeps the lowest.', { ai: 10 });
   passive('steel', 'heroism', 'Heroism', [1, 2], (n) => `${times(n)}, rolling a 2, 3 or 4 lets you roll 2 dice and keep the highest next turn. Win that round for 40% more.`);
   active('steel', 'death_grip', 'Death Grip', 'Roll 2 dice and keep the highest this turn. The ceiling you leave is dragged down to 4.', { ai: 20 });
   active('steel', 'duel', 'Duel', 'You and the next player each roll a 20-sided die. The loser has to take this turn.', { ai: 4, order: 9 });
@@ -102,26 +102,25 @@
   // TRICKERY: cheat
   active('trick', 'vanish', 'Vanish', 'At ceiling 3 or higher, raise the ceiling by 2 and skip your turn.', { ai: 4, order: 9 });
   active('trick', 'loaded_bone', 'Loaded Bone Die', 'Roll 2 dice and choose which one counts.', { ai: 8, order: 9 });
-  active('trick', 'pick_pocket', 'Pick Pocket', 'Take a use from one of the next player\'s perks and charge one of yours.', { ai: 1e9, order: 1 });
-  passive('trick', 'goblin_tax', 'Goblin Tax', [2, 4], (n) => `Wins pay 25% more. Start each round with a coin flip: heads, charge your perks ${n} times.`);
+  active('trick', 'pick_pocket', 'Pick Pocket', 'Take a use from one of the next player\'s perks and gain a recharge.', { ai: 1e9, order: 1 });
+  passive('trick', 'goblin_tax', 'Goblin Tax', [2, 4], (n) => `${times(n)}, when an opponent casts a perk, gain +3 on your next roll. Stacks.`);
   passive('trick', 'shadowstep', 'Shadowstep', [1, 2], (n) => `${times(n)}, surviving on an even number under 20 has a 1 in 2 chance to skip your next turn.`);
   active('trick', 'sap', 'Sap', 'The next player has to roll twice in a row.', { ai: 10 });
   passive('trick', 'evasion', 'Evasion', [5, 3], (n) => `At ceiling 5 or lower, you have a 1 in ${n} chance to dodge your turn.`);
   passive('trick', 'lucky_sevens', 'Lucky Sevens', [3, 5], (n) => `${times(n)}, rolling any number with a 7 in it pays bonus gold and makes the next player roll twice in a row.`);
 
-  // Perks that recharge others can't be recharged themselves, or builds could skip turns forever.
-  const NO_CHARGE = ['cold_snap', 'dark_pact', 'innervate', 'bloodlust', 'pick_pocket', 'mirror_image', 'deep_freeze', 'siphon_soul', 'rejuvenation'];
-  NO_CHARGE.push('prayer_mending', 'retribution', 'frozen_orb', 'hot_streak', 'eclipse', 'mark_wild', 'arcane_bril');
+  // Recharge effects cannot refill one another. Mirror Image can copy them.
+  const NO_CHARGE = ['cold_snap', 'dark_pact', 'innervate', 'bloodlust', 'pick_pocket', 'mirror_image', 'deep_freeze', 'siphon_soul'];
   NO_CHARGE.forEach((id) => { PERKS[id].noCharge = true; });
   // Passives that only work a set number of times each round.
   Object.values(PERKS).forEach((p) => { p.limited = p.kind === 'passive' && /^(Once|Twice|\d+ times) a round/.test(p.text(p.n[0])); });
 
   // Some perks only help other perks, so they aren't offered until there's something for them to help.
-  const NEEDS_ACTIVE = ['arcane_bril', 'innervate', 'cold_snap', 'dark_pact', 'backdraft', 'presence', 'bloodlust'];
-  const NEEDS_CHARGE = ['battle_shout', 'prayer_mending', 'retribution', 'frozen_orb', 'hot_streak', 'eclipse', 'goblin_tax'];
-  const chargeable = (id) => !PERKS[id].noCharge && (PERKS[id].kind === 'active' || PERKS[id].limited);
+  const NEEDS_ACTIVE = ['arcane_bril', 'backdraft', 'presence'];
+  const NEEDS_CHARGE = ['innervate', 'cold_snap', 'dark_pact', 'bloodlust', 'retribution'];
+  const chargeable = (id) => PERKS[id].kind === 'active' && !PERKS[id].noCharge;
   function usefulWith(perks, id) {
-    if (NEEDS_ACTIVE.includes(id)) return perks.some((x) => PERKS[x].kind === 'active' && !PERKS[x].noCharge);
+    if (NEEDS_ACTIVE.includes(id)) return perks.some((x) => PERKS[x].kind === 'active');
     if (NEEDS_CHARGE.includes(id)) return perks.some(chargeable);
     if (id === 'mark_wild') return perks.some((x) => PERKS[x].limited);
     return true;
@@ -134,7 +133,7 @@
 
   // Named combos: both perks in one build switch on an extra effect.
   const DUOS = [
-    { id: 'bubble_hearth', name: 'Bubble Hearth', perks: ['divine_shield', 'vanish'], desc: 'When Divine Shield saves you, charge Vanish.' },
+    { id: 'bubble_hearth', name: 'Bubble Hearth', perks: ['divine_shield', 'vanish'], desc: 'When Divine Shield saves you, recharge Vanish.' },
     { id: 'twin_fates', name: 'Twin Fates', perks: ['loaded_bone', 'far_sight'], desc: 'Loaded Bone Die rolls 3 dice.' },
     { id: 'loaded_sevens', name: 'Jackpot', perks: ['loaded_bone', 'lucky_sevens'], desc: 'At ceiling 7 or higher, one of your Loaded Bone dice is always a 7.' },
     { id: 'shatter', name: 'Shatter', perks: ['ice_block', 'frostbolt'], desc: 'Ice Block also cuts the ceiling you leave in half.' },
@@ -142,9 +141,9 @@
     { id: 'undying', name: 'Undying', perks: ['reincarnation', 'soulstone'], desc: 'Reincarnation works 3 times out of 4.' },
     { id: 'avatar', name: 'Avatar', perks: ['last_stand', 'enrage'], desc: 'When Last Stand triggers, you also roll 2 dice and keep the highest.' },
     { id: 'grip_agony', name: 'Grip of Agony', perks: ['death_grip', 'curse_agony'], desc: 'Once a round, Death Grip also makes the next player roll 2 dice and keep the lowest.' },
-    { id: 'time_loop', name: 'Time Loop', perks: ['time_warp', 'innervate'], desc: 'Innervate fully charges Time Warp as well.' },
-    { id: 'grand_heist', name: 'Grand Heist', perks: ['pick_pocket', 'siphon_soul'], desc: 'Pick Pocket uses up one of their perks completely and charges all of yours.' },
-    { id: 'war_cry', name: 'War Cry', perks: ['battle_shout', 'heroism'], desc: 'When Heroism triggers, charge all your perks.' },
+    { id: 'time_loop', name: 'Time Loop', perks: ['time_warp', 'innervate'], desc: 'Innervate fully recharges Time Warp as well.' },
+    { id: 'grand_heist', name: 'Grand Heist', perks: ['pick_pocket', 'siphon_soul'], desc: 'Pick Pocket uses up one of their perks completely and recharges all eligible actives.' },
+    { id: 'war_cry', name: 'War Cry', perks: ['battle_shout', 'heroism'], desc: 'When Heroism triggers, recharge all eligible actives.' },
     { id: 'baad_company', name: 'Baa-d Company', perks: ['polymorph', 'mirror_image'], desc: 'Polymorph rolls from 15 to 60.' },
     { id: 'death_taxes', name: 'Death and Taxes', perks: ['cheat_death', 'goblin_tax'], desc: 'Cheat Death works from ceiling 4.' },
     { id: 'stormstrike', name: 'Stormstrike', perks: ['windfury', 'mortal_strike'], desc: 'After Mortal Strike, Windfury always works.' },
@@ -334,7 +333,7 @@
   const set = (c, p, school, n) => on(c) && !p.fx.silenced && schoolCount(perksOf(p), school) >= n;
   const foeOf = (c, p) => c.room.players[nextIndex(c.room, c.room.players.indexOf(p))];
   function once(p, key, limit = 1) { const n = p.fx[key] || 0; if (n >= limit) return false; p.fx[key] = n + 1; return true; }
-  // Times a limited passive can work this round, counting any charges it's been given.
+  // Honor passive bonuses already banked in older saved rounds.
   const limitOf = (p, id) => rank(p, id) + ((p.fx && p.fx['b_' + id]) || 0);
   const passiveLeft = (p, id) => Math.max(0, limitOf(p, id) - ((p.fx && p.fx['t_' + id]) || 0));
   // A passive with a per-round limit. Mark of the Wild gives worn-out ones another go.
@@ -351,30 +350,34 @@
     p.spentPerks = p.spentPerks.filter((x) => x !== id);
     if (n <= 0) p.spentPerks.push(id);
   }
-  const activesOf = (p, except) => perksOf(p).filter((id) => PERKS[id].kind === 'active' && !PERKS[id].noCharge && id !== except);
+  const activesOf = (p, except) => perksOf(p).filter((id) => chargeable(id) && id !== except);
   function payGold(c, p, share) {
     if (c.room.noWager) return;
     const amount = Math.max(5, Math.min(1000, Math.round(c.room.wager * share)));
     p.net = (p.net || 0) + amount;
     c.gold.push({ playerId: p.id, amount });
   }
-  // Charging adds a use to a random active perk, used-up ones first. With no active perk to
-  // charge, one of your limited passives gets an extra use this round instead.
+  // Stable slot order breaks ties. Re-evaluate after each use is added.
+  function rechargeTarget(p, except = null) {
+    let best = null;
+    for (const id of activesOf(p, except)) {
+      if (usesLeft(p, id) < (best ? usesLeft(p, best) : MAX_USES)) best = id;
+    }
+    return best;
+  }
   function charge(c, p, count = 1, except = null) {
     for (let i = 0; i < count; i++) {
-      const pick = (ids, left) => { const open = ids.filter((id) => left(p, id) < MAX_USES), empty = open.filter((id) => left(p, id) <= 0); const list = empty.length ? empty : open; return list.length ? list[c.rng(list.length) - 1] : null; };
-      let id = pick(activesOf(p, except), usesLeft);
-      if (id) setUses(p, id, usesLeft(p, id) + 1);
-      else {
-        id = pick(perksOf(p).filter((x) => PERKS[x].limited && !PERKS[x].noCharge), passiveLeft);
-        if (!id) return;
-        p.fx['b_' + id] = (p.fx['b_' + id] || 0) + 1;
-      }
-      c.ev.push(`${p.name} charges ${PERKS[id].name}.`);
+      const id = rechargeTarget(p, except);
+      if (!id) return;
+      setUses(p, id, usesLeft(p, id) + 1);
+      c.ev.push(`${p.name} recharges ${PERKS[id].name} (${usesLeft(p, id)}/${MAX_USES}).`);
     }
   }
   const chargeAll = (c, p, except) => activesOf(p, except).forEach((id) => {
-    if (usesLeft(p, id) < MAX_USES) setUses(p, id, usesLeft(p, id) + 1);
+    if (usesLeft(p, id) < MAX_USES) {
+      setUses(p, id, usesLeft(p, id) + 1);
+      c.ev.push(`${p.name} recharges ${PERKS[id].name}.`);
+    }
   });
   const lowDice = (p, n = 1) => { p.fx.low = Math.min(3, (p.fx.low || 0) + n); };
   const highDice = (p, n = 1) => { p.fx.high = Math.min(2, (p.fx.high || 0) + n); };
@@ -384,8 +387,6 @@
     c.r.begun = true;
     if (!on(c)) return;
     c.room.players.forEach((p) => {
-      if (has(c, p, 'battle_shout')) charge(c, p, rank(p, 'battle_shout'));
-      if (has(c, p, 'goblin_tax') && c.rng(2) === 1) charge(c, p, rank(p, 'goblin_tax'));
       if (has(c, p, 'arcane_bril')) charge(c, p, 1);
       if (set(c, p, 'arcane', 4)) chargeAll(c, p); else if (set(c, p, 'arcane', 2)) charge(c, p);
     });
@@ -412,7 +413,6 @@
     let dice = (p.fx.high || 0) - (p.fx.low || 0);
     if (on(c)) {
       c.room.players.forEach((q) => { if (q !== p && foeOf(c, q) === p && has(c, q, 'curse_agony')) max = Math.max(2, max - rank(q, 'curse_agony')); });
-      if (has(c, p, 'kings')) max += rank(p, 'kings');
       if (p.fx.selfBump > 0) { max += p.fx.selfBump; if (spend) p.fx.selfBump = 0; }
       if (p.fx.nextBump > 0) { max += p.fx.nextBump; if (spend) p.fx.nextBump = 0; }
       if (p.fx.rejuv > 0) { max += duo(c, p, 'overgrowth') ? 5 : 3; if (spend) p.fx.rejuv -= 1; }
@@ -443,13 +443,17 @@
     const doom = Boolean(c.r.doom && c.r.doom === (c.r.rollCount || 0) + 1);
     const bad = Math.min(max, doom ? doomLine(c) : 1) / max;
     const k = 1 + Math.abs(dice);
-    return { max, dice, doom, deathChance: dice >= 0 ? Math.pow(bad, k) : 1 - Math.pow(1 - bad, k) };
+    const risk = (fraction) => dice >= 0 ? Math.pow(fraction, k) : 1 - Math.pow(1 - fraction, k);
+    const shield = on(c) && p.fx.shield && !p.fx.noSave && !p.fx.silenced;
+    return { max, dice, doom, deathChance: risk(bad) - (shield ? risk(1 / max) * (1 - bad) : 0) };
   }
 
   // Short plain-language notes about what's waiting for a player.
   function notes(room, p) {
     if (!p.fx || room.ruleset !== 'perks') return [];
     const out = [];
+    if (p.fx.shield) out.push({ good: true, text: 'Reroll a 1' });
+    if (p.fx.blast) out.push({ good: true, text: 'Leaves 2' });
     const dice = (p.fx.high || 0) - (p.fx.low || 0);
     if (dice) out.push({ good: dice > 0, text: `${1 + Math.abs(dice)} dice, keeps ${dice > 0 ? 'highest' : 'lowest'}` });
     if (p.fx.again > 0) out.push({ good: false, text: p.fx.again > 1 ? 'Rolls 3 times' : 'Rolls twice' });
@@ -502,6 +506,13 @@
     const { max, dice } = face(c, p, true);
     let value = forced !== null ? Math.max(1, Math.min(max, forced)) : safe ? rng(Math.max(1, max - 1)) + 1 : rollDice(c, max, dice);
     if (safe) value = Math.min(value, Math.max(2, max));
+    if (on(c) && p.fx.shield) {
+      p.fx.shield = 0;
+      if (value === 1 && !p.fx.silenced && !p.fx.noSave) {
+        value = rng(max);
+        c.ev.push(`Power Word: Shield rerolls 1 into ${value}.`);
+      }
+    }
     const doomed = r.doom && r.doom === (r.rollCount || 0) + 1;
     let dead = value === 1;
     if (doomed) {
@@ -558,6 +569,7 @@
     if (f.quarter) { v = Math.ceil(v / Math.pow(4, f.quarter)); f.quarter = 0; }
     if (f.half) { v = Math.ceil(v / Math.pow(2, f.half)); f.half = 0; }
     if (f.minus) { v -= f.minus; f.minus = 0; }
+    if (f.blast) { f.blast = 0; v = 2; }
     if (f.grip) { f.grip = 0; v = Math.min(v, 4); }
     if (v <= 10 && has(c, p, 'ignite')) v -= rank(p, 'ignite');
     if (v <= 10 && set(c, p, 'fire', 2)) { v -= 2; if (set(c, p, 'fire', 4) && once(p, 'set_fire')) lowDice(foeOf(c, p), 2); }
@@ -577,11 +589,19 @@
     }
     if (max <= 6 && trigger(c, p, 'prayer_mending')) { charge(c, p); p.fx.nextBump = (p.fx.nextBump || 0) + 2; }
     if (value < max / 2 && trigger(c, p, 'hot_streak')) { charge(c, p); p.fx.nextBump = (p.fx.nextBump || 0) + 2; }
-    const parity = 1 + (value % 2);
-    if (p.fx.parity === parity && trigger(c, p, 'eclipse')) { charge(c, p); p.fx.nextBump = (p.fx.nextBump || 0) + 2; }
-    p.fx.parity = parity;
+    if (value <= 10 && trigger(c, p, 'eclipse')) {
+      if (value % 2) { lowDice(foe); c.ev.push(`Eclipse! ${foe.name} gets an extra die and keeps the lowest.`); }
+      else { highDice(p); c.ev.push(`Eclipse! ${p.name} gets an extra die and keeps the highest.`); }
+    }
+    if (value === max && !p.fx.slip && trigger(c, p, 'kings')) {
+      p.fx.slip = 1;
+      c.ev.push(`Blessing of Kings! ${p.name} skips the next turn.`);
+    }
     if (String(value).includes('7') && trigger(c, p, 'lucky_sevens')) { payGold(c, p, 0.25); foe.fx.again = Math.min(2, (foe.fx.again || 0) + 1); c.ev.push(`Lucky Sevens! ${foe.name} has to roll twice.`); }
-    if (r.rollCount % 3 === 0) c.room.players.forEach((q) => { if (trigger(c, q, 'frozen_orb')) charge(c, q); });
+    if (left === 2 && trigger(c, p, 'frozen_orb')) {
+      p.fx.nextBump = (p.fx.nextBump || 0) + 6;
+      c.ev.push(`Frozen Orb! ${p.name} banks +6 for the next roll.`);
+    }
     if (value === max && trigger(c, p, 'winters_chill')) lowDice(foe);
     if (value <= 10 && trigger(c, p, 'windfury')) {
       if (rng(2) === 1 || (p.fx.storm && duo(c, p, 'stormstrike'))) { foe.fx.again = Math.min(2, (foe.fx.again || 0) + 1); c.ev.push(`Windfury! ${foe.name} has to roll twice.`); }
@@ -607,13 +627,11 @@
     const r = room.round;
     const winners = room.players.filter((x) => x.id !== loser.id);
     if (room.noWager) return { loss: 0, refund: 0, wins: winners.map((w) => ({ id: w.id, amount: 0 })) };
-    const perksOn = room.ruleset === 'perks';
     const stake = Math.round(room.wager * (r.potBonusMult || 1));
     return {
       loss: stake * winners.length, refund: 0,
       wins: winners.map((w) => {
         let bonus = 0;
-        if (perksOn && perksOf(w).includes('goblin_tax')) bonus += 0.25;
         if ((r.heroismIds || []).includes(w.id)) bonus += 0.4;
         return { id: w.id, amount: stake + Math.round(stake * bonus) };
       })
@@ -651,12 +669,16 @@
     if (id === 'bloodlust' && (r.potBonusMult || 1) >= 2) return 'Pot is max';
     if (id === 'blink' && max <= 3) return '4 or more';
     if (id === 'vanish' && max < 3) return '3 or more';
-    if (['pw_shield', 'wild_growth', 'lay_on_hands'].includes(id) && top) return 'At the top';
+    if (['wild_growth', 'lay_on_hands'].includes(id) && top) return 'At the top';
+    if (id === 'pw_shield' && p.fx?.shield) return 'Shield ready';
+    if (id === 'fire_blast' && p.fx?.blast) return 'Blast ready';
+    if (id === 'fire_blast' && max <= 6) return '7 or more';
+    if (id === 'battle_shout' && max > 10) return '10 or less';
     if (id === 'dark_pact' && max < 4) return '4 or more';
     if (id === 'time_warp' && !(r.prevMax > max)) return 'No roll yet';
     if (id === 'doom' && r.doom) return 'Doom is set';
     if (id === 'cold_snap' && !(p.spentPerks || []).some((x) => !PERKS[x].noCharge)) return 'None used';
-    if (id === 'innervate' && !activesOf(p, id).some((x) => usesLeft(p, x) < MAX_USES)) return 'Nothing to charge';
+    if (['innervate', 'dark_pact'].includes(id) && !rechargeTarget(p)) return 'Nothing to recharge';
     return null;
   }
 
@@ -694,7 +716,14 @@
     const foe = foeOf(c, p);
     if (trigger(c, p, 'backdraft')) lowDice(foe);
     if (r.currentMax <= 10 && !p.fx.high && (trigger(c, p, 'presence') || (duo(c, p, 'arcane_power') && once(p, 'arcane_power', 2)))) highDice(p);
-    c.room.players.forEach((q) => { if (q !== p && trigger(c, q, 'retribution')) charge(c, q); });
+    c.room.players.forEach((q) => {
+      if (q === p) return;
+      if (rechargeTarget(q) && trigger(c, q, 'retribution')) charge(c, q);
+      if (trigger(c, q, 'goblin_tax')) {
+        q.fx.nextBump = (q.fx.nextBump || 0) + 3;
+        c.ev.push(`Goblin Tax! ${q.name} banks +3 for the next roll.`);
+      }
+    });
   }
 
   const CHOICE = ['loaded_bone', 'far_sight'];
@@ -743,7 +772,8 @@
     const { r, rng, room } = c;
     const ceiling = (n) => { r.currentMax = Math.max(2, Math.min(Math.max(r.startMax, r.currentMax), n)); c.ev.push(`The ceiling is now ${r.currentMax.toLocaleString('en-US')}.`); };
     switch (id) {
-      case 'pw_shield': ceiling(r.currentMax + 5); break;
+      case 'pw_shield': p.fx.shield = 1; break;
+      case 'battle_shout': highDice(p); lowDice(foe); break;
       case 'lay_on_hands': ceiling(Math.max(100, r.currentMax)); break;
       case 'wild_growth': ceiling(r.currentMax * 3); break;
       case 'polymorph': ceiling(duo(c, p, 'baad_company') ? 14 + rng(46) : 1 + rng(29)); break;
@@ -776,7 +806,7 @@
       case 'cold_snap': p.spentPerks.filter((x) => !PERKS[x].noCharge).forEach((x) => setUses(p, x, rank(p, x))); highDice(p); break;
       case 'frostbolt': p.fx.selfBump = (p.fx.selfBump || 0) + 2; p.fx.half = (p.fx.half || 0) + 1; break;
       case 'pyroblast': p.fx.selfBump = (p.fx.selfBump || 0) + 2; p.fx.quarter = (p.fx.quarter || 0) + 1; break;
-      case 'fire_blast': p.fx.selfBump = (p.fx.selfBump || 0) + 2; p.fx.minus = (p.fx.minus || 0) + 4; break;
+      case 'fire_blast': ceiling(6); p.fx.blast = 1; break;
       case 'bloodlust': r.potBonusMult = 2; charge(c, p, 2, used); break;
       case 'combustion': {
         const heads = rng(2) === 1;
@@ -787,8 +817,7 @@
       }
       case 'innervate': {
         ceiling(r.currentMax + 3);
-        const list = activesOf(p, used).filter((x) => usesLeft(p, x) < MAX_USES);
-        if (list.length) { const x = list[rng(list.length) - 1]; setUses(p, x, Math.min(MAX_USES, Math.max(0, usesLeft(p, x)) + 2)); c.ev.push(`${PERKS[x].name} is charged twice.`); }
+        charge(c, p, 2, used);
         if (duo(c, p, 'time_loop')) setUses(p, 'time_warp', MAX_USES);
         break;
       }
@@ -828,7 +857,7 @@
       if (limit <= 4 && facing > limit + 1) return false; // already safe enough
       const f = p.fx || {}, foe = room.players[nextIndex(room, room.round.turnIndex)];
       if (id === 'mirror_image') { const last = room.round.lastCast; return last !== 'mirror_image' && max <= Math.min(8, PERKS[last].ai) && !(PERKS[last].min > max); }
-      if (['frostbolt', 'pyroblast', 'fire_blast', 'death_grip'].includes(id) && (f.half || f.quarter || f.grip || (f.minus || 0) >= 8)) return false;
+      if (['frostbolt', 'pyroblast', 'death_grip'].includes(id) && (f.blast || f.half || f.quarter || f.grip || (f.minus || 0) >= 8)) return false;
       if (id === 'counterspell' && !perksOf(foe).length) return false;
       if (id === 'sap' && foe.fx && foe.fx.again) return false;
       return true;
@@ -854,7 +883,7 @@
   return {
     SLOTS, PER_TURN, SCHOOLS, PERKS, DUOS, STAGES, TIERS, DAILY_MODS,
     seededRand, rollGauntlet, rollDailyGauntlet, describe, schoolCount, duosFor, bonusesFor, synergyOf, draftOffers, usefulWith,
-    resetPlayer, perksOf, notes, forecast, availability, usesLeft, choiceDice,
+    resetPlayer, perksOf, notes, forecast, availability, usesLeft, rechargeTarget, MAX_USES, choiceDice,
     resolveRoll, castPerk, castWithChoice, payouts, nextIndex, aiStep, chooseCast
   };
 });

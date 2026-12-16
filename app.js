@@ -1112,7 +1112,7 @@
   const isForged = (seat, id) => (seat.forged || []).includes(id);
   const kindText = (id, forged) => {
     const p = PERKS[id], uses = p.n[forged ? 1 : 0];
-    return p.kind === 'passive' ? 'Passive' : `Active, ${uses} ${uses === 1 ? 'use' : 'uses'}`;
+    return p.kind === 'passive' ? 'Passive' : `Active, ${uses} ${uses === 1 ? 'use' : 'uses'}${p.noCharge ? ' · No recharge' : ''}`;
   };
   function buildRowsHtml(perks) {
     const row = (head, desc) => `<div class="perk-tip-seat-row"><div class="perk-tip-seat-row-head">${head}</div><div class="muted-xs">${escapeHtml(desc)}</div></div>`;
@@ -2464,6 +2464,12 @@
 
     const held = me ? ENGINE.perksOf(me) : [];
     const linked = [...ENGINE.bonusesFor(held).map((b) => schoolTag(b.school, ` ${b.count}`)), ...ENGINE.duosFor(held).map(comboTag)];
+    if (me && !r.finished && room.players[r.turnIndex]?.id === me.id && held.some((id) => PERKS[id].kind === 'active')) {
+      const remaining = Math.max(0, room.perTurn - (me.fx?.turn || 0));
+      linked.unshift(`<span class="muted-xs">${remaining}/${room.perTurn} casts left</span>`);
+      const target = ENGINE.rechargeTarget(me);
+      if (target) linked.push(`<span class="muted-xs">Next recharge → ${escapeHtml(PERKS[target].name)}</span>`);
+    }
     el.buildLine.hidden = !linked.length;
     el.buildLine.innerHTML = linked.join('');
 
@@ -2742,7 +2748,7 @@
         const school = SCHOOLS[ui.perkFilter];
         const intro = school
           ? `<div class="school-card" style="--school:${school.color}"><div><strong>2 ${school.name} perks:</strong> ${escapeHtml(school.two)}</div><div><strong>4 ${school.name} perks (Gauntlet only):</strong> ${escapeHtml(school.four)}</div></div>`
-          : ui.perkFilter === 'all' && !q ? '<div class="school-card" style="--school:var(--gold)"><strong>Charging a perk</strong> gives it one more use this round. If you have no active perks to charge, one of your passives works an extra time instead.</div>' : '';
+          : ui.perkFilter === 'all' && !q ? '<div class="school-card" style="--school:var(--gold)"><strong>Recharge</strong> adds one use to the active with the fewest uses left (max 3). Ties go to the first slot. Passives and cards marked “No recharge” are skipped.</div>' : '';
         const filtered = allPerks.filter((p) => {
           if (ui.perkFilter === 'table' && !tablePerkIds.has(p.id)) return false;
           if (school && p.school !== ui.perkFilter) return false;
