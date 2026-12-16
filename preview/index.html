@@ -388,5 +388,14 @@
   <script src="catalog.js?v=1216-zoom" defer></script>
   <script src="finishes.js?v=1" defer></script>
   <script src="app.js?v=finishes2" defer></script>
+  <script>
+    // Optional compact table trial. Default mobile layout stays untouched.
+    if (new URLSearchParams(location.search).get('compact') === '1') {
+      const sheet=document.createElement('link');
+      sheet.rel='stylesheet';sheet.href='compact.css?v=1';document.head.appendChild(sheet);
+      const controls=document.createElement('script');
+      controls.src='compact.js?v=1';document.body.appendChild(controls);
+    }
+  </script>
 </body>
 </html>
