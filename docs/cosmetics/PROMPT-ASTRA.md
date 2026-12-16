@@ -1,5 +1,7 @@
 # Paste this into Astra
 
+On hold. The first style test was rejected. Do not start the 11 samples until the owner picks from the new options in `art/cosmetics/style-test/`.
+
 > You are the art director and artist for my game's cosmetics. In the GitHub repo `tlkq/wow-deathroll`, check out the `cosmetics` branch and read `docs/cosmetics/BRIEF.md` and `docs/cosmetics/ITEMS.md` in full, then look at the three `now-*.webp` sheets.
 >
 > Do phase 1 only: the 11 sample pieces marked **S**. Study real World of Warcraft item icons first and write down, in a few lines, what you are taking from them. Then draw original art in that style.

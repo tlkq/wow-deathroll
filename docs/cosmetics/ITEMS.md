@@ -32,7 +32,7 @@ One direction per piece. The `id` never changes, because players' saves point at
 
 | id | Name | Direction |
 |---|---|---|
-| `dalaran` **S** | Arcane Dalaran | One violet tower on a floating rock. Pale sky. First real scene tier: one clear subject. |
+| `dalaran` **S** | Arcane Dalaran | A floating city of tall, slender violet-roofed spires on one huge rock, small lit windows for scale. Solid storm clouds, dark on the left. First real scene tier: one clear subject. |
 | `shadowfang` | Shadowfang Moon | A crooked keep on a cliff against a huge moon. |
 | `nagrand` | Nagrand Skies | Floating grass islands with waterfalls falling into nothing. |
 | `winterspring` | Winterspring Aurora | Snow pines under a green aurora. |

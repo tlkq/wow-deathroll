@@ -37,7 +37,8 @@ Rules that hold the climb together:
 
 Study real WoW item icons, armor and zone paintings before drawing. Look at how classic and modern icons handle the same object. What to take from them:
 
-- **Big chunky shapes.** Oversized blades, thick straps, fat rivets. Readable as a black silhouette.
+- **Bold shapes, real proportions.** Heroic and a bit oversized, but a weapon someone could swing in a raid. Never stubby, rounded or toy-like. Readable as a black silhouette.
+- **Dark and serious.** Deep shadows, worn steel, old gold, muted color. Bright color only where there is magic or light.
 - **Hand-painted.** Visible brush planes, painted edge highlights, color inside the shadows.
 - **One strong light** from the top left, and a colored rim light on the other side.
 - **Objects fill the frame**, usually on a diagonal, over a simple dark background.
@@ -49,7 +50,7 @@ Use WoW as reference, and draw everything new. Do not trace, extract, paint over
 
 ### How to make it
 
-Paintings come from an image model, never from SVG or code. Pass the approved style sheet in as a reference image every time, so 150 pieces look like one set. Expect to throw most results away, and fix the keepers by hand: clean edges, remove noise, repaint anything that melts at card size. Code is for flat silhouettes, layers and motion.
+Paintings come from an image model, never from SVG or code. The first `style-sheet.png` was rejected, so do not use it as a reference. Once the owner approves new style test pieces, pass those in as reference images every time, so 150 pieces look like one set. Expect to throw most results away, and fix the keepers by hand: clean edges, remove noise, repaint anything that melts at card size. Code is for flat silhouettes, layers and motion.
 
 ### Signs it has gone wrong
 
@@ -57,6 +58,7 @@ The owner is quick to spot generic AI art and does not want it. Reject your own 
 
 - glowing particles or fog hiding a weak drawing
 - tiny filigree that turns to noise at card size
+- a cartoon phone game look: stubby toy shapes, thick shiny bevels, candy colors
 - crooked, lopsided or wrongly built objects
 - a round medallion by default
 - purple and orange glow on everything
