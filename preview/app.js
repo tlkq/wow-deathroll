@@ -41,6 +41,7 @@
     stonefan: { name: 'Stone & Ceiling Fan', unlocks: { titles: ['stentbound'], emblems: ['stone'], cards: ['ceilingfan'] }, detail: 'Title: the Stentbound · Calling Card: Ceiling Fan · Emblem: A Stone' }
   };
   const PREFS_KEY = 'wow_deathroll_prefs_v1';
+  const DICE_VERSION = '1216a';
   const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
   const STARTER_EMBLEMS = Object.keys(EMBLEMS).filter((k) => EMBLEMS[k].starter);
@@ -382,7 +383,7 @@
     inputWager: $('input-wager'), btnRulesetToggle: $('btn-ruleset-toggle'), btnMult: $('btn-mult'), btnLocalSeats: $('btn-local-seats'),
     seatsRow: $('seats-row'), perkCallout: $('perk-callout'), perkTooltip: $('perk-tooltip'), outcome: $('outcome'), perksTray: $('perks-tray'), buildLine: $('build-line'), perksList: $('perks-list'), btnDraftPerk: $('btn-draft-perk'),
     stage: $('roll-stage'), rangeReadout: $('range-readout'), oddsReadout: $('odds-readout'), rollWarning: $('roll-warning'), lethalRange: $('lethal-range'), potReadout: $('pot-readout'),
-    turnBanner: $('turn-banner'), rollNumber: $('roll-number'), rollSubline: $('roll-subline'),
+    turnBanner: $('turn-banner'), rollNumber: $('roll-number'), diceTray: $('dice-tray'), diceCanvas: $('dice-canvas'), rollSubline: $('roll-subline'),
     decayFill: $('decay-fill'), rollsCount: $('rolls-count'), startMaxLabel: $('start-max-label'),
     btnRoll: $('btn-roll'), btnRollLabel: $('btn-roll-label'), btnRollHint: $('btn-roll-hint'),
     postRoundActions: $('post-round-actions'), btnRematch: $('btn-rematch'), rematchText: $('rematch-text'), rematchWager: $('rematch-wager'),
@@ -1850,6 +1851,118 @@
     }
   }
 
+  // --- 3D dice (dice.js) ---
+  // The engine decides every roll first. The dice only act it out, and the plain number roll stays as the fallback.
+  const dice = { on: false, r: null, down: null, gesture: null, peeking: false, max: 2, landedAt: 0, swap: null, tapAt: 0, loading: false };
+
+  function loadDice() {
+    if (dice.loading || dice.on || prefs.dice === false) return;
+    dice.loading = true;
+    const s = document.createElement('script');
+    s.src = `dice.js?v=${DICE_VERSION}`;
+    s.onload = async () => {
+      try { await Promise.race([document.fonts.load('900 40px Cinzel'), new Promise((ok) => setTimeout(ok, 1500))]); } catch {}
+      if (prefs.dice === false || dice.r) { dice.loading = false; return; }
+      try {
+        dice.r = window.DR_DICE.createRoller(el.diceCanvas, {
+          onKnock: (power) => playKnock(power, power > 1.2), onRattle: () => playKnock(0.2, false),
+          onPeek: () => { if (dice.peeking) renderControlsOnly(); }, onSlow: () => { if (!navigator.webdriver) setDice(false); }
+        });
+      } catch { dice.loading = false; return; } // no WebGL here: keep the number roll
+      dice.loading = false; setDice(true);
+    };
+    s.onerror = () => { dice.loading = false; };
+    document.head.appendChild(s);
+  }
+  function setDice(on) {
+    flushRoll();
+    dice.on = on && Boolean(dice.r); dice.down = dice.gesture = null; dice.peeking = false;
+    el.stage.classList.toggle('has-dice', dice.on); el.stage.classList.remove('show-number');
+    if (room) renderTable();
+  }
+  function playKnock(power, hollow) {
+    const ctx = getAudio(); if (!ctx) return;
+    const t = ctx.currentTime, buf = ctx.createBuffer(1, 2400, ctx.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (hollow ? 520 : 260));
+    const n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    n.buffer = buf; f.type = 'bandpass'; f.frequency.value = hollow ? 240 : 900 + Math.random() * 700; g.gain.value = Math.min(1, power) * (hollow ? 0.9 : 0.4);
+    n.connect(f).connect(g).connect(ctx.destination); n.start(t);
+    const o = ctx.createOscillator(), og = ctx.createGain();
+    o.frequency.setValueAtTime(hollow ? 110 : 190, t); o.frequency.exponentialRampToValueAtTime(55, t + 0.09);
+    og.gain.setValueAtTime(0.14 * Math.min(1, power), t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+    o.connect(og).connect(ctx.destination); o.start(t); o.stop(t + 0.12);
+  }
+
+  // Put the die for the next roll on the table, once the last result has had a moment.
+  function layDie() {
+    if (!dice.on || ui.animating || dice.down) return;
+    const st = dice.r.state;
+    if (st.n !== dice.max || st.mode !== 'ready') dice.r.setCeiling(dice.max);
+    el.stage.classList.remove('show-number');
+  }
+  function syncDice(max) {
+    if (!dice.on || !room) return;
+    clearTimeout(dice.swap);
+    if (room.round.finished) return;
+    dice.max = Math.max(2, max);
+    const wait = dice.r.state.mode === 'shown' ? dice.landedAt + (dice.max > 10 ? 480 : 850) - performance.now() : 0;
+    if (wait > 0) dice.swap = setTimeout(layDie, wait); else layDie();
+  }
+
+  const canThrow = () => dice.on && room && !room.round.finished && !ui.animating && !draftPending() && !el.btnRoll.hidden && !el.btnRoll.disabled;
+  function dicePress(e) {
+    if (!dice.on || e.button > 0) return;
+    if (dice.peeking && dice.r.state.mode === 'peek') { dice.down = { peek: true, y: e.clientY, base: dice.r.state.liftTo, moved: 0 }; return; }
+    if (!canThrow()) return;
+    getAudio(); clearTimeout(dice.swap); layDie();
+    dice.down = { x: e.clientX, y: e.clientY, at: performance.now(), trail: [] };
+    dice.r.hold();
+  }
+  function diceMove(e) {
+    const d = dice.down; if (!d) return;
+    if (d.peek) { d.moved = Math.max(d.moved, Math.abs(d.y - e.clientY)); dice.r.peek(d.base + (d.y - e.clientY) / 190); return; }
+    d.trail.push([performance.now(), e.clientX, e.clientY]); if (d.trail.length > 6) d.trail.shift();
+  }
+  function diceRelease() {
+    const d = dice.down; if (!d) return;
+    dice.down = null; dice.tapAt = performance.now();
+    if (d.peek) { if (d.moved < 8) dice.r.whip(); else if (dice.r.state.liftTo < 0.2) dice.r.peek(0); return; }
+    const a = d.trail[0], b = d.trail[d.trail.length - 1];
+    const far = b ? Math.hypot(b[1] - d.x, b[2] - d.y) : 0, dt = a ? Math.max(16, b[0] - a[0]) : 1;
+    dice.gesture = { quick: performance.now() - d.at < 220 && far < 14, vx: a ? (b[1] - a[1]) / dt : 0, vy: a ? (b[2] - a[2]) / dt : -1 };
+    triggerRoll();
+    // A guest's roll comes back from the host. If it never does, put the die down again.
+    if (!ui.animating) setTimeout(() => { if (!ui.animating && !dice.down && dice.r.state.mode === 'shake') { dice.gesture = null; layDie(); } }, 5000);
+  }
+
+  function playDice(lr, finish) {
+    const R = dice.r, g = dice.gesture, live = () => pendingRoll === finish;
+    const max = Math.max(2, lr.max), mug = max <= 3, mine = Boolean(g) || ui.mode === 'local' || lr.playerId === mySeatId();
+    const value = Math.max(1, lr.value), lethal = Boolean(lr.dead) || value === 1;
+    dice.gesture = null; dice.down = null; clearTimeout(dice.swap);
+    el.stage.classList.remove('show-number');
+    if (R.state.n !== max || !['ready', 'shake'].includes(R.state.mode)) R.setCeiling(max);
+    const land = () => { if (!live()) return; dice.peeking = false; dice.landedAt = performance.now(); finish(); };
+    const quick = mine ? !g || g.quick : max > 10;
+    const go = (vx, vy) => { if (live()) R.release(value, vx, vy, quick, lethal).then(land); };
+    if (mine) {
+      dice.peeking = mug && !quick;
+      go(g ? g.vx : 0, g ? g.vy : -1);
+      // Online, nobody should wait forever on a mug.
+      if (dice.peeking && ui.mode === 'online') rollFallback = setTimeout(() => { R.whip(); rollFallback = setTimeout(finish, 1500); }, 7000);
+      else if (!dice.peeking) rollFallback = setTimeout(finish, 4000);
+      return;
+    }
+    // Everyone else: a straight throw up high, a short shake down low, and a peek under the mug.
+    rollFallback = setTimeout(finish, 5000);
+    if (quick) { go(0, -1); return; }
+    R.hold();
+    setTimeout(() => {
+      go(Math.random() - 0.5, -0.8);
+      if (mug) { setTimeout(() => { if (live()) R.peek(0.34); }, 260); setTimeout(() => { if (live()) R.whip(); }, 760); }
+    }, 320);
+  }
+
   let pendingRoll = null, rollFallback = null;
   // Finish any roll still animating right now, so its result is never dropped.
   function flushRoll() { if (pendingRoll) pendingRoll(); }
@@ -1867,7 +1980,7 @@
   function animateRoll(lr, liveRoom) {
     flushRoll();
     const snapshot = JSON.parse(JSON.stringify(liveRoom)); // the host mutates its room in place
-    ui.animating = true; pendingRoll = finish; renderControlsOnly();
+    ui.animating = true; ui.rollingMax = lr.max; pendingRoll = finish; renderControlsOnly();
     const duration = rollDurationMs(lr.max);
     const lowTension = lr.max <= 10;
     const start = performance.now(); let lastTick = 0; let lastShown = null;
@@ -1878,6 +1991,7 @@
       if (pendingRoll !== finish) return;
       pendingRoll = null; cancelAnimationFrame(rollFrame); clearTimeout(rollFallback);
       ui.animating = false;
+      dice.peeking = false; el.stage.classList.add('show-number');
       el.rollNumber.classList.remove('is-rolling'); el.rollNumber.classList.add('is-impact');
       setTimeout(() => el.rollNumber.classList.remove('is-impact'), 140);
 
@@ -1915,6 +2029,8 @@
       renderTable(); scheduleBotIfNeeded();
     }
 
+    if (dice.on) { playDice(lr, finish); renderControlsOnly(); return; }
+
     function step(now) {
       const t = Math.min(1, (now - start) / duration);
       const baseGap = lr.max <= 2 ? 75 : lr.max <= 5 ? 56 : lr.max <= 10 ? 44 : 28;
@@ -1939,7 +2055,10 @@
   const mySeatId = () => (ui.mode === 'gauntlet' ? 'hero' : ui.mode === 'local' ? 'local_1' : ui.myPeerId);
   function endRound(snapshot) {
     recordMatchOutcome(snapshot, mySeatId());
-    showOutcome(snapshot);
+    // Let the die that did it be seen first.
+    const last = snapshot.round.lastRoll;
+    if (!dice.on || !last || last.nonRoll) { showOutcome(snapshot); return; }
+    setTimeout(() => { if (room && room.round.id === snapshot.round.id && room.round.finished && !el.viewTable.hidden) showOutcome(snapshot); }, 750);
   }
 
   // Everything the result screen and the table need to say about a finished round.
@@ -2684,8 +2803,8 @@
         const actor = room.players[r.turnIndex];
         const isMyTurn = ui.mode === 'local' || (ui.mode === 'gauntlet' && !actor.isBot) || (ui.mode === 'online' && actor.id === ui.myPeerId);
         const drafts = ui.mode === 'online' ? waitingOnDrafts() : { waiting: [], blocked: false };
-        el.btnRoll.disabled = ui.animating || !isMyTurn || drafts.blocked;
-        el.btnRollLabel.textContent = r.finished ? 'Rolling…' : isMyTurn ? `/roll ${rollCeilingText()}` : `${actor.name} rolling…`;
+        el.btnRoll.disabled = dice.peeking ? dice.r.state.mode !== 'peek' : ui.animating || !isMyTurn || drafts.blocked;
+        el.btnRollLabel.textContent = dice.on ? `/roll ${formatNum(ui.animating ? ui.rollingMax : ENGINE.forecast(room).max)}` : r.finished ? 'Rolling…' : isMyTurn ? `/roll ${rollCeilingText()}` : `${actor.name} rolling…`;
         el.btnRollHint.hidden = !isMyTurn || drafts.waiting.length > 0;
         if (draftPending()) {
           el.btnRollLabel.textContent = 'Resume draft';
@@ -2727,6 +2846,7 @@
   }
 
   function renderTable() {
+    if (room && dice.on && ui.animating) return; // the roll in progress redraws when it lands, so nothing gives it away
     renderTopbarRoom(); renderTopbarAccount();
     renderBossRule(false);
     if (!room) {
@@ -2769,6 +2889,7 @@
     el.rollWarning.classList.toggle('is-danger', Boolean(next.doom || next.marked || next.saves?.blocked));
     el.rollWarning.textContent = alerts.join(' · ');
     el.potReadout.textContent = room.noWager ? 'Challenge' : formatGold(pot);
+    syncDice(next.max);
 
     el.stage.setAttribute('data-danger', r.finished ? 'dead' : next.doom || next.marked || next.max <= 10 ? 'high' : 'low');
     el.rollNumber.classList.remove('is-dead', 'is-clutch');
@@ -3401,6 +3522,11 @@
       </section>
       ${acct.creator ? '<section class="acct-section"><button id="equip-gm" type="button" class="secondary-btn frame-creator">Equip Gamemaster set</button></section>' : ''}
       <section class="acct-section">
+        <span class="field-label">3D Dice</span>
+        <p class="mode-desc">Turn off if rolls feel slow on this device.</p>
+        <button type="button" class="ghost-btn" id="dice-toggle" aria-pressed="${prefs.dice !== false}">${prefs.dice !== false ? 'On' : 'Off'}</button>
+      </section>
+      <section class="acct-section">
         <span class="field-label">Reset Account</span>
         <p class="mode-desc">Clears ${escapeHtml(acct.name)}'s gold, level, record, and unlocks. Name, class, PIN${claimed.length ? ', and 1-of-1 sets' : ''} stay.</p>
         <button type="button" class="ghost-btn" id="acct-reset">Reset Account</button>
@@ -3432,6 +3558,11 @@
       showToast('Gamemaster', 'Set equipped', CLAIM_REWARDS.creator.detail);
     });
 
+    $('dice-toggle').addEventListener('click', () => {
+      prefs.dice = prefs.dice === false; savePrefs();
+      if (prefs.dice && !dice.r) loadDice(); else setDice(prefs.dice);
+      renderProfileModal();
+    });
     const resetBtn = $('acct-reset');
     let armed = false;
     resetBtn.addEventListener('click', () => {
@@ -3558,6 +3689,7 @@
     hideOutcome();
     el.viewAuth.hidden = true; el.viewLobby.hidden = true; el.viewTable.hidden = false;
     el.chatLog.innerHTML = ''; ui.lastRollSeq = 0;
+    loadDice(); el.stage.classList.remove('show-number');
     el.wagerDrawer.hidden = true; el.btnToggleWager.setAttribute('aria-expanded', 'false');
     renderTopbarRoom(); renderTopbarAccount();
   }
@@ -3726,6 +3858,7 @@
   }
 
   function triggerRoll() {
+    if (dice.peeking) { dice.r.whip(); return; }
     if (!room || room.round.finished || ui.animating || room.players.length < 2) return;
     if (draftPending()) { openPerkDraft(); return; }
     closePerkTooltip();
@@ -3902,7 +4035,13 @@
     if (ui.activeTooltip && ui.activeTooltip.kind === 'build') closePerkTooltip();
     else { ui.activeTooltip = { kind: 'build' }; renderPerksTray(); }
   });
-  el.btnRoll.addEventListener('click', triggerRoll);
+  // With dice on, the pointer handlers have already rolled by the time the click arrives.
+  el.btnRoll.addEventListener('click', (e) => { if (dice.on && e.detail > 0 && performance.now() - dice.tapAt < 500) return; triggerRoll(); });
+  [el.diceTray, el.btnRoll].forEach((t) => {
+    t.addEventListener('pointerdown', (e) => { if (!dice.on) return; try { t.setPointerCapture(e.pointerId); } catch {} dicePress(e); });
+    t.addEventListener('pointermove', diceMove); t.addEventListener('pointerup', diceRelease); t.addEventListener('pointercancel', diceRelease);
+    t.addEventListener('contextmenu', (e) => { if (dice.on) e.preventDefault(); });
+  });
   el.btnRematch.addEventListener('click', () => {
     if (!room || !room.round.finished || ui.animating) return;
     if (ui.mode === 'gauntlet') {
@@ -3988,7 +4127,7 @@
     if (ui.mode !== 'gauntlet' || !room || !ui.gauntletRun || ui.gauntletRun.over || e.key !== runKey(runSlot(ui.gauntletRun))) return;
     let tab = null; try { tab = JSON.parse(e.newValue || '{}').tab; } catch {}
     if (tab === TAB_ID) return;
-    pendingRoll = null; cancelAnimationFrame(rollFrame); clearTimeout(rollFallback); ui.animating = false;
+    pendingRoll = null; cancelAnimationFrame(rollFrame); clearTimeout(rollFallback); ui.animating = false; dice.peeking = false; dice.down = dice.gesture = null;
     el.rollNumber.classList.remove('is-rolling');
     [el.modalDraft, el.modalLoaded].forEach((m) => { if (m.open) m.close(); });
     room = null; accounts = loadAccounts(); showLobbyView();

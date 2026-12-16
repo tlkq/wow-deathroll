@@ -8,8 +8,8 @@
   <meta name="description" content="Mobile-first 2–3 player World of Warcraft Deathroll with shareable room links, calling cards, emblems, titles, achievements, and 64 roguelike perks." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=1216-daily2" />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=1216-dice" />
 </head>
 <body>
   <div class="shell">
@@ -245,7 +245,7 @@
         <div id="boss-rule" class="boss-rule" aria-live="polite" hidden></div>
         <div class="roll-center" aria-live="assertive">
           <div id="turn-banner" class="turn-banner">Waiting for players…</div>
-          <div id="roll-number" class="roll-number mono-num">1,000</div>
+          <div id="dice-tray" class="dice-tray" aria-label="Dice table"><canvas id="dice-canvas" class="dice-canvas" aria-hidden="true"></canvas><div id="roll-number" class="roll-number mono-num">1,000</div></div>
           <div id="roll-warning" class="roll-warning" hidden></div>
           <div id="roll-subline" class="roll-subline">Roll down to 1</div>
         </div>
@@ -379,9 +379,9 @@
   <!-- Win and lose result, shown over the table -->
   <div id="outcome" class="outcome" role="status" hidden></div>
 
-  <script src="engine.js?v=1216-daily2" defer></script>
+  <script src="engine.js?v=1216-dice" defer></script>
   <script src="icons.js" defer></script>
-  <script src="catalog.js?v=1216-daily2" defer></script>
-  <script src="app.js?v=1216-daily2" defer></script>
+  <script src="catalog.js?v=1216-dice" defer></script>
+  <script src="app.js?v=1216-dice" defer></script>
 </body>
 </html>
