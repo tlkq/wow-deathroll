@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Cosmetics fitting room</title>
+<link rel="stylesheet" href="../../styles.css"><link rel="stylesheet" href="../../lobby.css"><link rel="stylesheet" href="effects.css">
+<style>
+  body { display: block; padding: 16px; background: #10100f; color: #eee; font: 14px/1.5 system-ui, sans-serif; }
+  h2 { margin: 26px 0 8px; font-size: 18px; } h3 { margin: 14px 0 6px; font-size: 13px; color: #aaa; font-weight: 500; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .controls select, .controls button { min-height: 38px; padding: 6px 10px; font: inherit; color: #eee; background: #262422; border: 1px solid #555; border-radius: 6px; }
+  .size { margin-bottom: 14px; max-width: 100%; }
+  .fit { position: relative; isolation: isolate; border: 0 !important; overflow: visible !important; background: none !important; box-shadow: none !important; border-radius: 10px; min-height: 0 !important; }
+  .fit.seat { display: grid; grid-template: 1fr 1fr / auto minmax(0,1fr) auto; gap: 0 9px; align-items: center; padding: 5px 12px 5px 10px; }
+  .fit.is-tiny { padding-block: 2px; } .fit.is-tiny .seat-top { height: 18px; } .fit.is-tiny .seat-line { height: 17px; } .fit.is-tiny .cc-perks { height: 18px; } .fit.is-tiny .cc-perks i { width: 14px; height: 14px; }
+  .fit.is-lobby .cc-perks, .fit.is-lobby .seat-state { visibility: hidden; }
+  .fit-bg { position: absolute; inset: 0; z-index: -3; overflow: hidden; border-radius: 10px; background: #161310; }
+  .fit-bg img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .fit-scrim { position: absolute; inset: 0; z-index: -2; border-radius: 10px; background: linear-gradient(90deg, #0a0806b8, #0a080670 45%, #0000 75%); }
+  .fit-border { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+  .fit-edge { position: absolute; inset: 0; border-style: solid; border-color: transparent; }
+  .fit-border img { position: absolute; display: block; max-width: none; }
+  .fit-emblem { position: relative; grid-row: 1 / 3; aspect-ratio: 1; }
+  .fit-emblem img { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .fit .cc-perks i { display: block; width: 17px; height: 17px; border-radius: 4px; background: #57524a; border: 1px solid #777; }
+  .wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px 14px; } .wall small { display: block; margin-top: 4px; color: #bbb; }
+  .emblems { display: flex; flex-wrap: wrap; gap: 16px; } .emblems .fit-emblem { display: inline-block; max-height: none; margin-right: 6px; vertical-align: bottom; }
+</style>
+<body>
+<h1 style="font-size:22px;margin:0 0 10px">Fitting room</h1>
+<div class="controls"><select id="b" aria-label="Background"></select><select id="e" aria-label="Emblem"></select><select id="f" aria-label="Border"></select><button id="m" type="button" aria-pressed="false">Motion off</button></div>
+<main id="out"></main>
+<script>
+const SIZES = [['Table, small phone', 355, 42], ['Table, normal phone', 380, 56], ['Lobby, phone', 370, 70], ['Lobby, computer', 620, 70]];
+const TIERS = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic'];
+const img = (l) => Object.assign(document.createElement('img'), { src: l.src || l, alt: '', className: l.class || '' });
+const div = (c) => Object.assign(document.createElement('div'), { className: c });
+const px = (a) => a.map((n) => n + 'px').join(' ');
+function bg(x) { const d = div('fit-bg'); if (!x) return d; [{ src: x.base }, ...(x.layers || [])].forEach((l) => { const i = img(l); i.style.objectPosition = l.focus || x.focus || '60% 50%'; d.append(i); }); return d; }
+function emblem(x, size) { const d = div('fit-emblem'); if (size) d.style.height = size + 'px'; if (x) [{ src: x.base }, ...(x.layers || [])].forEach((l) => d.append(img(l))); return d; }
+function border(x) {
+  const d = div('fit-border'); if (!x) return d;
+  if (x.edge) { const e = div('fit-edge ' + (x.edge.class || '')); Object.assign(e.style, { borderWidth: px(x.edge.width), borderImageSource: `url("${x.edge.src}")`, borderImageSlice: x.edge.slice.join(' '), borderImageWidth: px(x.edge.width), borderImageOutset: px(x.edge.outset || [0, 0, 0, 0]), borderImageRepeat: x.edge.repeat || 'stretch' }); d.append(e); }
+  (x.pieces || []).forEach((p) => { const i = img(p), [v, h] = p.at.split(' '); Object.assign(i.style, { width: p.w + 'px', height: p.h + 'px' }); if (h === 'center') { i.style.left = `calc(50% - ${p.w / 2}px + ${p.x || 0}px)`; } else i.style[h] = (p.x || 0) + 'px'; i.style[v] = (p.y || 0) + 'px'; d.append(i); });
+  return d;
+}
+function card(b, e, f, h, w) {
+  const c = div('calling-card seat fit' + (h < 48 ? ' is-tiny' : h > 60 ? ' is-lobby' : '')); c.style.height = h + 'px'; c.style.width = w ? w + 'px' : '100%';
+  c.append(bg(b), div('fit-scrim'), border(f), emblem(e, Math.min(46, h - 18)));
+  c.insertAdjacentHTML('beforeend', `<div class="seat-top"><span class="cc-name" style="color:#57B0FF">Nustard (You)</span><span class="seat-notes"></span><span class="seat-state"><span class="seat-tag tag-turn">Rolling</span></span></div><div class="seat-line"><span class="cc-title title-legendary">Keeper of Sanity</span></div><span class="cc-perks"><i></i><i></i><i></i><i></i><i></i></span>`);
+  return c;
+}
+fetch('manifest.json', { cache: 'no-store' }).then((r) => r.json()).then((M) => {
+  const sel = { backgrounds: document.getElementById('b'), emblems: document.getElementById('e'), borders: document.getElementById('f') }, out = document.getElementById('out');
+  const q = new URLSearchParams(location.search);
+  for (const k in sel) { M[k].forEach((x, i) => sel[k].add(new Option(`${x.name} (${x.tier})`, i))); const want = M[k].findIndex((x) => x.id === q.get(k)); sel[k].value = want < 0 ? 0 : want; sel[k].onchange = draw; }
+  function draw() {
+    const [b, e, f] = Object.keys(sel).map((k) => M[k][sel[k].value]); out.replaceChildren();
+    const head = (t, l = 'h2') => out.append(Object.assign(document.createElement(l), { textContent: t }));
+    head('On a card'); SIZES.forEach(([n, w, h]) => { head(`${n}: ${w} x ${h}`, 'h3'); const s = div('size'); s.append(card(b, e, f, h, w)); out.append(s); });
+    for (const k of Object.keys(sel)) for (const t of TIERS) {
+      const L = M[k].filter((x) => x.tier === t); if (!L.length) continue;
+      head(`${k[0].toUpperCase() + k.slice(1)}, ${t}`); const g = div(k === 'emblems' ? 'emblems' : 'wall');
+      L.forEach((x) => { const d = document.createElement('div');
+        if (k === 'emblems') [24, 38, 48, 96].forEach((n) => d.append(emblem(x, n))); else d.append(card(k === 'backgrounds' ? x : null, null, k === 'borders' ? x : null, 56));
+        d.append(Object.assign(document.createElement('small'), { textContent: x.name })); g.append(d); });
+      out.append(g);
+    }
+  }
+  document.getElementById('m').onclick = (ev) => { const on = document.body.classList.toggle('motion-off'); ev.target.textContent = on ? 'Motion on' : 'Motion off'; ev.target.setAttribute('aria-pressed', on); };
+  draw();
+}).catch((err) => { document.getElementById('out').textContent = 'Could not read manifest.json: ' + err.message + '. Open this page through a local server.'; });
+</script>
+</body>
+</html>

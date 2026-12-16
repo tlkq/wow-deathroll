@@ -1,0 +1,20 @@
+{
+  "_help": "src paths are relative to art/cosmetics. layers are drawn in order, above base. class is optional and lives in effects.css. Example entries can be deleted once real pieces exist.",
+  "backgrounds": [
+    { "id": "example", "name": "Example (current art)", "tier": "common", "base": "../../assets/cards/ironforge.webp", "focus": "60% 50%", "layers": [] }
+  ],
+  "emblems": [
+    { "id": "example", "name": "Example (current art)", "tier": "common", "base": "../../assets/emblems/axe.webp", "layers": [] }
+  ],
+  "borders": [
+    {
+      "id": "example", "name": "Example border", "tier": "common",
+      "_help": "slice is in source pixels, width and outset in CSS pixels, all as top right bottom left. repeat is stretch or round.",
+      "edge": { "src": "example/edge.svg", "slice": [18, 30, 18, 30], "width": [6, 10, 6, 10], "outset": [0, 0, 0, 0], "repeat": "stretch" },
+      "pieces": [
+        { "src": "example/corner.svg", "at": "top left", "w": 20, "h": 20, "x": -3, "y": -3 },
+        { "src": "example/corner.svg", "at": "bottom right", "w": 20, "h": 20, "x": -3, "y": -3, "class": "fx-border-example-1" }
+      ]
+    }
+  ]
+}

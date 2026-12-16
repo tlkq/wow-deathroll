@@ -1,0 +1,8 @@
+/* All cosmetic motion lives here. transform and opacity only. One block per piece. */
+
+@keyframes fx-border-example-1 { 50% { opacity: .55; } }
+.fx-border-example-1 { animation: fx-border-example-1 6s ease-in-out infinite; }
+
+/* Keep this last: every piece must look finished when motion is off. */
+@media (prefers-reduced-motion: reduce) { [class*='fx-'] { animation: none !important; } }
+.motion-off [class*='fx-'] { animation: none !important; }
