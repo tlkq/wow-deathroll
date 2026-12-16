@@ -41,7 +41,7 @@
     stonefan: { name: 'Stone & Ceiling Fan', unlocks: { titles: ['stentbound'], emblems: ['stone'], cards: ['ceilingfan'] }, detail: 'Title: the Stentbound · Calling Card: Ceiling Fan · Emblem: A Stone' }
   };
   const PREFS_KEY = 'wow_deathroll_prefs_v1';
-  const DICE_VERSION = '1216-wager';
+  const DICE_VERSION = 'finishes1';
   const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
   const STARTER_EMBLEMS = Object.keys(EMBLEMS).filter((k) => EMBLEMS[k].starter);
@@ -237,6 +237,8 @@
     a.lastBountyClearDate = typeof a.lastBountyClearDate === 'string' ? a.lastBountyClearDate : '';
     a.dailyRuns = a.dailyRuns && typeof a.dailyRuns === 'object' ? a.dailyRuns : {};
     a.tierStats = normalizeTierStats(a.tierStats);
+    DR_TABLE.grant(a);
+    [a.dieSkin,a.tableSkin]=DR_TABLE.equipped(a);
     const pdc = a.perkDraftCounts && typeof a.perkDraftCounts === 'object' ? a.perkDraftCounts : {};
     a.perkDraftCounts = {};
     Object.keys(pdc).forEach((k) => { if (PERKS[k] && Number.isFinite(pdc[k]) && pdc[k] > 0) a.perkDraftCounts[k] = Math.floor(pdc[k]); });
@@ -1869,6 +1871,7 @@
           onPeek: () => { if (dice.peeking) renderControlsOnly(); }, onSlow: () => { if (!navigator.webdriver) setDice(false); }
         });
       } catch { dice.loading = false; return; } // no WebGL here: keep the number roll
+      dice.r.setLook(...DR_TABLE.equipped(activeAccount()));
       dice.loading = false; setDice(true);
     };
     s.onerror = () => { dice.loading = false; };
@@ -2265,6 +2268,12 @@
             chestGold = (TIERS[tier] && TIERS[tier].chest) || 0;
             acct.tiersCleared = Math.max(acct.tiersCleared || 0, TIER_IDS.indexOf(tier) + 1);
             if (tier !== 'normal') unlockAchievement(`clear_${tier}`);
+          }
+          const mastery=Object.keys(SCHOOLS).some(s=>ENGINE.schoolCount(meSeated.perks,s)>=4);
+          const finishes=DR_TABLE.grant(acct,run,mastery);
+          if(finishes.length){
+            appendLog('system','Unlocked in Dice & Tables · '+finishes.join(', '));
+            showToast('Dice & Tables',finishes.join(' · '),'Equip in your profile');
           }
           run.lastChestAwarded = chestGold;
           if (chestGold > 0) {
@@ -2954,7 +2963,11 @@
     });
   }
 
+  let closeFittings;
+  function clearFittings(){closeFittings?.();closeFittings=null;}
+  el.modalProfile.addEventListener('close',clearFittings);
   function renderProfileModal() {
+    clearFittings();
     const acct = activeAccount(); if (!acct) return;
     renderCallingCard(el.modalCallingCard, {
       name: acct.name, cls: acct.cls, title: acct.equippedTitle, emblem: acct.equippedEmblem,
@@ -2973,6 +2986,12 @@
     const tab = ui.activeProfileTab;
     const onlyUnlocked = ui.collectionFilter === 'unlocked';
 
+    if (tab === 'finishes') {
+      closeFittings=DR_TABLE.mount(el.profileTabBody,acct,()=>{
+        saveAccounts();dice.r?.setLook(...DR_TABLE.equipped(acct));
+      });
+      return;
+    }
     if (tab === 'perks') {
       const allPerks = Object.values(PERKS);
       const mySeat = room ? getMySeat() : null;
@@ -3593,13 +3612,14 @@
       const open = (list) => list.filter((x) => !x.exclusive).map((x) => x.id);
       const withIds = (obj) => Object.entries(obj).map(([id, x]) => ({ ...x, id }));
       grantUnlocks(acct, { cards: open(withIds(CALLING_CARDS)), emblems: open(withIds(EMBLEMS)), titles: open(TITLES), frames: open(FRAMES) });
+      acct.tableRewards=DR_TABLE.all.slice();
       acct.seenPerks = Object.keys(PERKS);
       ACHIEVEMENTS.forEach((a) => grantAchievement(acct, a));
       acct.level = Math.max(acct.level, 50);
       acct.tiersCleared = TIER_IDS.length;
       saveAccounts(); renderProfileModal(); renderTopbarAccount();
       if (!el.viewLobby.hidden) { renderTierPicker(); renderDailyBoard(); }
-      showToast('Preview sandbox', 'Everything unlocked', 'All cards, emblems, frames, titles & achievements except 1-of-1 sets');
+      showToast('Preview sandbox', 'Everything unlocked', 'All dice, tables, cards, emblems, frames, titles & achievements except 1-of-1 sets');
     });
     $('sb-toast').addEventListener('click', () => showAchievementToast(ACHIEVEMENTS.find((a) => !acct.achievements.includes(a.id)) || ACHIEVEMENTS[0]));
   }
@@ -3689,6 +3709,7 @@
     hideOutcome();
     el.viewAuth.hidden = true; el.viewLobby.hidden = true; el.viewTable.hidden = false;
     el.chatLog.innerHTML = ''; ui.lastRollSeq = 0;
+    dice.r?.setLook(...DR_TABLE.equipped(activeAccount()));
     loadDice(); el.stage.classList.remove('show-number');
     el.wagerDrawer.hidden = true; el.btnToggleWager.setAttribute('aria-expanded', 'false');
     renderTopbarRoom(); renderTopbarAccount();
