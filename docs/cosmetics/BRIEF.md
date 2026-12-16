@@ -83,7 +83,19 @@ Cards are **short and wide**, and their size never changes. Design for the small
 
 **Emblem.** Draw at 256 x 256, transparent outside the art. Shown at 24 to 48 pixels. If it does not read at 24, simplify it.
 
-**Border.** Draw at 3x. Along the edges it may cover 6 pixels at the top and bottom and 10 at the sides. Corner pieces may be up to 60 x 30 and may pass **behind** text. It may stick out 2 pixels at the top and bottom and 4 at the sides. It must survive every size above, so long edges repeat or stretch while corners keep their shape.
+**Border.** Draw at 3x. Along the edges it may cover 6 pixels at the top and bottom and 10 at the sides. Corner pieces may be up to 60 x 30 and may pass **behind** text. It must survive every size above, so long edges repeat or stretch while corners and creatures keep their shape.
+
+**How far a border may hang outside the card** (CSS pixels). The game will leave room for this.
+
+| Tier | Top | Bottom | Each side |
+|---|---|---|---|
+| Common to Rare | 2 | 2 | 4 |
+| Epic | 8 | 4 | 6 |
+| Legendary, Mythic | 18 | 8 | 10 |
+
+Never squash, flatten or crop a creature to make it fit inside the card. Let it hang outside. Paint it at the card's real shape (380 x 56) from the start, so nothing has to be stretched later. To fit the other card sizes, change the length of the plain straight parts only.
+
+Hand in borders on a real transparent background. The art itself is fully solid, even in its darkest shadows. Never cut it out by deleting black.
 
 **What covers the card at the table.** The right 130 pixels hold the Rolling tag (top) and five perk icons (bottom). The left 165 hold the emblem, name and title. The clear window is between them, about 165 to 250 pixels from the left on a 380 pixel card, and a little wider along the top edge. Faces, heads and the main subject go there. Never put the best part of a piece in the right corners.
 
