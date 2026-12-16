@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="64" viewBox="0 0 720 64" preserveAspectRatio="none">
+  <!-- Two exposures, with a blank gutter: jagged strike, then disconnected embers. -->
+  <defs>
+    <path id="arc" d="M715 14 696 13.6 677 16.6 670 11.2 649 13.8 612 13.5 593 19 574 16.2 553 17.9 539 11.2 520 13.8 507 11.5 483 14 M477 14 458 17.6 438 14.3 425 18.1 408 20.4 412 16.3 390 14.8 375 12.3 353 15.7 331 14.2 319 11.7 293 13.1 265 13.8 245 14 M239 14 218 11.1 208 7.4 200 13.6 179 12.8 163 17.9 135 15.5 109 16.8 98 12.4 75 14.7 64 13.9 46 16.2 29 14.3 5 14"/>
+    <path id="forks" d="M696 13.6 680 8.2 662 8.3 649 5.5 M677 16.6 660 20.4 642 20.3 630 23.2 M593 19 581 23 565 22.8 553 25.6 M539 11.2 533 7 516 7.4 505 4.4 M438 14.3 449 9.5 467 8.1 476 5.9 M412 16.3 402 22.5 381 23.1 369 25.4 M319 11.7 301 7.2 282 7.5 270 4.4 M208 7.4 191 5 179 6.3 170 4.4 M135 15.5 130 20.5 110 20.9 97 24.7 M75 14.7 64 10 49 8.7 41 6.6"/>
+    <radialGradient id="contact">
+      <stop stop-color="#fffdf2"/>
+      <stop offset=".23" stop-color="#c0e8ff" stop-opacity=".95"/>
+      <stop offset=".56" stop-color="#56a7d6" stop-opacity=".61"/>
+      <stop offset="1" stop-color="#377ca5" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ion" x2="1" y2="0">
+      <stop stop-color="#d7f7ff"/>
+      <stop offset=".13" stop-color="#97dcf8"/>
+      <stop offset=".199" stop-color="#ecfbff"/>
+      <stop offset=".27" stop-color="#a2e2fa"/>
+      <stop offset=".338" stop-color="#e3faff"/>
+      <stop offset=".46" stop-color="#7dc8ee"/>
+      <stop offset=".558" stop-color="#effcff"/>
+      <stop offset=".65" stop-color="#a5e5fd"/>
+      <stop offset=".704" stop-color="#e4f8ff"/>
+      <stop offset=".842" stop-color="#8ed9fa"/>
+      <stop offset=".935" stop-color="#edfcff"/>
+      <stop offset="1" stop-color="#c8f0fc"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(720 0) scale(-1 1)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <use href="#arc" stroke="#338cbe" stroke-width="6.2" opacity=".31"/>
+    <use href="#arc" stroke="#4fa9e6" stroke-width="4" opacity=".69"/>
+    <use href="#forks" stroke="#369bd8" stroke-width="3.5" opacity=".41"/>
+    <use href="#forks" stroke="#9fe1ff" stroke-width="1.65"/>
+    <use href="#arc" stroke="url(#ion)" stroke-width="2.24"/>
+    <path d="M680 8.2 686 4.4 696 4.2 M660 20.4 651 23.8 M581 23 579 26 M533 7 542 5 550 5.2 M449 9.5 447 6.8 457 4.8 M301 7.2 286 4.1 279 4.5 M110 20.9 108 24.7" stroke="#8ad7f8" stroke-width="1.25" opacity=".89"/>
+    <path d="M709 14h6 M671 12.43l4.5 3.25 M483.1 14l9.1-.96 M471.4 15.1l5.4-1.1 M246.3 14l6.2-.05 M232.4 13.15l6.3.78 M5 14h4" stroke="#fff9e9" stroke-width="1.87"/>
+    <path d="M705 10.7l5.4-.15 M491 10.3l5.2-1.05 M473 19.1l7.8.2 M246 17.7l5.4 1.42 M11 17.5l5.4.4" stroke="#edc888" stroke-width="1.22" opacity=".89"/>
+  </g>
+  <ellipse cx="7" cy="14" rx="7" ry="7.2" fill="url(#contact)"/>
+  <ellipse cx="713" cy="14" rx="7" ry="7.2" fill="url(#contact)"/>
+  <g transform="translate(720 36) scale(-1 1)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M713 14 696 13.6 689 14.7 M649 13.8 640 13.67 M593 19 581 23 571 22.9 M493 12.96 483 14 M477 14 466 16.2 M423 18.2 408 20.4 411 17.4 M255 13.9 245 14 M239 14 223 11.8 M88 13.4 77.1 14.5 M28.2 14.3 7 14.02" stroke="#8fd7fc" stroke-width="2.15"/>
+    <path d="M707 10.7l5.5-.15 M473 18.5l7.8.2 M239 17.7l6.7 1.35 M17 18l-7.1-.18" stroke="#e9c78c" stroke-width="1.26" opacity=".88"/>
+    <path d="M713 14h1.1 M484 14h.8 M246.5 14h1.1 M6 14h1.2" stroke="#fff9e7" stroke-width="2.07"/>
+  </g>
+</svg>

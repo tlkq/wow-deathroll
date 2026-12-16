@@ -905,28 +905,13 @@
   50% { transform: scaleY(.04); opacity: .1; }
 }
 
-/* Stormforged Titan. The arc changes rails as the cores discharge. */
+/* Stormforged Titan: static ferrule highlights; motion is on the recessed rails. */
 .fx-border-stormforged-1 { border-width: 0 !important; }
-
 .fx-border-stormforged-1::after {
   content: ""; position: absolute; inset: 0;
   border-image: url("borders/stormforged/cores.webp") 111 138 84 138 / 37px 46px 28px 46px / 18px 10px 8px 10px stretch;
-  mix-blend-mode: plus-lighter; opacity: .28; animation: fx-border-stormforged-1 9.8s ease-in-out infinite;
-}
-
-.fx-border-stormforged-2, .fx-border-stormforged-3 {
-  left: 27px !important; width: calc(100% - 54px) !important; transform-origin: center 80%;
-  opacity: .86; animation: fx-border-stormforged-2 9.8s ease-in-out infinite;
-}
-
-.fx-border-stormforged-3 { transform: rotate(180deg); --turn: 180deg; opacity: 0; transform-origin: center; animation-delay: -4.9s; }
-
-@keyframes fx-border-stormforged-1 { 0%, 50%, 100% { opacity: .06; } 16%, 66% { opacity: .7; } 33%, 83% { opacity: .22; } }
-
-@keyframes fx-border-stormforged-2 {
-  0%, 10%, 43%, 100% { transform: rotate(var(--turn, 0deg)) scaleY(.5); opacity: 0; }
-  15%, 26% { transform: rotate(var(--turn, 0deg)) scaleY(1); opacity: .96; }
-  20% { transform: rotate(var(--turn, 0deg)) scaleY(.78); opacity: .39; }
+  mix-blend-mode: plus-lighter;
+  opacity: .38;
 }
 
 /* Algalon Celestial. Each thread connects two stars. The orbit follows its own card. */

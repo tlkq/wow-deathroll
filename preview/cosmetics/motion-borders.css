@@ -255,60 +255,75 @@
   33%, 53% { transform: translateX(-1.5px) scale(.96, 1); opacity: 1; }
 }
 
-/* Stormforged: counterflow through the copper's two continuous insets.
-   Fixed luminous terminals and a moving, irregular forked texture. Neither
-   rail nor the frame shifts; the offset wraps after four whole SVG tiles. */
-.cosmetic-border > .fx-border-stormforged-2,
-.cosmetic-border > .fx-border-stormforged-3 {
-  display: none;
-  animation: none;
-}
-.fx-border-stormforged-1::after {
-  opacity: .38;
-  animation: fx-border-stormforged-1 7.8s ease-in-out infinite;
-}
+/* Stormforged: charge one inset ferrule, throw a forked strike to its
+   opposite terminal, then leave the forged rail at rest. Each arc has two
+   painted exposures, at either end of its SVG sprite, with a blank gutter.
+   The frame does not move. The rails reverse and alternate 0.9s / 1.0s
+   apart; the 81ms reveal and 170ms residue stay brief and distinct. */
 .cosmetic-border:has(> .fx-border-stormforged-1)::before,
 .cosmetic-border:has(> .fx-border-stormforged-1)::after {
-  --terminal: radial-gradient(ellipse closest-side, #c6f4ff 0%, #45a7d3 43%, #20769a70 70%, transparent 100%);
   content: "";
   position: absolute;
   z-index: 1;
   pointer-events: none;
   inset-inline: 32.5px 33px;
-  height: 4.2px;
-  background-image: var(--terminal), var(--terminal), var(--current);
-  background-size: 7px 4.2px, 7px 4.2px, 52px 4.2px;
-  background-repeat: no-repeat, no-repeat, repeat-x;
-  background-position: left center, right center, var(--flow-from) center;
-  animation: fx-border-stormforged-2 7.8s linear infinite;
+  height: 17px;
+  background: center top / 100% 228.571429% no-repeat;
+  opacity: 0;
 }
 .cosmetic-border:has(> .fx-border-stormforged-1)::before {
-  top: -1.85px;
-  --flow-from: 0px;
-  --flow-to: 208px;
-  --current: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2252%22%20height%3D%224.2%22%20viewBox%3D%220%200%2052%204.2%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22ion%22%20gradientUnits%3D%22userSpaceOnUse%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%2252%22%20y2%3D%220%22%3E%3Cstop%20stop-color%3D%22%237fd9fa%22%2F%3E%3Cstop%20offset%3D%22.075%22%20stop-color%3D%22%23def9ff%22%2F%3E%3Cstop%20offset%3D%22.24%22%20stop-color%3D%22%23b6efff%22%2F%3E%3Cstop%20offset%3D%22.36%22%20stop-color%3D%22%2357bae6%22%2F%3E%3Cstop%20offset%3D%22.42%22%20stop-color%3D%22%23488ace%22%20stop-opacity%3D%22.65%22%2F%3E%3Cstop%20offset%3D%22.52%22%20stop-color%3D%22%23a2e8ff%22%2F%3E%3Cstop%20offset%3D%22.60%22%20stop-color%3D%22%23ecfdff%22%2F%3E%3Cstop%20offset%3D%22.75%22%20stop-color%3D%22%2395e5fa%22%2F%3E%3Cstop%20offset%3D%22.849%22%20stop-color%3D%22%233eace0%22%2F%3E%3Cstop%20offset%3D%22.925%22%20stop-color%3D%22%23d4f9ff%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%237fd9fa%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cg%20fill%3D%22none%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M-2%202.1H1.75L4.75%201.05%207.9%202.85%2011.4%20.77%2015%202.48%2019.6%201.52%2022.15%202.95%2025.8%202.35%2028.8%201.02%2032.05%203.35%2035.4%201.45%2039.2%202.98%2043.6%20.94%2046.6%202.7%2048.45%201.55%2050.25%202.1H54%22%20stroke%3D%22%23143950%22%20stroke-opacity%3D%22.82%22%20stroke-width%3D%223.25%22%2F%3E%3Cpath%20d%3D%22M-2%202.1H1.75L4.75%201.05%207.9%202.85%2011.4%20.77%2015%202.48%2019.6%201.52%2022.15%202.95%2025.8%202.35%2028.8%201.02%2032.05%203.35%2035.4%201.45%2039.2%202.98%2043.6%20.94%2046.6%202.7%2048.45%201.55%2050.25%202.1H54%22%20stroke%3D%22%232097ca%22%20stroke-opacity%3D%22.68%22%20stroke-width%3D%222.12%22%2F%3E%3Cpath%20d%3D%22M7.9%202.85%2010.15%203.65%2013.85%203.5%20M15%202.48%2016.25%203.4%2018.5%203.58%20M28.8%201.02%2030.2%20.52%2033.93%201%20M39.2%202.98%2041.7%203.68%2045.1%203.51%20M43.6%20.94%2045.6%20.51%2048.8%20.98%22%20stroke%3D%22%2326a4d2%22%20stroke-opacity%3D%22.7%22%20stroke-width%3D%221.72%22%2F%3E%3Cpath%20d%3D%22M7.9%202.85%2010.15%203.65%2013.85%203.5%20M15%202.48%2016.25%203.4%2018.5%203.58%20M28.8%201.02%2030.2%20.52%2033.93%201%20M39.2%202.98%2041.7%203.68%2045.1%203.51%20M43.6%20.94%2045.6%20.51%2048.8%20.98%22%20stroke%3D%22%239ae3ff%22%20stroke-opacity%3D%22.85%22%20stroke-width%3D%22.65%22%2F%3E%3Cpath%20d%3D%22M-2%202.1H1.75L4.75%201.05%207.9%202.85%2011.4%20.77%2015%202.48%2019.6%201.52%2022.15%202.95%2025.8%202.35%2028.8%201.02%2032.05%203.35%2035.4%201.45%2039.2%202.98%2043.6%20.94%2046.6%202.7%2048.45%201.55%2050.25%202.1H54%22%20stroke%3D%22url(%23ion)%22%20stroke-width%3D%221.01%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+  top: -7.95px;
+  --storm-discharge: url("borders/stormforged/discharge-top.svg");
 }
 .cosmetic-border:has(> .fx-border-stormforged-1)::after {
-  bottom: -2.45px;
-  --flow-from: 24px;
-  --flow-to: -184px;
-  --current: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2252%22%20height%3D%224.2%22%20viewBox%3D%220%200%2052%204.2%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22ion%22%20gradientUnits%3D%22userSpaceOnUse%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%2252%22%20y2%3D%220%22%3E%3Cstop%20stop-color%3D%22%237fd9fa%22%2F%3E%3Cstop%20offset%3D%22.075%22%20stop-color%3D%22%23def9ff%22%2F%3E%3Cstop%20offset%3D%22.24%22%20stop-color%3D%22%23b6efff%22%2F%3E%3Cstop%20offset%3D%22.36%22%20stop-color%3D%22%2357bae6%22%2F%3E%3Cstop%20offset%3D%22.42%22%20stop-color%3D%22%23488ace%22%20stop-opacity%3D%22.65%22%2F%3E%3Cstop%20offset%3D%22.52%22%20stop-color%3D%22%23a2e8ff%22%2F%3E%3Cstop%20offset%3D%22.60%22%20stop-color%3D%22%23ecfdff%22%2F%3E%3Cstop%20offset%3D%22.75%22%20stop-color%3D%22%2395e5fa%22%2F%3E%3Cstop%20offset%3D%22.849%22%20stop-color%3D%22%233eace0%22%2F%3E%3Cstop%20offset%3D%22.925%22%20stop-color%3D%22%23d4f9ff%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%237fd9fa%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cg%20fill%3D%22none%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%20transform%3D%22translate(52%204.2)%20scale(-1%20-1)%22%3E%3Cpath%20d%3D%22M-2%202.1H1.75L4.75%201.05%207.9%202.85%2011.4%20.77%2015%202.48%2019.6%201.52%2022.15%202.95%2025.8%202.35%2028.8%201.02%2032.05%203.35%2035.4%201.45%2039.2%202.98%2043.6%20.94%2046.6%202.7%2048.45%201.55%2050.25%202.1H54%22%20stroke%3D%22%23143950%22%20stroke-opacity%3D%22.82%22%20stroke-width%3D%223.25%22%2F%3E%3Cpath%20d%3D%22M-2%202.1H1.75L4.75%201.05%207.9%202.85%2011.4%20.77%2015%202.48%2019.6%201.52%2022.15%202.95%2025.8%202.35%2028.8%201.02%2032.05%203.35%2035.4%201.45%2039.2%202.98%2043.6%20.94%2046.6%202.7%2048.45%201.55%2050.25%202.1H54%22%20stroke%3D%22%232097ca%22%20stroke-opacity%3D%22.68%22%20stroke-width%3D%222.12%22%2F%3E%3Cpath%20d%3D%22M7.9%202.85%2010.15%203.65%2013.85%203.5%20M15%202.48%2016.25%203.4%2018.5%203.58%20M28.8%201.02%2030.2%20.52%2033.93%201%20M39.2%202.98%2041.7%203.68%2045.1%203.51%20M43.6%20.94%2045.6%20.51%2048.8%20.98%22%20stroke%3D%22%2326a4d2%22%20stroke-opacity%3D%22.7%22%20stroke-width%3D%221.72%22%2F%3E%3Cpath%20d%3D%22M7.9%202.85%2010.15%203.65%2013.85%203.5%20M15%202.48%2016.25%203.4%2018.5%203.58%20M28.8%201.02%2030.2%20.52%2033.93%201%20M39.2%202.98%2041.7%203.68%2045.1%203.51%20M43.6%20.94%2045.6%20.51%2048.8%20.98%22%20stroke%3D%22%239ae3ff%22%20stroke-opacity%3D%22.85%22%20stroke-width%3D%22.65%22%2F%3E%3Cpath%20d%3D%22M-2%202.1H1.75L4.75%201.05%207.9%202.85%2011.4%20.77%2015%202.48%2019.6%201.52%2022.15%202.95%2025.8%202.35%2028.8%201.02%2032.05%203.35%2035.4%201.45%2039.2%202.98%2043.6%20.94%2046.6%202.7%2048.45%201.55%2050.25%202.1H54%22%20stroke%3D%22url(%23ion)%22%20stroke-width%3D%221.01%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+  bottom: -7.45px;
+  --storm-discharge: url("borders/stormforged/discharge-bottom.svg");
+  transform: scaleX(-1);
 }
-@keyframes fx-border-stormforged-1 {
-  0%, 100% { opacity: .38; }
-  25%, 44% { opacity: .64; }
-  71% { opacity: .33; }
+.fx-border-stormforged-1::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  inset: -5.7px 27.75px -5.2px 27.25px;
+  background: radial-gradient(ellipse at center, #f2fdff 0%, #bdeeff 11%, #6cb8db 22%, #2c85b471 38%, transparent 65%) left top / 12.5px 12.5px no-repeat;
+  opacity: 0;
 }
-@keyframes fx-border-stormforged-2 {
-  from { background-position: left center, right center, var(--flow-from) center; }
-  to { background-position: left center, right center, var(--flow-to) center; }
+:where(:root[data-preview-motion="on"] body:not(.motion-off)) .cosmetic-border:has(> .fx-border-stormforged-1)::before,
+:where(:root[data-preview-motion="on"] body:not(.motion-off)) .cosmetic-border:has(> .fx-border-stormforged-1)::after {
+  background-image: var(--storm-discharge);
+  animation: stormforged-strike 1.9s linear infinite, stormforged-trace 1.9s step-end infinite;
 }
-@media (prefers-reduced-motion: reduce) {
-  :where(:root:not([data-preview-motion="on"])) .cosmetic-border:has(> .fx-border-stormforged-1)::before,
-  :where(:root:not([data-preview-motion="on"])) .cosmetic-border:has(> .fx-border-stormforged-1)::after { animation: none; }
+:where(:root[data-preview-motion="on"] body:not(.motion-off)) .cosmetic-border:has(> .fx-border-stormforged-1)::after {
+  animation-delay: -1s;
 }
-.motion-off .cosmetic-border:has(> .fx-border-stormforged-1)::before,
-.motion-off .cosmetic-border:has(> .fx-border-stormforged-1)::after { animation: none; }
+:where(:root[data-preview-motion="on"] body:not(.motion-off)) .fx-border-stormforged-1::before {
+  animation: stormforged-charge 1.9s linear infinite, stormforged-terminal 1.9s steps(1, end) infinite;
+}
+@keyframes stormforged-charge {
+  0%, 2.105%, 43.368%, 49.474%, 90.737%, 100% { opacity: 0; }
+  16.842%, 64.211% { opacity: .41; }
+  23.621%, 70.989% { opacity: 1; }
+  30.4%, 77.768% { opacity: .46; }
+}
+@keyframes stormforged-terminal {
+  0% { background-position: left top; }
+  49%, 100% { background-position: right bottom; }
+}
+@keyframes stormforged-strike {
+  0%, 22.147%, 46.316%, 100% { opacity: 0; }
+  22.147% { clip-path: inset(0 100% 0 0); }
+  24.8% { opacity: .66; }
+  26.421% { opacity: .98; }
+  26.421%, 100% { clip-path: inset(0); }
+  31.874% { opacity: .82; }
+  37.032% { opacity: .45; }
+}
+/* During the established fade, leave only a few short disconnected sparks. */
+@keyframes stormforged-trace {
+  0% { background-position: center top; }
+  37.032%, 100% { background-position: center bottom; }
+}
 
 /* Celestial: twin gimbals counter-rotate on a fixed, riveted armillary.
    The bracket joins the painted top braid; the axle never moves off its rail. */

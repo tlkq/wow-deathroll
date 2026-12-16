@@ -2146,27 +2146,7 @@ window.DR_COSMETIC_MANIFEST = {
         ],
         "repeat": "stretch",
         "class": "fx-border-stormforged-1"
-      },
-      "pieces": [
-        {
-          "src": "borders/stormforged/arc.webp",
-          "at": "top center",
-          "x": 0,
-          "y": -12,
-          "w": 335,
-          "h": 17,
-          "class": "fx-border-stormforged-2"
-        },
-        {
-          "src": "borders/stormforged/arc.webp",
-          "at": "bottom center",
-          "x": 0,
-          "y": -8,
-          "w": 335,
-          "h": 17,
-          "class": "fx-border-stormforged-3"
-        }
-      ]
+      }
     },
     {
       "id": "celestial",
