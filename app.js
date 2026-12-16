@@ -908,6 +908,7 @@
     const fee = freeRun ? 0 : daily.retryFee;
     const canAfford = fee === 0 || acct.gold >= fee;
     const saved = savedRun('daily');
+    const shownMod = saved ? saved.run.mod : daily.mod;
     const bounties = ensureDailyBounties(acct);
     const doneCount = bounties.items.filter((x) => x.done).length;
 
@@ -930,10 +931,10 @@
             ${statusTag}
           </div>
           <div class="daily-mod-row">
-            <span class="mod-pill">${escapeHtml(daily.mod.name)}</span>
-            <span class="muted-xs">${escapeHtml(daily.mod.desc)}</span>
+            <span class="mod-pill">${escapeHtml(shownMod.name)}</span>
+            <span class="muted-xs">${escapeHtml(shownMod.desc)}</span>
           </div>
-          <div class="muted-xs">Same 7 bosses and perk drafts for everyone · No wagers · First clear: <strong class="gold-text">+${formatGold(daily.chest)} &amp; 400 XP</strong></div>
+          <div class="muted-xs">${saved ? escapeHtml(resumeLabel(saved)) + ' · ' : ''}Same 7 bosses and perk drafts for everyone · No wagers · First clear: <strong class="gold-text">+${formatGold(daily.chest)} &amp; 400 XP</strong></div>
         </div>
         <div class="daily-g-actions">
           <button id="btn-start-daily" type="button" class="cta-sm-btn daily-play-btn" ${saved || canAfford ? '' : 'disabled'}>${saved ? `Continue${saved.run.date === today ? '' : ' Yesterday\'s'}` : runRec.cleared ? `Replay · ${formatGold(fee)}` : freeRun ? 'Play Free' : canAfford ? `Retry · ${formatGold(fee)}` : `Need ${formatGold(fee)}`}</button>
@@ -1038,6 +1039,13 @@
     s.bossNo = Math.min(s.run.bosses.length, s.stage + 1 + (won ? 1 : 0));
     return s;
   }
+  function resumeLabel(s) {
+    const name = s.run.bosses[s.bossNo - 1].name;
+    const phase = s.room.round.finished ? (s.room.round.winnerIds.includes('hero') ? 'Next up' : 'Spirit Healer')
+      : s.pendingDrafts > 0 && !s.room.round.active ? 'Draft' : 'Fight';
+    return `${phase} · ${name}`;
+  }
+
   function resumeRun(slot) {
     const s = savedRun(slot); if (!s) return false;
     closeTransport(); ui.mode = 'gauntlet'; ui.isHost = true; ui.roomCode = null; syncUrl(null);
@@ -1052,10 +1060,25 @@
     // The page may have closed while a roll was still spinning. Its result stands.
     const lr = room.round.lastRoll, unseen = Boolean(lr && lr.seq > ui.settledSeq);
     if (unseen) applyClientRollSideEffects(lr);
-    if (room.round.finished) { recordMatchOutcome(room, 'hero'); if (unseen) showOutcome(room); }
+    if (room.round.finished) {
+      const won = room.round.winnerIds.includes('hero');
+      // Daily and regular fights can be resumed in any order. Older saves only stored stage results.
+      const settled = s.run.settledRoundId ? s.run.settledRoundId === room.round.id
+        : !unseen && s.run.results?.[s.stage] === (won ? 'W' : 'L');
+      if (!settled) recordMatchOutcome(room, 'hero');
+      if (won && !unseen && s.stage + 1 < runStages()) {
+        startGauntletRun(s.stage + 1, room.players[0]);
+        return true;
+      }
+      if (unseen) showOutcome(room);
+    }
     saveRun(); // claims the run for this tab
     renderTable(); scheduleBotIfNeeded();
-    if (ui.pendingDrafts > 0 && !room.round.active && !room.round.finished) openPerkDraft();
+    if (draftPending()) openPerkDraft();
+    else if (!room.round.finished && ui.runPeek) {
+      const id = ['loaded_bone', 'far_sight'].find((pid) => ui.runPeek.key === [ui.roundId, room.round.rollSeq, pid].join('|'));
+      if (id) useActivePerk('hero', id);
+    }
     return true;
   }
   // Give up a saved run from the lobby. It goes in the match history as a loss.
@@ -1510,7 +1533,12 @@
     showPerkCallout('The round started before you picked. You can draft again next round.', 5200);
   }
 
+  function draftPending() {
+    return ui.mode === 'gauntlet' && ui.pendingDrafts > 0 && room && !room.round.active && !room.round.finished;
+  }
+
   function perkAvailability(player, perkId) {
+    if (draftPending() && PERKS[perkId].kind === 'active') return { usable: false, label: 'Draft first' };
     const a = ENGINE.availability(room, player, perkId);
     return a.usable && (ui.animating || (ui.mode === 'online' && waitingOnDrafts().blocked)) ? { usable: false, label: a.label } : a;
   }
@@ -2051,6 +2079,7 @@
         run.net = (run.net || 0) + winnings;
         if (!run.results) run.results = [];
         run.results[ui.gauntletStage] = 'W';
+        run.settledRoundId = snapshot.round.id;
         acct.bossesSlain = (acct.bossesSlain || 0) + 1;
         progressBounties('boss', 1);
         if (run.isDaily) {
@@ -2137,6 +2166,7 @@
         run.net = (run.net || 0) - loss;
         if (!run.results) run.results = [];
         run.results[ui.gauntletStage] = 'L';
+        run.settledRoundId = snapshot.round.id;
         if (run.lives <= 0) {
           run.over = true;
           let dailyShare = null;
@@ -2279,11 +2309,23 @@
 
   function renderBossRule(preview) {
     const bar = $(preview ? 'boss-preview' : 'boss-rule');
-    const rule = ui.mode === 'gauntlet' && room && !room.round.finished && ENGINE.signature(room);
+    const inFight = ui.mode === 'gauntlet' && room && !room.round.finished;
+    const rule = inFight && ENGINE.signature(room);
+    if (preview && inFight) {
+      const boss = room.players[1];
+      const loadout = boss.perks.map((id) => {
+        const forged = isForged(boss, id);
+        return `<div><strong>${escapeHtml(PERKS[id].name)}${forged ? ' ★' : ''}</strong> · ${escapeHtml(ENGINE.describe(id, forged))}</div>`;
+      }).join('');
+      bar.hidden = false;
+      bar.innerHTML = `<strong>Boss ${ui.gauntletStage + 1}/${runStages()} · ${escapeHtml(boss.name)}</strong>
+        ${rule ? `<div>${escapeHtml(rule.title)} · ${escapeHtml(rule.description)}</div>` : ''}
+        ${loadout ? `<details><summary>Inspect ${boss.perks.length} boss perk${boss.perks.length === 1 ? '' : 's'}</summary>${loadout}</details>` : ' · No perks'}`;
+      return;
+    }
     bar.hidden = !rule;
     if (!rule) return;
-    const title = preview ? `${rule.name} · ${rule.title}` : rule.title;
-    const detail = preview ? rule.description : rule.status;
+    const { title, status: detail } = rule;
     bar.innerHTML = `<strong>${escapeHtml(title)}</strong> · ${escapeHtml(detail)}`;
     bar.title = rule.description;
   }
@@ -2296,6 +2338,13 @@
     el.draftSub.textContent = full
       ? `You hold ${maxSlots} perks. Pick one to swap in, or skip.`
       : `Pick 1 of 3 (${me.perks.length} of ${maxSlots} slots filled).${ui.mode === 'gauntlet' && ui.pendingDrafts > 1 ? ` ${ui.pendingDrafts - 1} more draft${ui.pendingDrafts > 2 ? 's' : ''} after this.` : ''}`;
+    if (ui.mode === 'gauntlet') {
+      const total = ui.gauntletStage === 0 ? ui.gauntletRun.openingDrafts || 2 : 1;
+      const upgrade = full && picks.some((pick) => pick.upgrade);
+      el.draftTitle.textContent = full ? (upgrade ? 'Upgrade or swap' : 'Swap a perk')
+        : total > 1 ? `Draft ${total - ui.pendingDrafts + 1} of ${total}` : 'Draft a perk';
+      el.draftSub.textContent = full ? 'Choose a card or skip to keep your build.' : `Pick one · ${me.perks.length}/${maxSlots} slots filled`;
+    }
     el.btnRerollDraft.hidden = false;
     const acct = activeAccount();
     const cost = rerollCostFor();
@@ -2310,6 +2359,7 @@
     el.draftChoices.innerHTML = picks.map((x, i) => draftCardHtml(x.id, x.forged, `data-pick="${i}" data-perk="${x.id}"`,
       x.upgrade ? `<div class="draft-link">Upgrades the one you hold. Now: ${escapeHtml(ENGINE.describe(x.id))}</div>` : synergyHtml(me.perks, x.id),
       kindText(x.id, x.forged))).join('');
+    el.draftChoices.scrollTop = 0;
     el.draftChoices.querySelectorAll('.draft-card').forEach((card) => card.addEventListener('click', () => {
       const pick = picks[Number(card.dataset.pick)];
       if (me.perks.length >= maxSlots && !pick.upgrade) renderSwapSlotView(me, pick);
@@ -2330,6 +2380,7 @@
     el.btnSkipDraft.textContent = 'Cancel';
     el.btnRerollDraft.hidden = true;
     el.draftChoices.innerHTML = me.perks.map((oldId, idx) => draftCardHtml(oldId, isForged(me, oldId), `data-slot="${idx}"`, swapResultHtml(me.perks, idx, pick.id), `Replace ${escapeHtml(PERKS[oldId].name)}`)).join('');
+    el.draftChoices.scrollTop = 0;
     el.draftChoices.querySelectorAll('.draft-card').forEach((card) => card.addEventListener('click', () => applyDraftSelection(me, pick, Number(card.dataset.slot))));
   }
 
@@ -2364,6 +2415,7 @@
     const me = getMySeat(); if (!me) return;
     if (ui.mode !== 'gauntlet' && (room.round.draftedIds || []).includes(me.id)) return;
     // The offer stays put until it's used, so closing and reopening can't fish for better perks.
+    if (ui.mode === 'gauntlet' && !draftPending()) return;
     const key = [ui.roundId, me.id, ui.pendingDrafts].join('|');
     if (!ui.draftOffer || ui.draftOffer.key !== key) { ui.draftOffer = { key, rerolls: 0, picks: [] }; ui.draftOffer.picks = newOffer(me); }
     pendingDraftPicks = ui.draftOffer.picks;
@@ -2392,6 +2444,7 @@
     const inTable = !el.viewTable.hidden;
     el.topbar.classList.toggle('in-table', inTable);
     el.btnLeave.hidden = !inTable;
+    el.btnLeave.textContent = ui.mode === 'gauntlet' && !ui.gauntletRun?.over ? 'Save & exit' : 'Leave';
     el.roomPill.hidden = !inTable;
     if (!inTable) return;
 
@@ -2479,7 +2532,6 @@
     const me = getMySeat();
     const r = room.round;
     const maxSlots = slotsFor(room);
-    if (ui.mode === 'gauntlet' && r.active) ui.pendingDrafts = 0;
     const alreadyDrafted = me && (r.draftedIds || []).includes(me.id);
     const canDraftOrSwap = me && !ui.animating && (ui.mode === 'gauntlet' ? ui.pendingDrafts > 0 && !r.active : (!r.active || r.finished) && !alreadyDrafted);
     el.btnDraftPerk.hidden = !canDraftOrSwap;
@@ -2611,7 +2663,10 @@
         el.btnRoll.disabled = ui.animating || !isMyTurn || drafts.blocked;
         el.btnRollLabel.textContent = r.finished ? 'Rolling…' : isMyTurn ? `/roll ${rollCeilingText()}` : `${actor.name} rolling…`;
         el.btnRollHint.hidden = !isMyTurn || drafts.waiting.length > 0;
-        if (drafts.waiting.length) {
+        if (draftPending()) {
+          el.btnRollLabel.textContent = 'Resume draft';
+          el.btnRollHint.hidden = true;
+        } else if (drafts.waiting.length) {
           const names = drafts.waiting.map((p) => p.name).join(' and ');
           el.btnRollLabel.textContent = drafts.blocked ? `Waiting for ${names} to draft…` : isMyTurn ? `Start without ${names}` : `${actor.name} opens`;
         }
@@ -2628,10 +2683,10 @@
       const canAfford = !startingFresh || !entry || (acct && acct.gold >= entry);
       el.btnRematch.disabled = !canAfford; el.btnDouble.hidden = true;
       if (el.btnShareDaily) el.btnShareDaily.hidden = !(run.isDaily && startingFresh);
-      el.rematchText.textContent = won && more ? 'Draft Perk & Next Boss'
+      el.rematchText.textContent = won && more ? `Draft vs ${run.bosses[ui.gauntletStage + 1].name}`
         : !canAfford ? `Need ${formatGold(entry)}`
         : won ? (run.isDaily ? 'Replay Daily' : 'Gauntlet Cleared! New Run')
-        : retry ? 'Spirit Healer: Fight Again'
+        : retry ? 'Retry · Use 1 second chance'
         : (run.isDaily ? 'Retry Daily' : 'New Gauntlet Run');
       el.rematchWager.textContent = won && more ? `Boss ${ui.gauntletStage + 2}/${runStages()}`
         : retry ? `Boss ${ui.gauntletStage + 1}/${runStages()}`
@@ -3495,7 +3550,7 @@
     if (saved) {
       const n = saved.run.lives, held = saved.room.players[0].perks.length;
       el.tierPicker.querySelectorAll('[data-tier]').forEach((b) => { const here = b.dataset.tier === saved.run.tier; b.disabled = true; b.classList.toggle('is-active', here); b.setAttribute('aria-pressed', String(here)); });
-      el.tierBlurb.textContent = `Run in progress: ${held} perk${held === 1 ? '' : 's'}, ${n > 0 ? `${n} second chance${n > 1 ? 's' : ''}` : 'no second chances'} left.`;
+      el.tierBlurb.textContent = `${resumeLabel(saved)} · ${held} perk${held === 1 ? '' : 's'}, ${n > 0 ? `${n} second chance${n > 1 ? 's' : ''}` : 'no second chances'} left.`;
       el.btnStartGauntlet.disabled = false;
       el.btnStartGauntlet.textContent = `Continue ${TIERS[saved.run.tier].name} Run · Boss ${saved.bossNo} of ${saved.run.bosses.length}`;
       wireEndRun(el.btnEndRun, 'tier');
@@ -3590,6 +3645,7 @@
       emblem: boss.emblem, card: boss.card, frame: boss.frame, isBot: true, net: 0, perks: [...boss.perks], forged: [...boss.forged], spentPerks: []
     });
     ui.draftOffer = null;
+    ui.runPeek = null;
     ui.pendingDrafts = retry ? 0 : stageIdx === 0 ? (run.openingDrafts || 2) : 1;
     if (stageIdx === 0 && !retry) showTableView();
     startNewRound(boss.wager, false, false);
@@ -3627,6 +3683,7 @@
 
   function triggerRoll() {
     if (!room || room.round.finished || ui.animating || room.players.length < 2) return;
+    if (draftPending()) { openPerkDraft(); return; }
     closePerkTooltip();
     const actor = room.players[room.round.turnIndex]; if (!actor) return;
     if (ui.mode === 'local' || (ui.mode === 'gauntlet' && !actor.isBot)) rollForActor(actor.id);
@@ -3786,7 +3843,11 @@
     }
     if (skipBonusActive()) {
       const acct = activeAccount();
-      if (acct) { acct.gold += 50; saveAccounts(); renderTopbarAccount(); }
+      if (acct) {
+        acct.gold += 50;
+        ui.gauntletRun.net = (ui.gauntletRun.net || 0) + 50;
+        saveAccounts(); renderTopbarAccount();
+      }
       appendLog('system', 'Skipped perk draft (+50g bonus).');
       showPerkCallout('Skipped perk draft (+50g bonus).', 3200);
     }

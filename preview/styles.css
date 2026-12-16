@@ -1285,7 +1285,11 @@ button, input, select { font: inherit; color: inherit; }
 .roll-number.is-dead { color: var(--danger); }
 .boss-rule { background: var(--gold-soft); border-left: 3px solid var(--gold); padding: 7px 10px; border-radius: 6px; font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
 .boss-rule strong { color: var(--gold); }
-#boss-preview { margin: 6px 0; }
+#boss-preview { margin: 6px 14px 0; max-height: 25vh; overflow-y: auto; flex-shrink: 0; }
+#boss-preview summary { cursor: pointer; padding: 5px 0; font-weight: 600; }
+#boss-preview details div { padding: 5px 0; border-top: 1px solid var(--border); }
+#rematch-text { min-width: 0; overflow-wrap: anywhere; }
+#rematch-wager { flex-shrink: 0; }
 .roll-warning { font-size: 12px; font-weight: 700; color: var(--gold); overflow-wrap: anywhere; }
 .roll-warning.is-danger { color: var(--danger); }
 .stage-meta { flex-wrap: wrap; }
