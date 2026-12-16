@@ -23,6 +23,8 @@
   const ACCOUNTS_KEY = IS_PREVIEW ? 'wow_deathroll_preview_accounts_v1' : 'wow_deathroll_accounts_v1';
   const SESSION_ACCT_KEY = IS_PREVIEW ? 'wow_deathroll_preview_active_acct' : 'wow_deathroll_active_acct';
   const HOSTED_ROOM_KEY = IS_PREVIEW ? 'wow_dr3_preview_hosted' : 'wow_dr3_hosted';
+  const RUN_KEY = IS_PREVIEW ? 'wow_deathroll_preview_run_v1' : 'wow_deathroll_run_v1';
+  const OPEN_RUN_KEY = IS_PREVIEW ? 'wow_dr3_preview_open_run' : 'wow_dr3_open_run';
   const ACCOUNT_SCHEMA = 3;
   const MIN_WAGER_LIMIT = 100; // a broke player can always sit at a 100g table
   const MAX_WAGER = 1000000;
@@ -236,6 +238,8 @@
     a.perkDraftCounts = {};
     Object.keys(pdc).forEach((k) => { if (PERKS[k] && Number.isFinite(pdc[k]) && pdc[k] > 0) a.perkDraftCounts[k] = Math.floor(pdc[k]); });
     a.recentRuns = Array.isArray(a.recentRuns) ? a.recentRuns.slice(0, 15) : [];
+    // Older saved share text used colored squares.
+    a.recentRuns.concat(Object.values(a.dailyRuns)).forEach((x) => { if (x && typeof x.shareText === 'string') x.shareText = x.shareText.replace(/\u{1F7E9}/gu, '■').replace(/\u{1F7E5}|\u{2B1C}/gu, '□'); });
     a.tiersCleared = Number.isInteger(a.tiersCleared) ? a.tiersCleared : (a.achievements.includes('gauntlet_king') ? 1 : 0);
     STAT_KEYS.forEach((k) => { a[k] = Number.isFinite(a[k]) && a[k] > 0 ? Math.floor(a[k]) : 0; });
     const p = a.purchased && typeof a.purchased === 'object' ? a.purchased : {};
@@ -368,7 +372,7 @@
     btnJoinInvite: $('btn-join-invite'), btnCancelInvite: $('btn-cancel-invite'),
     rulePerks: $('rule-perks'), ruleClassic: $('rule-classic'),
     btnCreateRoom: $('btn-create-room'), joinForm: $('join-form'), inputJoinCode: $('input-join-code'),
-    btnStartGauntlet: $('btn-start-gauntlet'), tierPicker: $('tier-picker'), tierBlurb: $('tier-blurb'),
+    btnStartGauntlet: $('btn-start-gauntlet'), btnEndRun: $('btn-end-run'), tierPicker: $('tier-picker'), tierBlurb: $('tier-blurb'),
     dailyBoard: $('daily-board'), dailyStreakPill: $('daily-streak-pill'), dailyGauntletSlot: $('daily-gauntlet-slot'), dailyBountiesSlot: $('daily-bounties-slot'),
     btnPlayLocal: $('btn-play-local'), btnLobbyShop: $('btn-lobby-shop'), btnLobbyStats: $('btn-lobby-stats'), btnLobbyIndex: $('btn-lobby-index'), btnSwitchAccount: $('btn-switch-account'),
     summaryText: $('summary-text'), connLabel: $('conn-label'), btnTableIndex: $('btn-table-index'), btnToggleWager: $('btn-toggle-wager'),
@@ -399,7 +403,7 @@
   const formatGold = (n) => `${n < 0 ? '-' : ''}${Math.abs(Math.round(n)).toLocaleString()}g`;
   const formatNum = (n) => Number(n).toLocaleString();
   const styledName = (p) => `<strong style="color:${classColor(p.cls, true)}">${escapeHtml(p.name)}</strong>`;
-  const levelBadgeText = (level, paragon) => (paragon > 0 ? `★ P${paragon}` : `Lv ${level || 1}`);
+  const levelBadgeText = (level, paragon) => (paragon > 0 ? `P${paragon}` : `Lv ${level || 1}`);
 
   const rand01 = () => (secureRandomInt(1e6) - 1) / 1e6;
   function secureRandomInt(max) {
@@ -609,12 +613,26 @@
     }
   }
 
-  // Re-evaluates existing live accounts against the long-haul Schema v3 thresholds while
-  // preserving gold, record, XP, purchased shop cosmetics, and 1-of-1 exclusive sets.
+  // Everything the old live "Unlock All" test button handed out, minus achievements that no longer exist.
+  const UNLOCK_ALL_IDS = [
+    'first_blood', 'roguelike_victor', 'spellweaver', 'master_perks', 'dancing_death', 'high_roller', 'high_stakes', 'against_odds',
+    'hat_trick', 'scarab_streak', 'gladiator_wins', 'warlord_wins', 'curse_of_1', 'bubble_hearth', 'tavern_regular', 'titan_patience',
+    'ice_cold', 'cutpurse', 'silent_assassin', 'trickster', 'emergency_save', 'blood_win', 'far_seeker', 'openers_edge', 'grit_thorns',
+    'jungle_survivor', 'blessed_roll', 'collector', 'gauntlet_king'
+  ];
+  // Anything a player earned stays earned, even when an achievement or level now asks for more. Only accounts
+  // from before the Unlock All button was removed, with every box ticked, are worked out again from their record.
   function migrateAccount(acct) {
     if (acct.schema === ACCOUNT_SCHEMA) return false;
+    const from = Number(acct.schema) || 1;
     acct.schema = ACCOUNT_SCHEMA;
     if (IS_PREVIEW) return false;
+    if (from >= 2 || !UNLOCK_ALL_IDS.every((id) => acct.achievements.includes(id))) {
+      acct.achievements.slice().forEach((id) => grantAchievement(acct, ACHIEVEMENTS.find((a) => a.id === id)));
+      grantLevelTitles(acct, true);
+      evaluateMilestones(acct, true);
+      return true;
+    }
 
     const keptClaims = Object.keys(CLAIM_REWARDS).filter((k) => acct[k]);
     const keptPurchased = {
@@ -756,7 +774,7 @@
     if (gainedLevels > 0) grantLevelTitles(acct, silent);
     if (!silent && (gainedLevels > 0 || gainedParagon > 0)) {
       if (gainedParagon > 0) {
-        showToast('Paragon Level Up!', `★ Paragon ${acct.paragon}`, `+${formatGold(bonusGold)} Paragon Chest awarded`);
+        showToast('Paragon Level Up!', `Paragon ${acct.paragon}`, `+${formatGold(bonusGold)} Paragon Chest awarded`);
       } else {
         const msNote = hitMilestones.length ? ` · Milestone Lv ${hitMilestones[hitMilestones.length - 1].lv}!` : '';
         showToast('Level Up!', `Level ${acct.level}`, `+${formatGold(bonusGold)} bonus${msNote}`);
@@ -766,8 +784,14 @@
   }
 
   // --- Daily Tavern Bounties & Daily Seeded Gauntlet ---
-  const todayUtc = () => new Date().toISOString().slice(0, 10);
-  const yesterdayUtc = () => new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+  // A new day starts at midnight Eastern for everyone, wherever they are.
+  const dayParts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' });
+  function gameDay() {
+    const part = {}; dayParts.formatToParts(new Date()).forEach((x) => { part[x.type] = x.value; });
+    return `${part.year}-${part.month}-${part.day}`;
+  }
+  const dayShift = (day, n) => new Date(Date.parse(`${day}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+  const dayBefore = (day) => dayShift(day, -1);
   const BOUNTY_POOL = [
     { id: 'win_rounds',        title: 'Win 3 rounds',                           target: 3, gold: 1200, xp: 150, event: 'win' },
     { id: 'slay_bosses',       title: 'Slay 5 Gauntlet bosses',                 target: 5, gold: 1500, xp: 180, event: 'boss' },
@@ -785,11 +809,13 @@
 
   function ensureDailyBounties(acct) {
     if (!acct) return null;
-    const today = todayUtc();
-    if (acct.lastBountyClearDate && acct.lastBountyClearDate !== today && acct.lastBountyClearDate !== yesterdayUtc()) {
+    const today = gameDay();
+    // Days used to flip at midnight UTC, so an evening save can be dated tomorrow. It still counts.
+    const ahead = dayShift(today, 1);
+    if (acct.lastBountyClearDate && ![dayBefore(today), today, ahead].includes(acct.lastBountyClearDate)) {
       acct.bountyStreak = 0;
     }
-    if (!acct.bounties || acct.bounties.date !== today || !Array.isArray(acct.bounties.items) || acct.bounties.items.length !== 3) {
+    if (!acct.bounties || ![today, ahead].includes(acct.bounties.date) || !Array.isArray(acct.bounties.items) || acct.bounties.items.length !== 3) {
       const rand = ENGINE.seededRand('bounties:' + today);
       const pool = BOUNTY_POOL.slice();
       for (let i = pool.length - 1; i > 0; i--) {
@@ -810,7 +836,7 @@
   }
 
   function progressBounties(event, amount = 1) {
-    const acct = activeAccount(); if (!acct) return;
+    const acct = activeAccount(); if (!acct || ui.mode === 'local') return; // local tables don't count
     const b = ensureDailyBounties(acct); if (!b) return;
     let changed = false;
     b.items.forEach((item) => {
@@ -831,8 +857,8 @@
     });
     if (changed && !b.bonusClaimed && b.items.every((x) => x.done)) {
       b.bonusClaimed = true;
-      const today = todayUtc();
-      acct.bountyStreak = acct.lastBountyClearDate === yesterdayUtc() ? (acct.bountyStreak || 0) + 1 : 1;
+      const today = b.date;
+      acct.bountyStreak = acct.lastBountyClearDate === dayBefore(today) ? (acct.bountyStreak || 0) + 1 : 1;
       acct.lastBountyClearDate = today;
       const streakBonus = Math.min(5000, acct.bountyStreak * 500);
       const totalGold = 2500 + streakBonus;
@@ -850,9 +876,7 @@
   function buildDailyShareText(run, stageIdx, wonFinal, perks = []) {
     const total = run.bosses.length;
     const cells = Array.from({ length: total }, (_, i) => {
-      if (i < stageIdx) return '🟩';
-      if (i === stageIdx) return wonFinal ? '🟩' : '🟥';
-      return '⬜';
+      return i < stageIdx || wonFinal ? '■' : '□';
     }).join('');
     const names = (perks || []).map((id) => (PERKS[id] ? PERKS[id].name : id));
     const status = wonFinal
@@ -866,7 +890,7 @@
     ].join('\n');
   }
 
-  async function copyShareText(text, label = todayUtc()) {
+  async function copyShareText(text, label = gameDay()) {
     if (!text) return;
     try { await navigator.clipboard.writeText(text); } catch {
       const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
@@ -877,20 +901,23 @@
   function renderDailyBoard() {
     const acct = activeAccount();
     if (!acct || !el.dailyGauntletSlot || !el.dailyBountiesSlot) return;
-    const today = todayUtc();
+    const today = gameDay();
     const daily = ENGINE.rollDailyGauntlet(today);
     const runRec = (acct.dailyRuns && acct.dailyRuns[today]) || { attempts: 0, cleared: false, bestStage: 0 };
     const freeRun = runRec.attempts === 0;
     const fee = freeRun ? 0 : daily.retryFee;
     const canAfford = fee === 0 || acct.gold >= fee;
+    const saved = savedRun('daily');
     const bounties = ensureDailyBounties(acct);
     const doneCount = bounties.items.filter((x) => x.done).length;
 
     if (el.dailyStreakPill) {
-      el.dailyStreakPill.textContent = acct.bountyStreak > 0 ? `🔥 ${acct.bountyStreak}d Streak · ${doneCount}/3` : `${today} · ${doneCount}/3`;
+      el.dailyStreakPill.textContent = acct.bountyStreak > 0 ? `${acct.bountyStreak}-day streak` : 'Resets midnight ET';
     }
 
-    const statusTag = runRec.cleared
+    const statusTag = saved
+      ? `<span class="daily-status-pill">Boss ${saved.bossNo} of ${saved.run.bosses.length}</span>`
+      : runRec.cleared
       ? '<span class="daily-status-pill is-done">Cleared ✓</span>'
       : freeRun ? '<span class="daily-status-pill is-free">Free 1st Run</span>'
       : `<span class="daily-status-pill">Best: Boss ${runRec.bestStage}/7</span>`;
@@ -906,16 +933,19 @@
             <span class="mod-pill">${escapeHtml(daily.mod.name)}</span>
             <span class="muted-xs">${escapeHtml(daily.mod.desc)}</span>
           </div>
-          <div class="muted-xs">7 shared bosses · No boss wagers · 1st clear: <strong class="gold-text">+${formatGold(daily.chest)} &amp; 400 XP</strong></div>
+          <div class="muted-xs">Same 7 bosses and perk drafts for everyone · No wagers · First clear: <strong class="gold-text">+${formatGold(daily.chest)} &amp; 400 XP</strong></div>
         </div>
         <div class="daily-g-actions">
-          <button id="btn-start-daily" type="button" class="cta-sm-btn daily-play-btn" ${canAfford ? '' : 'disabled'}>${runRec.cleared ? `Replay · ${formatGold(fee)}` : freeRun ? 'Play Free' : canAfford ? `Retry · ${formatGold(fee)}` : `Need ${formatGold(fee)}`}</button>
-          ${runRec.shareText ? '<button id="btn-lobby-share-daily" type="button" class="ghost-btn daily-share-btn">Share Result</button>' : ''}
+          <button id="btn-start-daily" type="button" class="cta-sm-btn daily-play-btn" ${saved || canAfford ? '' : 'disabled'}>${saved ? `Continue${saved.run.date === today ? '' : ' Yesterday\'s'}` : runRec.cleared ? `Replay · ${formatGold(fee)}` : freeRun ? 'Play Free' : canAfford ? `Retry · ${formatGold(fee)}` : `Need ${formatGold(fee)}`}</button>
+          ${saved ? '<button id="btn-end-daily" type="button" class="ghost-btn daily-share-btn">End This Run</button>' : ''}
+          ${runRec.shareText && !saved ? '<button id="btn-lobby-share-daily" type="button" class="ghost-btn daily-share-btn">Share Result</button>' : ''}
         </div>
       </div>`;
 
     const playBtn = $('btn-start-daily');
-    if (playBtn) playBtn.addEventListener('click', () => startDailyGauntletRun());
+    if (playBtn) playBtn.addEventListener('click', () => { if (!resumeRun('daily')) startDailyGauntletRun(); });
+    const endBtn = $('btn-end-daily');
+    if (endBtn) wireEndRun(endBtn, 'daily');
     const shareBtn = $('btn-lobby-share-daily');
     if (shareBtn) shareBtn.addEventListener('click', () => copyShareText(runRec.shareText, today));
 
@@ -937,7 +967,8 @@
               <span class="bounty-count mono-num">${item.progress}/${item.target}</span>
             </div>
           </div>`;
-      }).join('')}`;
+      }).join('')}
+      <span class="muted-xs">Local tables don't count toward contracts.</span>`;
   }
 
   function renderTopbarAccount() {
@@ -973,6 +1004,86 @@
       playtester: acct.playtester, creator: acct.creator,
       bank: acct.gold, net: 0, perks: [], spentPerks: []
     };
+  }
+
+  // --- Saved Gauntlet runs ---
+  // One regular run and one Daily are kept per character, so a refresh, a closed tab or the Leave button never costs a run.
+  const TAB_ID = Math.random().toString(36).slice(2);
+  const runSlot = (run) => (run.isDaily ? 'daily' : 'tier');
+  const runKey = (slot, acctKey = ui.activeAcctKey) => `${RUN_KEY}:${acctKey}:${slot}`;
+
+  function saveRun() {
+    const run = ui.gauntletRun;
+    if (ui.mode !== 'gauntlet' || !room || !run || run.over || !activeAccount()) return;
+    try {
+      localStorage.setItem(runKey(runSlot(run)), JSON.stringify({
+        tab: TAB_ID, run, stage: ui.gauntletStage, pendingDrafts: ui.pendingDrafts, draftOffer: ui.draftOffer,
+        peek: ui.runPeek, flags: ui.roundFlags, settledSeq: ui.settledSeq, room
+      }));
+      sessionStorage.setItem(OPEN_RUN_KEY, runKey(runSlot(run)));
+    } catch {}
+  }
+  function forgetRun(slot, acctKey = ui.activeAcctKey) {
+    try { localStorage.removeItem(runKey(slot, acctKey)); } catch {}
+  }
+  function savedRun(slot) {
+    let s; try { s = JSON.parse(localStorage.getItem(runKey(slot)) || 'null'); } catch { return null; }
+    if (!s || !s.run || !s.room || !s.room.round || !Array.isArray(s.run.bosses) || !s.run.bosses[s.stage]) return null;
+    if (!Array.isArray(s.room.players) || s.room.players.length !== 2) return null;
+    // A Daily can be finished the day after it started, then it's gone.
+    if (slot === 'daily' ? !(s.run.isDaily && s.run.mod && s.run.date >= dayBefore(gameDay())) : !TIERS[s.run.tier]) return null;
+    s.room.players.forEach((p) => ['perks', 'forged', 'extra', 'spentPerks'].forEach((k) => { p[k] = (p[k] || []).filter((id) => has(PERKS, id)); }));
+    if (s.draftOffer && !s.draftOffer.picks.every((x) => has(PERKS, x.id))) s.draftOffer = null;
+    const won = s.room.round.finished && s.room.round.winnerIds.includes('hero');
+    s.bossNo = Math.min(s.run.bosses.length, s.stage + 1 + (won ? 1 : 0));
+    return s;
+  }
+  function resumeRun(slot) {
+    const s = savedRun(slot); if (!s) return false;
+    closeTransport(); ui.mode = 'gauntlet'; ui.isHost = true; ui.roomCode = null; syncUrl(null);
+    ui.gauntletRun = s.run; ui.gauntletStage = s.stage; ui.pendingDrafts = s.pendingDrafts || 0;
+    ui.draftOffer = s.draftOffer || null; ui.runPeek = s.peek || null;
+    room = s.room; ui.roundId = room.round.id;
+    showTableView();
+    resetRoundFlags(); Object.assign(ui.roundFlags, s.flags);
+    ui.lastRollSeq = room.round.rollSeq; ui.settledSeq = s.settledSeq || 0;
+    appendLog('system', `Run restored: boss ${s.stage + 1} of ${runStages()}, ${styledName(room.players[1])}.`);
+    syncProfileToRoom();
+    // The page may have closed while a roll was still spinning. Its result stands.
+    const lr = room.round.lastRoll, unseen = Boolean(lr && lr.seq > ui.settledSeq);
+    if (unseen) applyClientRollSideEffects(lr);
+    if (room.round.finished) { recordMatchOutcome(room, 'hero'); if (unseen) showOutcome(room); }
+    saveRun(); // claims the run for this tab
+    renderTable(); scheduleBotIfNeeded();
+    if (ui.pendingDrafts > 0 && !room.round.active && !room.round.finished) openPerkDraft();
+    return true;
+  }
+  // Give up a saved run from the lobby. It goes in the match history as a loss.
+  function endSavedRun(slot) {
+    const acct = activeAccount(), s = savedRun(slot); if (!acct || !s) return;
+    const { run } = s, hero = s.room.players[0];
+    const beaten = s.room.round.finished && s.room.round.winnerIds.includes('hero') ? s.stage + 1 : s.stage;
+    let shareText = null;
+    if (run.isDaily) {
+      shareText = buildDailyShareText(run, beaten, false, hero.perks);
+      const dr = (acct.dailyRuns || {})[run.date];
+      if (dr && !dr.cleared) dr.shareText = shareText;
+    }
+    logRecentRun(acct, {
+      mode: 'gauntlet', tier: run.tier, label: run.isDaily ? `Daily (${run.mod.name})` : `${TIERS[run.tier].name} Gauntlet`,
+      cleared: false, stage: beaten + 1, total: run.bosses.length, net: run.net || 0, perks: hero.perks.slice(0, 5), shareText
+    });
+    forgetRun(slot); saveAccounts(); renderTierPicker(); renderDailyBoard();
+  }
+  // Two taps to end a run, so a stray thumb can't.
+  function wireEndRun(btn, slot) {
+    let armed = false;
+    btn.onclick = () => {
+      if (armed) { endSavedRun(slot); return; }
+      armed = true; btn.textContent = 'Tap again to end it'; btn.classList.add('is-danger');
+      setTimeout(() => { armed = false; btn.textContent = 'End This Run'; btn.classList.remove('is-danger'); }, 4000);
+    };
+    btn.textContent = 'End This Run'; btn.classList.remove('is-danger');
   }
 
   let calloutTimer = null;
@@ -1203,7 +1314,7 @@
 
   function makeInitialRoom(code, hostPlayer, ruleset) {
     ui.roundId = newRoundId();
-    ui.lastRollSeq = 0; // a new room counts its rolls from zero
+    ui.lastRollSeq = 0; ui.settledSeq = 0; // a new room counts its rolls from zero
     pendingChoices = {};
     resetRoundFlags();
     return {
@@ -1420,6 +1531,7 @@
   // Share whatever the engine just did, then animate it here.
   function commit(result) {
     if (!result) return;
+    saveRun(); // before the animation, so refreshing can't undo a roll
     broadcastState();
     applyStateUpdate(room);
   }
@@ -1466,7 +1578,11 @@
     if (!actor || actor.id !== actorId || !ENGINE.perksOf(actor).includes(perkId) || !perkAvailability(actor, perkId).usable) return;
 
     if (perkId === 'loaded_bone' || perkId === 'far_sight') {
-      const { max, dice } = ENGINE.choiceDice(room, perkId, secureRandomInt);
+      // In a saved run the dice stay put until one is chosen, so refreshing can't reroll them.
+      const peekKey = `${room.round.id}|${room.round.rollSeq}|${perkId}`;
+      const kept = ui.mode === 'gauntlet' && ui.runPeek && ui.runPeek.key === peekKey ? ui.runPeek : null;
+      const { max, dice } = kept || ENGINE.choiceDice(room, perkId, secureRandomInt);
+      ui.runPeek = { key: peekKey, max, dice }; saveRun();
       showChoiceDialog(perkId, max, dice, (idx, v) => {
         recordActivePerkCast(actor.id, perkId);
         const finalVal = (perkId === 'far_sight' && idx === -1) ? secureRandomInt(max) : v;
@@ -1642,6 +1758,7 @@
       }
     }
     if (changed && acct) { saveAccounts(); evaluateMilestones(acct); renderTopbarAccount(); }
+    ui.settledSeq = lr.seq; saveRun();
   }
 
   function applyStateUpdate(snapshot) {
@@ -1864,7 +1981,7 @@
   function logRecentRun(acct, entry) {
     if (!acct) return;
     if (!Array.isArray(acct.recentRuns)) acct.recentRuns = [];
-    acct.recentRuns.unshift({ date: todayUtc(), ...entry });
+    acct.recentRuns.unshift({ date: gameDay(), ...entry });
     if (acct.recentRuns.length > 15) acct.recentRuns = acct.recentRuns.slice(0, 15);
   }
 
@@ -1891,7 +2008,7 @@
       acct.wins += 1; acct.winStreak += 1;
       if (acct.winStreak > acct.bestStreak) acct.bestStreak = acct.winStreak;
       if (snapshot.ruleset === 'perks') acct.perkWins = (acct.perkWins || 0) + 1;
-      if (ui.mode !== 'gauntlet') {
+      if (ui.mode === 'online') { // both seats at a local table can be the same person
         acct.pvpWins = (acct.pvpWins || 0) + 1;
         if (snapshot.players.length >= 3) acct.pvp3Wins = (acct.pvp3Wins || 0) + 1;
       }
@@ -1941,6 +2058,7 @@
           }
         }
         if (ui.gauntletStage === runStages() - 1) {
+          run.over = true;
           const tier = run.tier;
           acct.gauntletClears = (acct.gauntletClears || 0) + 1;
           if (acct.tierStats && acct.tierStats[tier]) acct.tierStats[tier].c += 1;
@@ -2007,6 +2125,7 @@
         if (!run.results) run.results = [];
         run.results[ui.gauntletStage] = 'L';
         if (run.lives <= 0) {
+          run.over = true;
           let dailyShare = null;
           if (run.isDaily) {
             if (!acct.dailyRuns) acct.dailyRuns = {};
@@ -2036,6 +2155,7 @@
     evaluateMilestones(acct);
     checkMetaUnlocks(acct);
     saveAccounts(); renderTopbarAccount();
+    if (run && run.over) { forgetRun(runSlot(run)); sessionStorage.removeItem(OPEN_RUN_KEY); } else saveRun();
     if (ui.mode === 'online' && room) {
       if (ui.isHost) { const seat = getMySeat(); if (seat) { seat.bank = acct.gold; broadcastState(); } }
       else sendPacket('bank', { gold: acct.gold });
@@ -2110,7 +2230,7 @@
     ui.pendingDrafts -= 1;
     ui.draftOffer = null;
     if (ui.pendingDrafts > 0) openPerkDraft();
-    else renderTable();
+    else { saveRun(); renderTable(); }
   }
 
   // The opening draft and Daily challenge runs pay no skip gold, so starting runs can't print gold.
@@ -2193,7 +2313,9 @@
     let forgeChance = run ? (run.isDaily ? (run.forgeOffer || 0.25) : TIERS[run.tier].forgeOffer) : 0;
     if (run && run.isDaily && run.mod && run.mod.id === 'arcane_surge' && ui.gauntletStage === 0) forgeChance = 1;
     const allowUpgrades = forgeChance > 0 && ui.gauntletStage >= 4;
-    return ENGINE.draftOffers(me.perks, { rand: rand01, forged: me.forged || [], forgeChance, upgrades: allowUpgrades, slots: slotsFor(room) });
+    // Daily drafts are seeded: the same picks lead to the same offers for everyone.
+    const daily = run && run.isDaily ? `daily-draft:${run.date}:${ui.gauntletStage}:${ui.pendingDrafts}:${(ui.draftOffer && ui.draftOffer.rerolls) || 0}` : null;
+    return ENGINE.draftOffers(me.perks, { rand: daily ? ENGINE.seededRand(daily) : rand01, forged: me.forged || [], forgeChance, upgrades: allowUpgrades, slots: slotsFor(room) });
   }
   function rerollDraft() {
     const acct = activeAccount(), me = getMySeat();
@@ -2208,6 +2330,7 @@
     saveAccounts(); evaluateMilestones(acct); renderTopbarAccount();
     ui.draftOffer.rerolls = (ui.draftOffer.rerolls || 0) + 1;
     ui.draftOffer.picks = pendingDraftPicks = newOffer(me);
+    saveRun();
     renderDraftChoicesView(me, pendingDraftPicks);
   }
 
@@ -2217,8 +2340,9 @@
     if (ui.mode !== 'gauntlet' && (room.round.draftedIds || []).includes(me.id)) return;
     // The offer stays put until it's used, so closing and reopening can't fish for better perks.
     const key = [ui.roundId, me.id, ui.pendingDrafts].join('|');
-    if (!ui.draftOffer || ui.draftOffer.key !== key) ui.draftOffer = { key, rerolls: 0, picks: newOffer(me) };
+    if (!ui.draftOffer || ui.draftOffer.key !== key) { ui.draftOffer = { key, rerolls: 0, picks: [] }; ui.draftOffer.picks = newOffer(me); }
     pendingDraftPicks = ui.draftOffer.picks;
+    saveRun();
     renderDraftChoicesView(me, pendingDraftPicks);
     if (!el.modalDraft.open) el.modalDraft.showModal();
   }
@@ -2578,7 +2702,7 @@
     });
     const xpNeeded = xpRequiredFor(acct);
     el.profileLevelLine.textContent = acct.level >= MAX_BASE_LEVEL
-      ? `Level 50 · ★ Paragon ${acct.paragon || 0} · ${formatNum(acct.xp)} / ${formatNum(xpNeeded)} XP`
+      ? `Level 50 · Paragon ${acct.paragon || 0} · ${formatNum(acct.xp)} / ${formatNum(xpNeeded)} XP`
       : `Level ${acct.level} · ${formatNum(acct.xp)} / ${formatNum(xpNeeded)} XP`;
     el.profileXpFill.style.width = `${Math.min(100, (acct.xp / xpNeeded) * 100)}%`;
     el.profileStatsMini.textContent = `${acct.wins}W–${acct.losses}L · ${achievementPoints(acct)} pts`;
@@ -2948,7 +3072,7 @@
         <div class="milestone-grid">
           ${milestoneHtml}
           <div class="ms-chip is-paragon ${acct.paragon > 0 ? 'is-done' : ''}">
-            <div class="ms-lv mono-num">★ Paragon ${acct.paragon || 0}</div>
+            <div class="ms-lv mono-num">Paragon ${acct.paragon || 0}</div>
             <div class="ms-reward">+10,000g Chest every 7,500 XP past Lv 50</div>
           </div>
         </div>
@@ -2991,7 +3115,7 @@
 
     el.profileTabBody.querySelectorAll('[data-share-run]').forEach((btn) => btn.addEventListener('click', () => {
       const r = runs[Number(btn.dataset.shareRun)];
-      if (r && r.shareText) copyShareText(r.shareText, r.date || todayUtc());
+      if (r && r.shareText) copyShareText(r.shareText, r.date || gameDay());
     }));
   }
 
@@ -3079,7 +3203,7 @@
               </div>
               <div class="shop-meta-row">
                 <span class="shop-kind-tag">${item.kindLabel}</span>
-                ${reqObj ? `<span class="shop-req-pill ${reqMet ? 'is-met' : ''}">${reqMet ? '✓' : '🔒'} Vendor: ${escapeHtml(reqObj.name)}</span>` : ''}
+                ${reqObj ? `<span class="shop-req-pill ${reqMet ? 'is-met' : ''}">${reqMet ? 'Earned' : 'Needs'}: ${escapeHtml(reqObj.name)}</span>` : ''}
               </div>
             </div>
             <div class="shop-action">${actionHtml}</div>
@@ -3175,6 +3299,7 @@
         }
       });
       accounts[ui.activeAcctKey] = fresh;
+      forgetRun('tier'); forgetRun('daily');
       saveAccounts(); syncProfileToRoom(); renderProfileModal(); renderTopbarAccount();
       if (!el.viewLobby.hidden) { renderTierPicker(); renderDailyBoard(); }
     });
@@ -3256,7 +3381,7 @@
   }
 
   function showAuthView() {
-    flushRoll(); closeTransport(); forgetHostedRoom(); room = null; ui.roomCode = null;
+    flushRoll(); closeTransport(); forgetHostedRoom(); sessionStorage.removeItem(OPEN_RUN_KEY); room = null; ui.roomCode = null;
     el.viewLobby.hidden = true; el.viewTable.hidden = true; el.viewAuth.hidden = false;
     el.inviteAuthNote.hidden = !ui.inviteCode;
     if (ui.inviteCode) el.inviteAuthCode.textContent = ui.inviteCode;
@@ -3265,7 +3390,7 @@
 
   function showLobbyView() {
     const acct = activeAccount(); if (!acct) { showAuthView(); return; }
-    flushRoll(); closeTransport(); forgetHostedRoom(); room = null; ui.roomCode = null; ui.isHost = false;
+    flushRoll(); closeTransport(); forgetHostedRoom(); sessionStorage.removeItem(OPEN_RUN_KEY); room = null; ui.roomCode = null; ui.isHost = false;
     el.viewAuth.hidden = true; el.viewTable.hidden = true; el.viewLobby.hidden = false;
     renderTopbarAccount(); renderTopbarRoom();
     const hasInvite = Boolean(ui.inviteCode);
@@ -3314,6 +3439,17 @@
   function renderTierPicker() {
     if (!tierOpen(prefs.tier)) prefs.tier = 'normal';
     el.tierPicker.innerHTML = TIER_IDS.map((t) => `<button type="button" class="seg-btn ${t === prefs.tier ? 'is-active' : ''}" data-tier="${t}" aria-pressed="${t === prefs.tier}" ${tierOpen(t) ? '' : 'disabled'}>${TIERS[t].name}</button>`).join('');
+    const saved = savedRun('tier');
+    el.btnEndRun.hidden = !saved;
+    if (saved) {
+      const n = saved.run.lives, held = saved.room.players[0].perks.length;
+      el.tierPicker.querySelectorAll('[data-tier]').forEach((b) => { const here = b.dataset.tier === saved.run.tier; b.disabled = true; b.classList.toggle('is-active', here); b.setAttribute('aria-pressed', String(here)); });
+      el.tierBlurb.textContent = `Run in progress: ${held} perk${held === 1 ? '' : 's'}, ${n > 0 ? `${n} second chance${n > 1 ? 's' : ''}` : 'no second chances'} left.`;
+      el.btnStartGauntlet.disabled = false;
+      el.btnStartGauntlet.textContent = `Continue ${TIERS[saved.run.tier].name} Run · Boss ${saved.bossNo} of ${saved.run.bosses.length}`;
+      wireEndRun(el.btnEndRun, 'tier');
+      return;
+    }
     const t = TIERS[prefs.tier];
     const lives = t.lives;
     const entry = t.entry || 0;
@@ -3333,7 +3469,7 @@
 
   function startDailyGauntletRun() {
     const acct = activeAccount(); if (!acct) return;
-    const today = todayUtc();
+    const today = gameDay();
     const daily = ENGINE.rollDailyGauntlet(today);
     if (!acct.dailyRuns) acct.dailyRuns = {};
     const rec = acct.dailyRuns[today] || { attempts: 0, cleared: false, bestStage: 0, deaths: 0 };
@@ -3414,7 +3550,7 @@
         ? `${runTitle}, boss ${stageIdx + 1} of ${runStages()}: ${styledName(room.players[1])} steps up (1–${formatNum(room.round.startMax)}, no wager)!`
         : `${runTitle}, boss ${stageIdx + 1} of ${runStages()}: ${styledName(room.players[1])} challenges you for ${formatGold(boss.wager)}!`);
     if (boss.perks.length) appendLog('system', `${styledName(room.players[1])} brings ${boss.perks.map((id) => `${boss.forged.includes(id) ? 'Titanforged ' : ''}${escapeHtml(PERKS[id].name)}`).join(', ')}.`);
-    if (!retry) openPerkDraft();
+    if (retry) saveRun(); else openPerkDraft();
   }
 
   async function copyDailyShareCard() {
@@ -3529,27 +3665,12 @@
   el.joinForm.addEventListener('submit', (e) => { e.preventDefault(); joinOnlineRoom(el.inputJoinCode.value, 0); });
   el.btnJoinInvite.addEventListener('click', () => joinOnlineRoom(ui.inviteCode, ui.inviteBroker));
   el.btnCancelInvite.addEventListener('click', () => { ui.inviteCode = null; showLobbyView(); });
-  el.btnStartGauntlet.addEventListener('click', () => startGauntletRun(0));
+  el.btnStartGauntlet.addEventListener('click', () => { if (!resumeRun('tier')) startGauntletRun(0); });
   el.btnPlayLocal.addEventListener('click', startLocalTable);
   el.btnSwitchAccount.addEventListener('click', () => { setActiveAccount(null); showAuthView(); });
 
   el.roomPill.addEventListener('click', copyInviteLink);
   el.btnLeave.addEventListener('click', () => {
-    if (ui.mode === 'gauntlet' && ui.gauntletRun && ui.gauntletRun.isDaily && room) {
-      const acct = activeAccount();
-      const run = ui.gauntletRun;
-      if (acct && (ui.gauntletStage > 0 || room.round.finished)) {
-        if (!acct.dailyRuns) acct.dailyRuns = {};
-        const dr = acct.dailyRuns[run.date] || { attempts: 1, cleared: false, bestStage: 0, deaths: 0 };
-        const wonFinal = room.round.finished && room.round.winnerIds.includes('hero') && ui.gauntletStage === run.bosses.length - 1;
-        if (!dr.shareText || wonFinal) {
-          const heroPerks = (room.players[0] && room.players[0].perks) || [];
-          dr.shareText = buildDailyShareText(run, ui.gauntletStage, wonFinal, heroPerks);
-          acct.dailyRuns[run.date] = dr;
-          saveAccounts();
-        }
-      }
-    }
     if (ui.mode === 'online') sendPacket('leave', { id: ui.myPeerId });
     ui.inviteCode = null;
     showLobbyView();
@@ -3703,6 +3824,18 @@
     closePerkTooltip();
   });
 
+  // The same run opened in a second tab moves there, so it can't be played or paid twice.
+  window.addEventListener('storage', (e) => {
+    if (ui.mode !== 'gauntlet' || !room || !ui.gauntletRun || ui.gauntletRun.over || e.key !== runKey(runSlot(ui.gauntletRun))) return;
+    let tab = null; try { tab = JSON.parse(e.newValue || '{}').tab; } catch {}
+    if (tab === TAB_ID) return;
+    pendingRoll = null; cancelAnimationFrame(rollFrame); clearTimeout(rollFallback); ui.animating = false;
+    el.rollNumber.classList.remove('is-rolling');
+    [el.modalDraft, el.modalLoaded].forEach((m) => { if (m.open) m.close(); });
+    room = null; accounts = loadAccounts(); showLobbyView();
+    showToast('Gauntlet', 'Run moved', 'This run is open in another tab.');
+  });
+
   window.addEventListener('beforeunload', () => { if (ui.mode === 'online' && ui.roomCode) sendPacket('leave', { id: ui.myPeerId }); });
 
   // --- Boot ---
@@ -3717,9 +3850,12 @@
   }
 
   const cleanedUp = Object.keys(accounts).filter((key) => { const reset = migrateAccount(accounts[key]); saveAccounts(key); return reset; });
-  if (cleanedUp.length) showToast('Account updated', 'Long-haul progression synced', 'Your gold, record, shop items, and earned achievements were preserved.');
+  if (cleanedUp.length) showToast('Account updated', 'New progression', 'Your level, gold, achievements and unlocks carried over.');
 
   if (ui.inviteCode && resumeHostedRoom(ui.inviteCode)) runPendingClaim();
-  else if (activeAccount()) showLobbyView();
-  else showAuthView();
+  else if (activeAccount()) {
+    const open = sessionStorage.getItem(OPEN_RUN_KEY);
+    const slot = ui.inviteCode || ui.pendingClaim ? null : ['tier', 'daily'].find((x) => open === runKey(x));
+    if (!slot || !resumeRun(slot)) showLobbyView();
+  } else showAuthView();
 })();
