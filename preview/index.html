@@ -10,13 +10,13 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="finishes.css?v=1" />
-  <link rel="stylesheet" href="styles.css?v=launch-fixes1" />
+  <link rel="stylesheet" href="styles.css?v=motion-choice1" />
   <link rel="stylesheet" href="compact.css?v=3" />
-  <link rel="stylesheet" href="lobby.css?v=launch-fixes1" />
-  <link rel="stylesheet" href="cosmetics/effects.css?v=cosmetics1" />
-  <link rel="stylesheet" href="cosmetics/motion-backgrounds.css?v=showcase1" />
-  <link rel="stylesheet" href="cosmetics/motion-borders.css?v=storm-rails1" />
-  <link rel="stylesheet" href="cosmetics/motion-emblems.css?v=showcase1" />
+  <link rel="stylesheet" href="lobby.css?v=motion-choice1" />
+  <link rel="stylesheet" href="cosmetics/effects.css?v=motion-choice1" />
+  <link rel="stylesheet" href="cosmetics/motion-backgrounds.css?v=motion-choice1" />
+  <link rel="stylesheet" href="cosmetics/motion-borders.css?v=motion-choice1" />
+  <link rel="stylesheet" href="cosmetics/motion-emblems.css?v=motion-choice1" />
   <link rel="stylesheet" href="cosmetics/title-lettering.css?v=polish1" />
   <link rel="stylesheet" href="cosmetics/render.css?v=polish1" />
   <link rel="stylesheet" href="recovery.css?v=launch-fixes1" />
@@ -152,6 +152,11 @@
       </div>
 
       <div id="lobby-default-actions" class="modes">
+        <aside id="motion-notice" class="motion-notice" aria-label="Preview motion tip" hidden>
+          <p><strong>Motion paused.</strong> Preview follows your device’s Reduce Motion setting.</p>
+          <button id="btn-motion-settings" class="ghost-btn" type="button">Motion settings</button>
+          <button id="btn-motion-dismiss" class="icon-btn" type="button" aria-label="Dismiss motion tip">✕</button>
+        </aside>
         <div id="lobby-quick-start" class="lobby-quick-start" hidden>
           <p id="classic-first-rule"><strong>Classic:</strong> Your roll sets the next player’s limit. Roll a 1 and lose.</p>
           <button id="btn-classic-practice" class="secondary-btn" type="button" aria-describedby="classic-first-rule">Try Classic on this device · No wager</button>
@@ -189,6 +194,13 @@
               <button id="rule-perks" type="button" class="mini-seg is-active" data-rule="perks">Perks</button>
               <button id="rule-classic" type="button" class="mini-seg" data-rule="classic">Classic</button>
             </div>
+            <label class="dice-style-field" for="lobby-dice-style">
+              <span>Dice when hosting</span>
+              <select id="lobby-dice-style">
+                <option value="animated">Animated 3D</option>
+                <option value="classic">Classic numbers</option>
+              </select>
+            </label>
             <button id="btn-create-room" class="cta-btn" type="button">Create table</button>
             <form id="join-form" class="join-row" autocomplete="off">
               <input id="input-join-code" class="mono-num" type="text" maxlength="8" placeholder="Game code" aria-label="Game code" />
@@ -227,7 +239,10 @@
       <section class="summary-bar" aria-label="Match settings">
         <div class="summary-main">
           <span id="summary-text" class="mono-num">100g · 10× · Perks ON</span>
-          <span id="conn-label" class="muted-xs">Online</span>
+          <span class="summary-presence">
+            <span id="conn-label" class="muted-xs">Online</span>
+            <span id="table-dice-style-status" class="muted-xs" title="Dice style chosen by the host" hidden></span>
+          </span>
         </div>
         <div class="summary-actions">
           <button id="btn-table-index" class="chip" type="button" title="Open Collection &amp; Perk Index">Index</button>
@@ -235,7 +250,7 @@
         </div>
       </section>
 
-      <section id="wager-drawer" class="wager-drawer" hidden aria-label="Wager settings">
+      <section id="wager-drawer" class="wager-drawer" hidden aria-label="Table settings">
         <div id="wager-controls" class="wager-group">
           <div class="chip-row" role="group" aria-label="Gold presets">
             <button type="button" class="chip" data-wager="50">50g</button>
@@ -254,6 +269,14 @@
           <button id="btn-local-seats" class="chip" type="button" hidden>2P · +3rd</button>
           <a class="chip" href="help.html" target="_blank" rel="noopener">Rules &amp; help</a>
         </div>
+        <label id="table-dice-style-control" class="dice-style-field" for="table-dice-style" hidden>
+          <span>Dice for this table</span>
+          <select id="table-dice-style">
+            <option value="" disabled hidden>Each player’s setting</option>
+            <option value="animated">Animated 3D</option>
+            <option value="classic">Classic numbers</option>
+          </select>
+        </label>
       </section>
 
       <!-- 2–3 CoD-Style Calling Card Player Seats -->
@@ -357,6 +380,7 @@
       <div class="modal-tabs" role="tablist">
         <button type="button" role="tab" class="modal-tab" data-ptab="shop">Gold Shop</button>
         <button type="button" role="tab" class="modal-tab" data-ptab="perks">Perks</button>
+        <button type="button" role="tab" class="modal-tab" data-ptab="settings">Settings</button>
         <button type="button" role="tab" class="modal-tab is-active" data-ptab="cards">Backgrounds</button>
         <button type="button" role="tab" class="modal-tab" data-ptab="finishes">Dice &amp; Tables</button>
         <button type="button" role="tab" class="modal-tab" data-ptab="emblems">Emblems &amp; Borders</button>
@@ -429,13 +453,13 @@
   <script src="engine.js?v=launch-fixes1" defer></script>
   <script src="icons.js" defer></script>
   <script src="catalog.js?v=launch-fixes1" defer></script>
-  <script src="finishes.js?v=1" defer></script>
+  <script src="finishes.js?v=motion-choice1" defer></script>
   <script src="saves.js?v=launch-fixes1" defer></script>
   <script src="cloud-config.js?v=2" defer></script>
   <script src="cloud.js?v=launch-fixes1" defer></script>
   <script src="cosmetics/manifest.js?v=polish1" defer></script>
   <script src="cosmetics/render.js?v=cosmetics1" defer></script>
-  <script src="app.js?v=launch-fixes1" defer></script>
+  <script src="app.js?v=motion-choice1" defer></script>
   <script src="compact.js?v=2" defer></script>
 </body>
 </html>

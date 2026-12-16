@@ -1018,6 +1018,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [class*="fx-"], [class*="fx-"]::after { animation: none !important; }
+  :where(:root:not([data-preview-motion="on"])) [class*="fx-"],
+  :where(:root:not([data-preview-motion="on"])) [class*="fx-"]::after { animation: none !important; }
 }
 .motion-off [class*="fx-"], .motion-off [class*="fx-"]::after { animation: none !important; }

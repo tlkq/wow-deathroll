@@ -43,7 +43,7 @@ window.DR_TABLE = (() => {
       return list.some(x=>x[0]===id)&&a?.tableRewards?.includes(id)?id:list[0][0];
     });
   }
-  function mount(root,acct,save) {
+  function mount(root,acct,save,motionPaused=()=>false) {
     const trial=!acct, current=equipped(acct), chosen=trial?['garnet','felt']:[...current];
     let renderer,frame,closed=false,n=1000;
     root.innerHTML=`<div class="dr-fittings">
@@ -76,9 +76,11 @@ window.DR_TABLE = (() => {
       cancelAnimationFrame(frame);
       renderer.setLook(...chosen);
       renderer.setCeiling(n);
+      if(motionPaused()){renderer.tick(0);return;}
       renderer.hold();renderer.release(n===1000?476:n-1,.62,-1,true);
       let last=performance.now(),elapsed=0;
       function tick(now){
+        if(motionPaused()){renderer.setCeiling(n);renderer.tick(0);return;}
         const dt=Math.max(0,Math.min(.1,(now-last)/1000));last=now;elapsed+=dt;
         renderer.tick(dt);
         if(elapsed<1.42)frame=requestAnimationFrame(tick);

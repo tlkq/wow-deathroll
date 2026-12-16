@@ -316,6 +316,6 @@
 
 /* Optional FX are hidden and structural masks remain in their painted position. */
 @media (prefers-reduced-motion: reduce) {
-  .cosmetic-emblem-stack > [class^="fx-emblem-"] { animation: none !important; }
+  :where(:root:not([data-preview-motion="on"])) .cosmetic-emblem-stack > [class^="fx-emblem-"] { animation: none !important; }
 }
 .motion-off .cosmetic-emblem-stack > [class^="fx-emblem-"] { animation: none !important; }

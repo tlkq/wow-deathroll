@@ -23,6 +23,17 @@
 .lobby-nav button:hover { color: var(--text); }
 .modes { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .modes[hidden] { display: none; }
+.motion-notice {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
+  padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius-md);
+  background: var(--surface-2); color: var(--text-muted);
+}
+.motion-notice p { flex: 1 1 18ch; margin: 0; font-size: 12px; }
+.motion-notice strong { color: var(--text); }
+.motion-notice .ghost-btn { min-height: 36px; padding-inline: 8px; font-size: 12px; }
+#preview-motion, #preview-dice-style { max-width: 14rem; }
+#preview-motion-detail, #dice-style-detail { margin-top: 5px; }
+.motion-off .dr-stage [data-try] { display: none; }
 .lobby-quick-start {
   display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
   gap: 8px 14px; padding: 9px 11px; border: 1px solid var(--border);
@@ -47,6 +58,11 @@
 .mode-track::-webkit-scrollbar { display: none; }
 .mode-panel { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; display: flex; flex-direction: column; gap: 12px; padding: 0 14px 14px; overflow: hidden; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); }
 #daily-gauntlet-slot { display: flex; flex-direction: column; gap: 12px; }
+.dice-style-field { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; color: var(--text-muted); font-size: 13px; font-weight: 600; }
+.dice-style-field select { min-height: 44px; max-width: 100%; padding: 0 9px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-2); color: var(--text); font: inherit; }
+.dice-style-field select:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 2px; }
+.summary-presence { white-space: nowrap; }
+#table-dice-style-status::before { content: "· "; }
 
 /* The scene is the mode: dark on the left for words, the place itself on the right. */
 .mode-scene { margin: 0 -14px; min-height: 122px; padding: 14px; display: flex; flex-direction: column; justify-content: flex-end; gap: 3px; color: #fbf3e2; background: linear-gradient(180deg, #0000 25%, #0c0907d9), linear-gradient(90deg, #0c0907d9, #0c090759 55%, #0000 80%), var(--scene) right center / cover no-repeat #14100c; transition: background-image .25s ease; }
@@ -145,6 +161,7 @@
 .perk-callout { color: var(--text); font-weight: 600; animation: said-in .16s ease-out; }
 @keyframes said-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .perk-callout { animation: none; } }
+.motion-off .perk-callout { animation: none; }
 
 .perks-scroll.is-grid .perk-chip { height: var(--chip-h); min-height: 0; overflow: hidden; }
 .perks-scroll.is-grid .perk-chip strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }

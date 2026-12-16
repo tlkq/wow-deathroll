@@ -304,8 +304,8 @@
   to { background-position: left center, right center, var(--flow-to) center; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .cosmetic-border:has(> .fx-border-stormforged-1)::before,
-  .cosmetic-border:has(> .fx-border-stormforged-1)::after { animation: none; }
+  :where(:root:not([data-preview-motion="on"])) .cosmetic-border:has(> .fx-border-stormforged-1)::before,
+  :where(:root:not([data-preview-motion="on"])) .cosmetic-border:has(> .fx-border-stormforged-1)::after { animation: none; }
 }
 .motion-off .cosmetic-border:has(> .fx-border-stormforged-1)::before,
 .motion-off .cosmetic-border:has(> .fx-border-stormforged-1)::after { animation: none; }
@@ -392,12 +392,8 @@
 %3C/g%3E%3C/svg%3E");
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .cosmetic-border:has(> .fx-border-celestial-1)::after { animation: celestial-index-wheel 5.6s linear infinite; }
-  .fx-border-celestial-1::before { animation: celestial-inner-gimbal 4.3s linear infinite; }
-  .motion-off .cosmetic-border:has(> .fx-border-celestial-1)::after,
-  .motion-off .fx-border-celestial-1::before { animation: none; }
-}
+  :where(body:not(.motion-off)) .cosmetic-border:has(> .fx-border-celestial-1)::after { animation: celestial-index-wheel 5.6s linear infinite; }
+  :where(body:not(.motion-off)) .fx-border-celestial-1::before { animation: celestial-inner-gimbal 4.3s linear infinite; }
 @keyframes celestial-index-wheel {
   from { transform: translateX(-50%) rotate(-13deg); }
   to { transform: translateX(-50%) rotate(347deg); }

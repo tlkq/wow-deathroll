@@ -6,12 +6,12 @@
   <meta name="robots" content="noindex, nofollow" />
   <title>Cosmetics fitting room · Deathroll Preview</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect width='28' height='28' rx='6' fill='%23181715'/%3E%3Cpath d='M14 3.5L23.5 9V19L14 24.5L4.5 19V9L14 3.5Z' fill='none' stroke='%23d9a441' stroke-width='2'/%3E%3Ccircle cx='14' cy='14' r='3.4' fill='%23d9a441'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="styles.css" />
-  <link rel="stylesheet" href="lobby.css" />
-  <link rel="stylesheet" href="cosmetics/effects.css" />
-  <link rel="stylesheet" href="cosmetics/motion-backgrounds.css?v=showcase1" />
-  <link rel="stylesheet" href="cosmetics/motion-borders.css?v=storm-rails1" />
-  <link rel="stylesheet" href="cosmetics/motion-emblems.css?v=showcase1" />
+  <link rel="stylesheet" href="styles.css?v=motion-choice1" />
+  <link rel="stylesheet" href="lobby.css?v=motion-choice1" />
+  <link rel="stylesheet" href="cosmetics/effects.css?v=motion-choice1" />
+  <link rel="stylesheet" href="cosmetics/motion-backgrounds.css?v=motion-choice1" />
+  <link rel="stylesheet" href="cosmetics/motion-borders.css?v=motion-choice1" />
+  <link rel="stylesheet" href="cosmetics/motion-emblems.css?v=motion-choice1" />
   <link rel="stylesheet" href="cosmetics/title-lettering.css?v=polish1" />
   <link rel="stylesheet" href="cosmetics/render.css?v=polish1" />
   <link rel="stylesheet" href="cosmetics/fitting.css" />
@@ -19,7 +19,7 @@
   <script src="icons.js" defer></script>
   <script src="cosmetics/manifest.js?v=polish1" defer></script>
   <script src="cosmetics/render.js" defer></script>
-  <script src="cosmetics/fitting.js" defer></script>
+  <script src="cosmetics/fitting.js?v=motion-choice1" defer></script>
 </head>
 <body class="fitting-room">
   <main class="fitting-shell">
@@ -39,7 +39,7 @@
       <section class="fitting-stage" aria-labelledby="fitting-stage-title">
         <div class="fitting-stage-head">
           <h2 id="fitting-stage-title">Card preview</h2>
-          <label class="fitting-motion"><input id="fit-motion-off" type="checkbox" /> Motion off</label>
+          <label class="fitting-motion"><input id="fit-motion-off" type="checkbox" /> <span id="fit-motion-label">Motion off</span></label>
         </div>
         <div class="fitting-viewport" id="fit-viewport">
           <div id="fit-card-slot" class="fitting-card-slot"></div>

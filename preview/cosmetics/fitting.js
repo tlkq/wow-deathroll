@@ -73,15 +73,24 @@
   const initialSize = radio.find((input) => input.value === params.get('size'));
   if (initialSize) initialSize.checked = true;
   const OSReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const motionKey = 'wow_deathroll_preview_motion_v1'; // Same Preview-local preference as the game.
   let optedOut = false;
   function syncMotion() {
-    motion.disabled = OSReducedMotion.matches;
-    motion.checked = OSReducedMotion.matches || optedOut;
-    motion.parentElement.title = OSReducedMotion.matches ? 'Your device is set to reduce motion.' : '';
+    let saved = null;
+    try { saved = localStorage.getItem(motionKey); } catch {}
+    const offInSettings = saved === 'off';
+    const offOnDevice = saved !== 'on' && OSReducedMotion.matches;
+    motion.disabled = offInSettings || offOnDevice;
+    motion.checked = motion.disabled || optedOut;
+    $('fit-motion-label').textContent = offInSettings ? 'Off in Settings' : offOnDevice ? 'Off on device' : 'Motion off';
+    motion.parentElement.title = offInSettings ? 'Motion is off in Preview Settings.'
+      : offOnDevice ? 'Preview follows your device’s Reduce Motion setting.' : '';
+    document.documentElement.dataset.previewMotion = motion.checked ? 'off' : 'on';
     document.body.classList.toggle('motion-off', motion.checked);
   }
   motion.addEventListener('change', () => { optedOut = motion.checked; syncMotion(); });
   OSReducedMotion.addEventListener('change', syncMotion);
+  window.addEventListener('storage', (e) => { if (e.key === motionKey) syncMotion(); });
   syncMotion();
 
   const card = document.createElement('div');

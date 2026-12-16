@@ -20,7 +20,8 @@
 .cosmetic-bg-stack > .fx-background-maelstrom-1,
 .cosmetic-bg-stack > .fx-background-maelstrom-2 { opacity: 0; }
 
-@media (prefers-reduced-motion: no-preference) {
+/* Both the game and the fitting room set .motion-off before drawing
+   the previewed layers. The game can also opt in against the OS setting. */
   /* Additive accents are cut to the active part of the scene and stay
      inside the background stacking context, under the name and perks. */
   :where(body:not(.motion-off)) .cosmetic-bg-stack:has(> .fx-background-karazhan-1)::after,
@@ -602,4 +603,3 @@
     69% { opacity: .78; }
     87% { opacity: .42; }
   }
-}
