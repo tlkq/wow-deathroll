@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deathroll · The Last Wager</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 24%,#362016,#0e0907 78%);color:#ffedc9;min-height:100svh;font:16px Georgia,serif}
+main{width:min(780px,96%);margin:auto;padding:clamp(18px,5vh,60px) 0;text-align:center}
+h1{font-size:clamp(32px,6vw,52px);font-weight:400;margin:9px 0 18px}
+small{color:#d99459;font:600 11px system-ui;letter-spacing:.24em;text-transform:uppercase}
+canvas{display:block;width:100%;aspect-ratio:1.65;border-radius:14px;border:1px solid #a77b42;box-shadow:0 14px 42px #0007;cursor:pointer;touch-action:pan-y}
+nav,footer{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px;margin:18px auto}
+button{font:600 16px Georgia;color:#efdbb5;background:#241610;border:1px solid #594b3d;min-height:44px;padding:9px 16px;border-radius:8px;cursor:pointer}
+button[aria-pressed=true]{background:linear-gradient(#ffe5a5,#ce934e);color:#18171d;border-color:#ffdf94}
+label,a,p{font:14px system-ui;color:#ceb39b}label{display:flex;gap:6px;align-items:center}input{accent-color:#edaa54;width:18px;height:18px}footer{gap:24px}a{color:#d9bb86}p{margin:15px 0}
+@media(max-width:600px){canvas{aspect-ratio:1.32}button{padding:10px 17px}nav{max-width:350px}}
+</style>
+<main><small>Deathroll &nbsp; ✦ &nbsp; Roll preview</small><h1>The Last Wager</h1>
+<canvas aria-label="Roll animation. Tap to replay." tabindex="0" role="button"></canvas>
+<p>Tap to replay. Swipe left or right to bank the throw.</p>
+<nav><button>D20</button><button>D10</button><button>D8</button><button>D6</button><button>Mug</button><button>Coin</button><button>Fatal 1</button><button>Fatal D20</button></nav>
+<footer><label><input type="checkbox">Quick roll</label><a href="roll-comparison.html">Earlier comparison</a></footer>
+</main>
+<script src="wager-dice.js?v=1"></script>
+<script>
+const table=document.querySelector('canvas'), controls=[...document.querySelectorAll('button')], speed=document.querySelector('input');
+const scenarios=[[1000,476],[10,10],[8,7],[6,5],[3,2],[2,2],[2,1],[1000,1]];
+let roller, selected=0, pending=0;
+try { roller=DR_DICE.createRoller(table,{manual:true,still:true}); }
+catch(e){document.querySelector('p').textContent='This demo needs WebGL 2. Try opening it in Safari or Chrome.';throw e;}
+function play(index,side){
+  cancelAnimationFrame(pending);
+  selected=index;
+  controls.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
+  const [n,v]=scenarios[index],quick=speed.checked;
+  roller.setCeiling(n);
+  const dir=side ?? (Math.random()-.5)*1.65;
+  let elapsed=0, last=performance.now(), held=false, released=false, lifted=false;
+  function draw(now){
+    const dt=Math.max(0,Math.min(.1,(now-last)/1000));last=now;elapsed+=dt;
+    if(!held && elapsed>.18){held=true;roller.hold()}
+    if(!released && elapsed>(quick ? .25 : .68)){released=true;roller.release(v,dir,-1,quick)}
+    if(!lifted && !quick && n<=3 && elapsed>1.27){lifted=true;roller.whip()}
+    roller.tick(dt);
+    if(elapsed<3.65 || roller.state.mode!=='shown')pending=requestAnimationFrame(draw);
+  }
+  pending=requestAnimationFrame(draw);
+}
+controls.forEach((b,i)=>b.onclick=()=>play(i));
+speed.onchange=()=>play(selected);
+let start;
+table.onpointerdown=e=>{
+  if(!e.isPrimary)return;
+  table.setPointerCapture(e.pointerId);start=e.clientX;
+};
+table.onpointercancel=()=>{start=undefined};
+table.onpointerup=e=>{
+  if(!e.isPrimary || start===undefined)return;
+  const diff=e.clientX-start;start=undefined;
+  play(selected,Math.abs(diff)<12?undefined:Math.max(-1,Math.min(1,diff/90)));
+};
+table.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();play(selected)}};
+window.addEventListener('resize',()=>requestAnimationFrame(()=>roller.tick(0)));
+play(0);
+</script></html>
