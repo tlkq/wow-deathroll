@@ -2629,3 +2629,116 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   #btn-roll-hint { display: none; }
   input:not([type='checkbox']):not([type='radio']):not([type='range']), select, textarea { font-size: 16px !important; }
 }
+
+.desk-log-title {display:none}
+.table-rail {display:contents}
+.table-rail .log-card {order:1}
+/* Wide screens keep the roll, actions and table history in view together. */
+@media (min-width: 900px) and (min-height: 520px) and (hover: hover),
+       (min-width: 1100px) and (min-height: 600px) {
+  .shell { --desk-gap:clamp(8px,1.4dvh,16px); padding:var(--desk-gap) clamp(14px,2vw,32px); gap:var(--desk-gap); max-width:1120px; }
+  .topbar { padding:7px 12px; flex:none; }
+  .top-left,.top-right { gap:9px; }
+  .shell:has(.table-view:not([hidden])) {
+    max-width: min(1420px, calc(113dvh + 430px));
+    height:100dvh;
+  }
+  .table-view {
+    flex:1;min-height:0;display:grid;position:relative;
+    grid-template-columns:minmax(0,1fr) clamp(338px,32%,430px);
+    grid-template-rows:auto auto minmax(0,1fr) auto;
+    grid-template-areas:"summary side" "wager side" "stage side" "dock side";
+    column-gap:clamp(12px,1.35vw,22px);row-gap:0;
+  }
+  .summary-bar {grid-area:summary;align-self:start;margin-bottom:var(--desk-gap);padding:6px 14px}
+  .summary-main {font-size:13px;gap:12px}
+  .wager-drawer {grid-area:wager;flex-flow:row wrap;align-items:center;justify-content:space-between;margin-bottom:var(--desk-gap)}
+  .table-rail {grid-area:side;display:flex;flex-direction:column;gap:var(--desk-gap);min-height:0;min-width:0}
+  .seats-row {gap:10px;flex:none}
+  .stage {grid-area:stage;min-height:0;gap:8px;padding:12px 16px}
+  .stage-meta {font-size:15px; padding-bottom:8px}
+  .meta-key {font-size:11px;letter-spacing:.09em}
+  .turn-banner {font-size:15px;color:var(--text)}
+  .roll-center {display:flex;flex-direction:column;justify-content:center;min-height:0;flex:1;gap:6px}
+  .dice-tray {flex:1;min-height:0;display:grid;place-items:center}
+  .has-dice .dice-tray {display:block;height:auto;margin:0 -16px}
+  .roll-subline {margin:0;font-size:13px}
+  .action-dock {grid-area:dock;position:relative;bottom:auto;padding:var(--desk-gap) 0 0;gap:7px}
+  .roll-btn {min-height:clamp(46px,6.9dvh,68px);font-size:18px}
+  .perks-scroll.is-grid .perk-chip {padding:7px 6px;gap:4px}
+  .perks-scroll.is-grid .perk-chip strong {font-size:12px}
+  .perks-scroll.is-grid .perk-chip-meta {font-size:11px}
+  .perks-scroll.is-grid .perk-ico {width:32px;height:32px}
+  .build-line {padding:5px 9px;gap:8px}
+  .perk-callout {position:absolute;bottom:calc(100% + 76px);left:10px;max-width:35%;padding:5px 8px;background:var(--surface);box-shadow:var(--shadow-sm);overflow-wrap:anywhere;max-height:15dvh;overflow:auto}
+  .action-dock:has(.perk-tooltip:not([hidden])) .perk-callout {visibility:hidden}
+  .perk-tooltip {max-height:min(46dvh,400px)}
+  .perks-scroll.is-grid {gap:8px}
+  .action-dock:has(.perks-scroll.is-overflow) .perks-scroll.is-overflow > * {flex:1 0 86px}
+  .chat-log {overscroll-behavior:contain}
+  .stage:not(.has-dice) .roll-number {max-width:100%;font-size:clamp(56px,min(10vw,11dvh),116px)}
+  .table-view > * {min-width:0}
+  .seats-row .calling-card {min-height:clamp(72px,10.5dvh,100px)}
+  .seats-row .cc-name {font-size:15px}
+  .seats-row .cc-right {min-width:0;max-width:44%}
+  .seats-row .cc-perks {flex-wrap:wrap;max-width:140px}
+  #view-lobby .panel-card {gap:12px}
+  #lobby-default-actions {display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:stretch}
+  #daily-board {grid-column:2;grid-row:1 / span 2}
+  #lobby-default-actions .lobby-foot {grid-column:1/-1}
+  #lobby-default-actions .mode-box {justify-content:center}
+  #view-auth .starter-card-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
+  #view-auth .emblem-picker {grid-template-columns:repeat(8,minmax(0,1fr))}
+  .shell:has(#view-auth:not([hidden])) {max-width:790px}
+  #view-auth .panel-card {gap:12px}
+  @media (max-height:700px) {
+    #form-signup {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px 16px}
+    #form-signup > div, #signup-error {grid-column:1/-1}
+    #form-signup > label {grid-column:1}
+    #form-signup > .cta-btn {grid-column:2;grid-row:4;align-self:end;min-height:42px}
+    #view-auth .panel-card {gap:9px;padding:10px 14px}
+    #view-lobby .panel-card {gap:8px;padding:10px}
+    #lobby-default-actions {gap:8px}
+    #lobby-default-actions .mode-box {padding:9px;gap:7px}
+  }
+  @media (max-height:800px){
+    .shell {--desk-gap:8px}
+    .stage {gap:5px;padding-block:8px}
+    .stage-meta {padding-bottom:5px;font-size:13px}
+    .roll-center {gap:4px}
+    .roll-subline {font-size:12px}
+    .action-dock {gap:5px}
+    .perks-scroll.is-grid .perk-chip {gap:2px;padding:4px;min-height:64px}
+    .perks-scroll.is-grid .perk-chip strong {font-size:11px}
+    .perks-scroll.is-grid .perk-chip-meta {font-size:10px}
+    .perks-scroll.is-grid .perk-ico {width:25px;height:25px}
+    .perk-callout {bottom:calc(100% + 62px)}
+    .roll-btn {min-height:44px}
+    .build-line {padding-block:3px}
+  }
+  .log-card {flex:1;display:flex;flex-direction:column;min-height:0}
+  .desk-log-title {display:block;font:700 13px var(--font-display);letter-spacing:.065em;color:var(--text);padding:11px 14px;border-bottom:1px solid var(--border)}
+  .chat-log {flex:1 1 0;min-height:0;height:auto;padding:12px 14px;gap:7px;font-size:12px;overflow-wrap:anywhere;scrollbar-width:thin}
+  .chat-log li {flex:none}
+  .chat-form input {font-size:13px;padding:12px}
+  .chat-form {flex:none}
+  .send-btn {padding-inline:16px}
+  @media (max-height:650px){
+    .topbar {padding-block:4px;min-height:40px}
+    .summary-bar {padding-block:4px}
+    #lobby-default-actions .mode-box {padding:7px;gap:5px}
+    .card-edit-hint {display:none}
+    .stage {gap:4px;padding-block:6px}
+    .stage-meta {padding-bottom:3px}
+    .turn-banner {font-size:13px}
+    .roll-center {gap:3px}
+    .boss-rule {padding:4px 8px;max-height:50px;overflow-y:auto}
+    .decay-wrap {gap:2px}
+    .roll-btn {min-height:40px}
+    .perk-callout {bottom:calc(100% + 56px)}
+    .perks-scroll.is-grid .perk-chip {min-height:57px;padding:3px;gap:2px}
+    .perks-scroll.is-grid .perk-chip .perk-ico {height:21px;width:21px}
+    .wager-drawer {padding:5px;gap:5px}
+    .wager-drawer .chip {font-size:11px;padding:4px 5px}
+  }
+}
