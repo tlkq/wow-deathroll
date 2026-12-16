@@ -1,8 +1,67 @@
-/* All cosmetic motion lives here. transform and opacity only. One block per piece. */
+/* Molten Core — currents crest below the stationary iron. */
+.fx-background-molten-1 { mix-blend-mode: screen; opacity: .22; animation: fx-background-molten-1 8s ease-in-out infinite; }
+@keyframes fx-background-molten-1 {
+  0%, 100% { transform: translateX(-3%); opacity: 0; }
+  44% { opacity: .58; }
+  92% { transform: translateX(4%); opacity: 0; }
+}
 
-@keyframes fx-border-example-1 { 50% { opacity: .55; } }
-.fx-border-example-1 { animation: fx-border-example-1 6s ease-in-out infinite; }
+/* The Frozen Throne — distant lightning, foreground flurries. */
+.fx-background-frozenthrone-1 { mix-blend-mode: screen; opacity: .12; animation: fx-background-frozenthrone-1 11s ease-in-out infinite; }
+.fx-background-frozenthrone-2 { opacity: .48; animation: fx-background-frozenthrone-2 7s linear infinite; }
+@keyframes fx-background-frozenthrone-1 {
+  0%, 55%, 75%, 100% { opacity: 0; }
+  61% { opacity: .96; }
+  64% { opacity: .25; }
+  67% { opacity: .57; }
+}
+@keyframes fx-background-frozenthrone-2 {
+  0%, 100% { opacity: 0; }
+  0% { transform: translate(7%, -35%); }
+  22%, 74% { opacity: .65; }
+  100% { transform: translate(-7%, 36%); }
+}
 
-/* Keep this last: every piece must look finished when motion is off. */
-@media (prefers-reduced-motion: reduce) { [class*='fx-'] { animation: none !important; } }
-.motion-off [class*='fx-'] { animation: none !important; }
+/* Ragnaros Flame */
+.fx-emblem-flame-1 { transform-origin: 35% 48%; mix-blend-mode: screen; animation: fx-emblem-flame-1 4.6s ease-in-out infinite; }
+@keyframes fx-emblem-flame-1 {
+  0%, 100% { transform: scale(.98); opacity: .3; }
+  33% { transform: skewX(-5deg) scaleY(1.05); opacity: .86; }
+  71% { transform: skewX(4deg) scaleY(.95); opacity: .52; }
+}
+
+/* Dark Iron Forge — the second nine-slice shares the corner anchors. */
+.fx-border-darkiron-1::after {
+  content: ""; position: absolute; inset: -13px -30px;
+  border-image: url("borders/darkiron/seams.webp") 57 111 / 13px 30px / 2px 4px stretch;
+  mix-blend-mode: plus-lighter; opacity: .4;
+  animation: fx-border-darkiron-1 6.8s ease-in-out infinite;
+}
+@keyframes fx-border-darkiron-1 { 0%, 100% { opacity: 0; } 46% { opacity: 1; } 62% { opacity: .64; } }
+
+/* Shadowflame Crown — keep the upper jaw anchored during the breath. */
+.fx-border-shadowflame-1, .fx-border-nightfin-1 { border-width: 0 !important; }
+.fx-border-shadowflame-1 { transform-origin: 70% 0; animation: fx-border-shadowflame-1 9s ease-in-out infinite; }
+.fx-border-shadowflame-2 { mix-blend-mode: plus-lighter; animation: fx-border-shadowflame-2 9s ease-in-out infinite; }
+.fx-border-shadowflame-3 { opacity: 0; transform-origin: right center; animation: fx-border-shadowflame-3 9s ease-in-out infinite; }
+@keyframes fx-border-shadowflame-1 { 45% { transform: skewX(-2.4deg); } 72% { transform: skewX(1deg); } }
+@keyframes fx-border-shadowflame-2 { 0%, 100% { opacity: .15; } 40%, 61% { opacity: 1; } }
+@keyframes fx-border-shadowflame-3 {
+  0%, 43%, 71%, 100% { opacity: 0; transform: scale(.1) rotate(-8deg); }
+  51% { opacity: 1; transform: scale(.86) rotate(-10deg); }
+  59% { opacity: .94; transform: scale(1) rotate(-4deg); }
+  69% { opacity: 0; transform: translateX(-5px) scale(1.1,.6); }
+}
+
+/* Nightfin — the fin follows the mane a beat later. */
+.fx-border-nightfin-2 { mix-blend-mode: plus-lighter; animation: fx-border-nightfin-2 5.5s ease-in-out infinite; }
+.fx-border-nightfin-3 { transform-origin: left center; animation: fx-border-nightfin-3 7s ease-in-out infinite; }
+.fx-border-nightfin-4 { transform-origin: center bottom; animation: fx-border-nightfin-4 7s -5.5s ease-in-out infinite; }
+@keyframes fx-border-nightfin-2 { 50% { opacity: .12; } }
+@keyframes fx-border-nightfin-3 { 50% { transform: skewY(-1.5deg) scaleX(1.04); opacity: .67; } }
+@keyframes fx-border-nightfin-4 { 50% { transform: skewX(8deg) scaleY(.9); opacity: .74; } }
+
+@media (prefers-reduced-motion: reduce) {
+  [class*="fx-"], [class*="fx-"]::after { animation: none !important; }
+}
+.motion-off [class*="fx-"], .motion-off [class*="fx-"]::after { animation: none !important; }

@@ -1,19 +1,242 @@
 {
-  "_help": "src paths are relative to art/cosmetics. layers are drawn in order, above base. class is optional and lives in effects.css. Example entries can be deleted once real pieces exist.",
   "backgrounds": [
-    { "id": "example", "name": "Example (current art)", "tier": "common", "base": "../../assets/cards/ironforge.webp", "focus": "60% 50%", "layers": [] }
+    {
+      "id": "goldshire",
+      "name": "Goldshire Hearth",
+      "tier": "common",
+      "base": "backgrounds/goldshire/base.webp",
+      "layers": []
+    },
+    {
+      "id": "duskwood",
+      "name": "Duskwood Lantern",
+      "tier": "uncommon",
+      "base": "backgrounds/duskwood/base.webp",
+      "layers": []
+    },
+    {
+      "id": "dalaran",
+      "name": "Arcane Dalaran",
+      "tier": "rare",
+      "base": "backgrounds/dalaran/base.webp",
+      "layers": []
+    },
+    {
+      "id": "molten",
+      "name": "Molten Core",
+      "tier": "epic",
+      "base": "backgrounds/molten/base.webp",
+      "layers": [
+        {
+          "src": "backgrounds/molten/flow.webp",
+          "class": "fx-background-molten-1"
+        }
+      ]
+    },
+    {
+      "id": "frozenthrone",
+      "name": "The Frozen Throne",
+      "tier": "legendary",
+      "base": "backgrounds/frozenthrone/base.webp",
+      "layers": [
+        {
+          "src": "backgrounds/frozenthrone/lightning.webp",
+          "class": "fx-background-frozenthrone-1"
+        },
+        {
+          "src": "backgrounds/frozenthrone/snow.webp",
+          "class": "fx-background-frozenthrone-2"
+        }
+      ]
+    }
   ],
   "emblems": [
-    { "id": "example", "name": "Example (current art)", "tier": "common", "base": "../../assets/emblems/axe.webp", "layers": [] }
+    {
+      "id": "axe",
+      "name": "Battleaxe",
+      "tier": "common",
+      "base": "emblems/axe/base.svg",
+      "layers": []
+    },
+    {
+      "id": "hammer",
+      "name": "Light Hammer",
+      "tier": "rare",
+      "base": "emblems/hammer/base.webp",
+      "layers": []
+    },
+    {
+      "id": "flame",
+      "name": "Ragnaros Flame",
+      "tier": "legendary",
+      "base": "emblems/flame/base.webp",
+      "layers": [
+        {
+          "src": "emblems/flame/fire.webp",
+          "class": "fx-emblem-flame-1"
+        }
+      ]
+    }
   ],
   "borders": [
     {
-      "id": "example", "name": "Example border", "tier": "common",
-      "_help": "slice is in source pixels, width and outset in CSS pixels, all as top right bottom left. repeat is stretch or round.",
-      "edge": { "src": "example/edge.svg", "slice": [18, 30, 18, 30], "width": [6, 10, 6, 10], "outset": [0, 0, 0, 0], "repeat": "stretch" },
+      "id": "oak",
+      "name": "Goldshire Oak",
+      "tier": "common",
+      "edge": {
+        "src": "borders/oak/edge.webp",
+        "width": [
+          17,
+          22,
+          11,
+          22
+        ],
+        "slice": [
+          51,
+          66,
+          33,
+          66
+        ],
+        "outset": [
+          2,
+          4,
+          2,
+          4
+        ],
+        "repeat": "stretch"
+      }
+    },
+    {
+      "id": "darkiron",
+      "name": "Dark Iron Forge",
+      "tier": "rare",
+      "edge": {
+        "src": "borders/darkiron/edge.webp",
+        "width": [
+          13,
+          30,
+          13,
+          30
+        ],
+        "slice": [
+          57,
+          111,
+          57,
+          111
+        ],
+        "outset": [
+          2,
+          4,
+          2,
+          4
+        ],
+        "repeat": "stretch",
+        "class": "fx-border-darkiron-1"
+      }
+    },
+    {
+      "id": "shadowflame",
+      "name": "Shadowflame Crown",
+      "tier": "legendary",
+      "edge": {
+        "src": "borders/shadowflame/edge.webp",
+        "width": [
+          32,
+          209,
+          18,
+          122
+        ],
+        "slice": [
+          96,
+          627,
+          54,
+          366
+        ],
+        "outset": [
+          18,
+          10,
+          8,
+          2
+        ],
+        "repeat": "stretch",
+        "class": "fx-border-shadowflame-1"
+      },
       "pieces": [
-        { "src": "example/corner.svg", "at": "top left", "w": 20, "h": 20, "x": -3, "y": -3 },
-        { "src": "example/corner.svg", "at": "bottom right", "w": 20, "h": 20, "x": -3, "y": -3, "class": "fx-border-example-1" }
+        {
+          "src": "borders/shadowflame/eye.webp",
+          "at": "top right",
+          "w": 8,
+          "h": 5,
+          "x": 123,
+          "y": -9.7,
+          "class": "fx-border-shadowflame-2"
+        },
+        {
+          "src": "borders/shadowflame/breath.webp",
+          "at": "top right",
+          "w": 56,
+          "h": 13,
+          "x": 131,
+          "y": -6,
+          "class": "fx-border-shadowflame-3"
+        }
+      ]
+    },
+    {
+      "id": "nightfin",
+      "name": "Nightfin",
+      "tier": "legendary",
+      "edge": {
+        "src": "borders/nightfin/edge.webp",
+        "width": [
+          32,
+          209,
+          18,
+          122
+        ],
+        "slice": [
+          96,
+          627,
+          54,
+          366
+        ],
+        "outset": [
+          18,
+          10,
+          8,
+          2
+        ],
+        "repeat": "stretch",
+        "class": "fx-border-nightfin-1"
+      },
+      "pieces": [
+        {
+          "src": "borders/nightfin/eye.webp",
+          "at": "top right",
+          "w": 8,
+          "h": 5,
+          "x": 124,
+          "y": -4.3,
+          "class": "fx-border-nightfin-2"
+        },
+        {
+          "src": "borders/nightfin/mane.webp",
+          "at": "top right",
+          "w": 75.4,
+          "h": 28,
+          "x": 50.5,
+          "y": -18,
+          "class": "fx-border-nightfin-3"
+        },
+        {
+          "src": "borders/nightfin/fin.webp",
+          "at": "top right",
+          "w": 54,
+          "h": 20,
+          "x": 2.8,
+          "y": -18,
+          "class": "fx-border-nightfin-4"
+        }
       ]
     }
   ]

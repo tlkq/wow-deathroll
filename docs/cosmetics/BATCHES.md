@@ -2,7 +2,7 @@
 
 Do the first unticked batch, then stop. Directions for every piece are in `ITEMS.md`.
 
-- [ ] **1. Samples, one or more from every kind** (12)
+- [x] **1. Samples, one or more from every kind** (12)
   - Finish the approved pieces: emblem `hammer`, background `dalaran`, borders `shadowflame` and `nightfin`.
   - Backgrounds: `goldshire`, `duskwood`, `molten`, `frozenthrone`
   - Emblems: `axe`, `flame`
