@@ -13,18 +13,91 @@ function grain(g, x, y, w, h, base, dark, light, vertical) {
   g.restore(); g.globalAlpha = 1;
 }
 function tableTex() { return canvasTex(1536, 1536, (g, W, H) => { const n = 6, ph = H / n; for (let i = 0; i < n; i++) { const b = ['#4a3627', '#524030', '#443224', '#55412f', '#483426', '#4e3b2b'][i]; grain(g, 0, i * ph, W, ph, b, '#1a110b', '#8d7052', false); const s = g.createLinearGradient(0, i * ph, 0, (i + 1) * ph); s.addColorStop(0, 'rgba(255,222,180,.16)'); s.addColorStop(0.05, 'rgba(0,0,0,0)'); s.addColorStop(0.93, 'rgba(0,0,0,0)'); s.addColorStop(1, 'rgba(0,0,0,.6)'); g.fillStyle = s; g.fillRect(0, i * ph, W, ph); g.fillStyle = '#140b06'; g.fillRect(0, (i + 1) * ph - 5, W, 5); const jx = [430, 1120, 760, 260, 1290, 620][i]; g.fillRect(jx, i * ph, 4, ph); for (const q of [-26, 30]) for (const r of [0.22, 0.78]) { g.fillStyle = '#17110d'; g.beginPath(); g.arc(jx + q, (i + r) * ph, 7, 0, TAU); g.fill(); g.fillStyle = 'rgba(255,220,170,.35)'; g.beginPath(); g.arc(jx + q - 2, (i + r) * ph - 2, 2.4, 0, TAU); g.fill(); } } 
-  g.globalAlpha = 0.16; g.strokeStyle = '#120a05'; for (const [x, y, r] of [[520, 610, 92], [1010, 1040, 88]]) { g.lineWidth = 11; g.beginPath(); g.arc(x, y, r, 0.3, 5.4); g.stroke(); } g.globalAlpha = 1; }); }
+
+  // Worn oak. The grain bends around knots, with scoring marks cut through the finish.
+  for(let i=0;i<1950;i++){
+    const y=rnd(460,1080), x=rnd(280,1130), span=rnd(30,480);
+    g.beginPath();
+    for(let j=0;j<32;j++){
+      const u=x+j*span/32;
+      let drift=1.9*Math.sin(.04*u+y*.27)+2*Math.sin(.013*u+y*.053);
+      for(const [a,b] of [[583,839],[978,666],[782,962]]){
+        const dy=y-b;drift+=dy*1.7*Math.exp(-(((u-a)/74)**2+(dy/27)**2));
+      }
+      g.lineTo(u,y+drift);
+    }
+    g.strokeStyle=i%3?'rgba(19,6,2,.18)':'rgba(250,182,104,.13)';
+    g.lineWidth=rnd(.4,1.9);g.stroke();
+  }
+  function cut(x,y,dx,dy,w){
+    for(const offset of [1.6,0]){
+      g.fillStyle=offset?'#dda06492':'#160905e0';g.beginPath();
+      g.moveTo(x,y+offset);g.lineTo(x+dx*.54+w,y+dy*.52+offset+w*.4);
+      g.lineTo(x+dx,y+dy+offset);g.lineTo(x+dx*.47-w,y+dy*.48+offset-w*.4);g.fill();
+    }
+  }
+  for(let i=0;i<200;i++)cut(rnd(380,1160),rnd(490,1090),rnd(-36,56),rnd(-15,20),rnd(.1,.75));
+  g.save();g.translate(544,672);g.rotate(-.18);
+  for(let i=0;i<4;i++)cut(i*12,rnd(-4,2),rnd(-6,4),rnd(42,54),2.1);
+  cut(-13,40,69,-36,2.3);g.restore();
+  for(const [x,y] of [[964,862],[579,603]]){
+    for(let i=0;i<35;i++){
+      g.strokeStyle='rgba(21,5,1,.064)';g.lineWidth=rnd(1,6);g.beginPath();
+      const a=rnd(0,TAU);g.arc(x,y,rnd(70,81),a,a+rnd(.3,2.6));g.stroke();
+    }
+  }
+
+}); }
 function staveTex() { return canvasTex(2048, 512, (g, W, H) => { const n = 14, w = W / n; for (let i = 0; i < n; i++) { grain(g, i * w, 0, w, H, ['#7d5633', '#6f4b2c', '#875f38', '#744f2e'][i % 4], '#2f1a0c', '#d79a55', true); const s = g.createLinearGradient(i * w, 0, (i + 1) * w, 0); s.addColorStop(0, 'rgba(0,0,0,.62)'); s.addColorStop(0.09, 'rgba(255,210,150,.22)'); s.addColorStop(0.2, 'rgba(0,0,0,0)'); s.addColorStop(0.86, 'rgba(0,0,0,0)'); s.addColorStop(1, 'rgba(0,0,0,.62)'); g.fillStyle = s; g.fillRect(i * w, 0, w, H); } }); }
 function plainWood(rx, ry) { const t = canvasTex(512, 512, (g, W, H) => grain(g, 0, 0, W, H, '#75502f', '#2f1a0c', '#ab7d4b', false)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); return t; }
 function ironTex() { return canvasTex(512, 128, (g, W, H) => { g.fillStyle = '#6c6a68'; g.fillRect(0, 0, W, H); for (let i = 0; i < 900; i++) { g.fillStyle = Math.random() < 0.5 ? 'rgba(20,18,17,.16)' : 'rgba(215,205,195,.10)'; g.beginPath(); g.arc(rnd(0, W), rnd(0, H), rnd(1, 7), 0, TAU); g.fill(); } }); }
 function boneTex() { return canvasTex(512, 512, (g, W, H) => { g.fillStyle = '#e2cfa4'; g.fillRect(0, 0, W, H); for (let i = 0; i < 420; i++) { g.fillStyle = Math.random() < 0.6 ? 'rgba(140,98,48,.055)' : 'rgba(255,248,225,.10)'; g.beginPath(); g.ellipse(rnd(0, W), rnd(0, H), rnd(4, 46), rnd(2, 16), rnd(0, 3), 0, TAU); g.fill(); } g.strokeStyle = 'rgba(96,62,28,.20)'; for (let i = 0; i < 16; i++) { g.lineWidth = rnd(0.6, 1.8); g.beginPath(); let x = rnd(0, W), y = rnd(0, H); g.moveTo(x, y); for (let k = 0; k < 6; k++) { x += rnd(-40, 40); y += rnd(-40, 40); g.lineTo(x, y); } g.stroke(); } }); }
 const numCache = {};
 let numCount = 0;
-function numTex(n, kind) { const k = n + kind; if (numCache[k]) return numCache[k]; if (n > 10 && ++numCount > 400) { for (const q in numCache) if (parseInt(q, 10) > 10) { numCache[q].dispose(); delete numCache[q]; } numCount = 0; } return numCache[k] = canvasTex(256, 256, (g) => { g.textAlign = 'center'; g.textBaseline = 'middle'; const s = n >= 1000 && n < 10000 ? n.toLocaleString('en-US') : String(n), one = n === 1; g.font = `900 ${[0, 208, 158, 128, 104, 92, 72, 62, 54][Math.min(8, s.length)]}px Cinzel, Georgia, serif`; g.lineWidth = 7; const y = 136; g.lineJoin = 'round';
+function numTex(n, kind) { const k = n + kind; if (numCache[k]) return numCache[k]; if (n > 10 && ++numCount > 400) { for (const q in numCache) if (parseInt(q, 10) > 10) { numCache[q].dispose(); delete numCache[q]; } numCount = 0; } return numCache[k] = canvasTex(256, 256, (g) => { if (kind === 'coin') {
+    mint(g, 120, false);
+    g.translate(128, 128); g.scale(0.62, 0.62); g.translate(-128, -128);
+  }
+  g.textAlign = 'center'; g.textBaseline = 'middle'; const s = n >= 1000 && n < 10000 ? n.toLocaleString('en-US') : String(n), one = n === 1; g.font = `900 ${[0, 208, 158, 128, 104, 92, 72, 62, 54][Math.min(8, s.length)]}px Cinzel, Georgia, serif`; g.lineWidth = 7; const y = 136; g.lineJoin = 'round';
   g.fillStyle = 'rgba(255,250,230,.75)'; g.fillText(s, 131, y + 5); // lit lower lip of the engraving
   g.fillStyle = one ? '#4d0605' : kind === 'coin' ? '#4a2c06' : '#2b1608'; g.fillText(s, 126, y - 3);
   const f = g.createLinearGradient(0, 50, 0, 210); one ? (f.addColorStop(0, '#8c1210'), f.addColorStop(1, '#d3271d')) : kind === 'coin' ? (f.addColorStop(0, '#3a2104'), f.addColorStop(1, '#6b4310')) : (f.addColorStop(0, '#2a1407'), f.addColorStop(1, '#5c3010')); g.strokeStyle = g.fillStyle = f; g.strokeText(s, 128, y); g.fillText(s, 128, y);
   if (s === '6' || s === '9') { g.fillRect(88, 222, 80, 10); } }); }
+
+// A shared maker's mark, burned into the mug and struck around the coin.
+function mint(g, radius, brand) {
+  g.save();
+  g.translate(128, 128);
+  g.scale(radius / 100, radius / 100);
+  function strike(ink, dy) {
+    g.save();
+    g.translate(0, dy);
+    g.fillStyle = g.strokeStyle = ink;
+    g.lineWidth = 2.5;
+    for (const r of [81, 98]) {
+      g.beginPath(); g.arc(0, 0, r, 0, TAU); g.stroke();
+    }
+    for (let i = 0; i < 40; i++) {
+      g.rotate(TAU / 40);
+      if (i % 5) g.fillRect(-1.6, 86, 3.2, 6);
+      else {
+        g.beginPath(); g.moveTo(0, 82); g.lineTo(5, 89);
+        g.lineTo(0, 97); g.lineTo(-5, 89); g.fill();
+      }
+    }
+    if (brand) {
+      // Faceted skull inside a twenty-sided die.
+      g.lineWidth = 4;
+      g.lineJoin = 'round';
+      g.stroke(new Path2D('M0 -70 L61 -35 V35 L0 70 L-61 35 V-35 Z M0 -70 L-48 30 H48 Z M-61 -35 L-26 -32 M61 -35 L26 -32 M0 70 V30'));
+      g.fill(new Path2D('M-21 9 Q-25 -16 0 -16 Q25 -16 21 9 L13 14 V22 H-13 V14 Z M-16 0 L-4 4 Q-14 15 -16 0 M16 0 L4 4 Q14 15 16 0 M0 9 L-3 15 H3 Z'), 'evenodd');
+    }
+    g.restore();
+  }
+  strike(brand ? '#be874d' : '#fff1ae', 2);
+  strike(brand ? '#250f06' : '#804409', 0);
+  g.restore();
+}
 
 // ---- dice: hull of slightly shrunken faces, which bevels every edge ----
 function faces(kind) {
@@ -40,22 +113,41 @@ function makeDie(kind, bone) {
     const gold = new THREE.MeshStandardMaterial({ color: '#e8b040', metalness: 0.42, roughness: 0.36 }), rim = new THREE.MeshStandardMaterial({ color: '#c98f2a', metalness: 0.5, roughness: 0.4 });
     const prof = [[0, 0.09], [0.8, 0.09], [0.84, 0.13], [0.98, 0.13], [1.02, 0.08], [1.02, -0.08], [0.98, -0.13], [0.84, -0.13], [0.8, -0.09], [0, -0.09]].reverse().map(([x, y]) => new THREE.Vector2(x, y)); const body = new THREE.Mesh(new THREE.LatheGeometry(prof, 72), gold); body.castShadow = body.receiveShadow = true; g.add(body);
     for (let i = 0; i < 60; i++) { const n = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.15, 0.035), rim); const a = i * TAU / 60; n.position.set(Math.cos(a) * 1.02, 0, Math.sin(a) * 1.02); n.rotation.y = -a; g.add(n); }
-    for (const s of [1, -1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.3), new THREE.MeshStandardMaterial({ transparent: true, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -2 })); m.position.y = s * 0.095; m.rotation.x = -s * Math.PI / 2; g.add(m); g.sides.push({ n: V(0, s, 0), up: V(0, 0, -1), m }); } g.rest = 0.13; return g;
+    for (const s of [1, -1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(2.04, 2.04), new THREE.MeshStandardMaterial({ transparent: true, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -2 })); m.position.y = s * 0.134; m.rotation.x = -s * Math.PI / 2; g.add(m); g.sides.push({ n: V(0, s, 0), up: V(0, 0, -s), m }); } g.rest = 0.13; return g;
   }
   const { F, r, shrink, num } = faces(kind), pts = []; g.sides = F.map((f) => { const c = f.reduce((s, p) => s.add(p), V(0, 0, 0)).divideScalar(f.length); const n = V(0, 0, 0).crossVectors(f[1].clone().sub(f[0]), f[2].clone().sub(f[0])).normalize(); if (n.dot(c) < 0) n.negate(); f.forEach((p) => pts.push(c.clone().lerp(p, shrink).multiplyScalar(r))); const up = f[0].clone().sub(c); up.addScaledVector(n, -up.dot(n)).normalize(); if (kind === 'd6') up.copy(f[0].clone().add(f[1]).multiplyScalar(0.5).sub(c).normalize()); return { n, up, c: c.multiplyScalar(r) }; });
+  g.vertices=pts;
   const geo = new ConvexGeometry(pts); const pos = geo.attributes.position, uv = new Float32Array(pos.count * 2), nn = geo.attributes.normal; for (let i = 0; i < pos.count; i++) { const ax = Math.abs(nn.getX(i)), ay = Math.abs(nn.getY(i)), az = Math.abs(nn.getZ(i)); const [a, b] = ax > ay && ax > az ? [pos.getY(i), pos.getZ(i)] : ay > az ? [pos.getX(i), pos.getZ(i)] : [pos.getX(i), pos.getY(i)]; uv[i * 2] = a * 0.3 + 0.5; uv[i * 2 + 1] = b * 0.3 + 0.5; } geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-  const body = new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({ map: bone, roughness: 0.42, clearcoat: 0.45, clearcoatRoughness: 0.35 })); body.castShadow = body.receiveShadow = true; g.add(body);
+  // Batch the bevel triangles separately so brass catches the light during a spin.
+  const ivory = [], edges = [], normal = V(0, 0, 0);
+  for (let i = 0; i < pos.count; i += 3) {
+    normal.fromBufferAttribute(nn, i);
+    const face = g.sides.some(s => normal.dot(s.n) > 0.9999);
+    (face ? ivory : edges).push(i, i + 1, i + 2);
+  }
+  geo.setIndex(ivory.concat(edges));
+  geo.addGroup(0, ivory.length, 0);
+  geo.addGroup(ivory.length, edges.length, 1);
+  const body = new THREE.Mesh(geo, [
+    new THREE.MeshPhysicalMaterial({ map: bone, roughness: 0.45, clearcoat: 0.22, clearcoatRoughness: 0.35 }),
+    new THREE.MeshStandardMaterial({ map: bone, color:'#c1a077', metalness: 0, roughness:.55 })
+  ]); body.castShadow = body.receiveShadow = true; g.add(body);
   g.sides.forEach((s) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(num * r, num * r), new THREE.MeshStandardMaterial({ transparent: true, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -2 })); const z = s.n, x = V(0, 0, 0).crossVectors(s.up, z).normalize(), y = V(0, 0, 0).crossVectors(z, x); m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)); m.position.copy(s.c).addScaledVector(z, 0.006); if (kind === 'd10') m.position.addScaledVector(s.up, -0.06 * r); g.add(m); s.m = m; });
   g.rest = g.sides[0].c.dot(g.sides[0].n); return g;
 }
 function makeMug() {
-  const g = new THREE.Group(), wood = new THREE.MeshStandardMaterial({ map: staveTex(), roughness: 0.72 }), iron = new THREE.MeshStandardMaterial({ map: ironTex(), metalness: 0.55, roughness: 0.5, color: '#cfc9c2' }), dark = new THREE.MeshStandardMaterial({ color: '#1a0f08', roughness: 1, side: THREE.BackSide });
+  const g = new THREE.Group(), wood = new THREE.MeshStandardMaterial({ map: staveTex(), color:'#bf8b68', roughness: 0.66 }), iron = new THREE.MeshStandardMaterial({ map: ironTex(), metalness: 0.55, roughness: 0.5, color: '#cfc9c2' }), dark = new THREE.MeshStandardMaterial({ color: '#1a0f08', roughness: 1, side: THREE.BackSide });
   const rimW = new THREE.MeshStandardMaterial({ map: plainWood(1, 0.3), roughness: 0.7 }), hand = new THREE.MeshStandardMaterial({ map: plainWood(1, 0.5), roughness: 0.66 });
   const R0 = 1.62, R1 = 1.3, H = 2.7, at = (y) => lerp(R0, R1, y / H), add = (m) => { m.castShadow = m.receiveShadow = true; g.add(m); return m; };
   const side = add(new THREE.Mesh(new THREE.CylinderGeometry(R1, R0, H, 14 * 4, 1, true), wood)); side.position.y = H / 2;
   const inn = new THREE.Mesh(new THREE.CylinderGeometry(R1 - 0.12, R0 - 0.12, H - 0.15, 40, 1, true), dark); inn.position.y = H / 2 - 0.05; g.add(inn);
   const lip = add(new THREE.Mesh(new THREE.TorusGeometry(R0 - 0.06, 0.075, 12, 64), rimW)); lip.rotation.x = Math.PI / 2; lip.position.y = 0.06;
   const cap = add(new THREE.Mesh(new THREE.CylinderGeometry(R1 - 0.02, R1 - 0.02, 0.08, 56), new THREE.MeshStandardMaterial({ map: tableTex(), roughness: 0.8, color: '#d9b48c' }))); cap.position.y = H - 0.02; const cr = add(new THREE.Mesh(new THREE.TorusGeometry(R1 - 0.03, 0.065, 12, 64), rimW)); cr.rotation.x = Math.PI / 2; cr.position.y = H;
+  const stamp = new THREE.Mesh(new THREE.PlaneGeometry(2.28, 2.28),
+    new THREE.MeshStandardMaterial({ map: canvasTex(256, 256, g => mint(g, 124, true)), transparent: true }));
+  stamp.rotation.x = -Math.PI / 2;
+  stamp.position.y = H + 0.024;
+  g.add(stamp); stamp.rotation.z=.5;
   for (const y of [0.48, 2.12]) { const b = add(new THREE.Mesh(new THREE.CylinderGeometry(at(y + 0.17) + 0.045, at(y - 0.17) + 0.045, 0.34, 64, 1, true), iron)); b.position.y = y; for (const e of [-0.17, 0.17]) { const t = add(new THREE.Mesh(new THREE.TorusGeometry(at(y + e) + 0.03, 0.03, 8, 64), iron)); t.rotation.x = Math.PI / 2; t.position.y = y + e; } for (let i = 0; i < 10; i++) { const a = i * TAU / 10 + 0.2, s = add(new THREE.Mesh(new THREE.SphereGeometry(0.065, 12, 8), iron)); s.position.set(Math.cos(a) * (at(y) + 0.05), y, Math.sin(a) * (at(y) + 0.05)); } }
   const path = new THREE.CatmullRomCurve3([V(at(2.1) - 0.05, 2.1, 0), V(at(2.1) + 0.5, 2.16, 0), V(at(1.3) + 0.82, 1.35, 0), V(at(0.5) + 0.5, 0.5, 0), V(at(0.5) - 0.05, 0.52, 0)]); add(new THREE.Mesh(new THREE.TubeGeometry(path, 60, 0.155, 16), hand)); const outer = new THREE.Group(); g.rotation.y = -0.5; outer.add(g); return outer;
 }
@@ -68,31 +160,106 @@ export function createRoller(canvas, opts = {}) {
   { const env = new THREE.Scene(); env.background = new THREE.Color('#1a100a'); const pl = (c, i, x, y, z, s) => { const m = new THREE.Mesh(new THREE.SphereGeometry(s, 16, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i) })); m.position.set(x, y, z); env.add(m); }; pl('#ffb25a', 14, -5, 5, 3, 1.5); pl('#ff8a3a', 7, 6, 3, -3, 1.2); pl('#7f93c8', 1.8, 2, 7, 7, 2.2); const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(env, 0.06).texture; scene.environmentIntensity = 0.8; pm.dispose(); }
   const table = new THREE.Mesh(new THREE.PlaneGeometry(22, 22), new THREE.MeshStandardMaterial({ map: tableTex(), roughness: 0.78 })); table.rotation.x = -Math.PI / 2; table.rotation.z = 0.1; table.receiveShadow = true; scene.add(table);
   const key = new THREE.SpotLight('#ffd6a3', 400, 30, 0.62, 0.75, 1.8); key.position.set(-4.6, 9.5, 2.6); key.target.position.set(0, 0, 0); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.radius = 5; key.shadow.bias = -0.0006; key.shadow.normalBias = 0.02; scene.add(key, key.target);
-  const rimL = new THREE.PointLight('#ff8a45', 22, 16, 1.8); rimL.position.set(5.4, 2.6, -4); const fill = new THREE.HemisphereLight('#8f9cc4', '#3a2010', 0.42); const doom = new THREE.DirectionalLight('#ff2415', 0); doom.position.set(1.5, 3.2, 6); scene.add(rimL, fill, doom);
+  const rimL = new THREE.PointLight('#ff8a45', 22, 16, 1.8); rimL.position.set(5.4, 2.6, -4); const fill = new THREE.HemisphereLight('#8f9cc4', '#3a2010', 0.42); const doom = new THREE.DirectionalLight('#889bcf', 0); doom.position.set(1.5, 3.2, 6); scene.add(rimL, fill, doom);
   const bone = boneTex(), dice = {}; ['d6', 'd8', 'd10', 'd20', 'coin'].forEach((k) => { dice[k] = makeDie(k, bone); dice[k].visible = false; scene.add(dice[k]); }); const mug = makeMug(); mug.visible = false; scene.add(mug);
-  const dustN = 46, dp = new Float32Array(dustN * 3), dv = []; const dustG = new THREE.BufferGeometry(); dustG.setAttribute('position', new THREE.BufferAttribute(dp, 3)); const dustM = new THREE.PointsMaterial({ size: 0.13, map: canvasTex(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,226,180,1)'); r.addColorStop(1, 'rgba(255,226,180,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); }), transparent: true, depthWrite: false, opacity: 0 }); const dust = new THREE.Points(dustG, dustM); dust.frustumCulled = false; scene.add(dust);
-  const puff = (x, z, r, pow) => { for (let i = 0; i < dustN; i++) { const a = rnd(0, TAU); dp[i * 3] = x + Math.cos(a) * r; dp[i * 3 + 1] = 0.05; dp[i * 3 + 2] = z + Math.sin(a) * r; dv[i] = V(Math.cos(a) * rnd(0.5, 2) * pow, rnd(0.3, 1.5) * pow, Math.sin(a) * rnd(0.5, 2) * pow); } dustM.opacity = 0.75; };
+  // Ground the moving piece with a penumbra that softens as it lifts.
+  const shade = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({
+    map: canvasTex(128, 128, g => {
+      const fade = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+      fade.addColorStop(0, '#100600'); fade.addColorStop(0.5, '#100600ad'); fade.addColorStop(1, '#10060000');
+      g.fillStyle = fade; g.fillRect(0, 0, 128, 128);
+    }), transparent: true, depthWrite: false
+  }));
+  shade.rotation.x = -Math.PI / 2;
+  shade.renderOrder = -1;
+  scene.add(shade);
+
+  const identity=new THREE.Quaternion(), across=V(.2,0,1).normalize(), down=V(0,0,0), inverse=new THREE.Quaternion();
+  function support(d){
+    down.set(0,-1,0).applyQuaternion(inverse.copy(d.quaternion).invert());
+    let h=0;
+    for(const p of d.vertices)h=Math.max(h,p.dot(down));
+    return h;
+  }
+
+  const dustN = 24, dp = new Float32Array(dustN * 3), dv = []; const dustG = new THREE.BufferGeometry(); dustG.setAttribute('position', new THREE.BufferAttribute(dp, 3)); const dustM = new THREE.PointsMaterial({ size: 0.105, map: canvasTex(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,226,180,1)'); r.addColorStop(0.24, '#ffe3a5'); r.addColorStop(1, 'rgba(255,142,40,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); }), transparent: true, depthWrite: false, opacity: 0 }); const dust = new THREE.Points(dustG, dustM); dust.frustumCulled = false; scene.add(dust);
+  const puff = (x, z, r, pow) => {
+    if (calm) return;
+    const edge = S.kind === 'd20' ? 1.32 : 0.97;
+    for (let i = 0; i < dustN; i++) {
+      const a = rnd(0, TAU), radius = Math.max(edge, r) * rnd(0.84, 1.14);
+      const speed = rnd(0.6, 3.8) * pow;
+      dp[i * 3] = x + Math.cos(a) * radius;
+      dp[i * 3 + 1] = 0.05;
+      dp[i * 3 + 2] = z + Math.sin(a) * radius;
+      dv[i] = V(Math.cos(a) * speed, rnd(0.3, 2.1) * pow, Math.sin(a) * speed);
+    }
+    dustM.opacity = Math.min(1, pow * 1.4);
+  };
   const S = { mode: 'idle', n: 10, kind: 'd10', value: 1, t: 0, held: 0, lift: 0, liftTo: 0, shake: 0, red: 0, redTo: 0, done: null, knocks: [] };
   const calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const useMug = () => S.n <= 3, kindFor = (n) => (n <= 2 ? 'coin' : n <= 6 ? 'd6' : n <= 8 ? 'd8' : n <= 10 ? 'd10' : 'd20');
   function label(d, n, v) { const top = d.top = Math.floor(Math.random() * d.sides.length); const bag = []; if (n > 20) while (bag.length < d.sides.length * 2) bag.push(2 + Math.floor(Math.random() * (Math.min(n, 999) - 1))); else while (bag.length < d.sides.length * 2) for (let i = 1; i <= n; i++) bag.push(i); const rest = bag.filter((x) => n <= 3 || x !== v).sort(() => Math.random() - 0.5); d.sides.forEach((s, i) => { const val = d.kindCoin ? 0 : i === top ? v : rest.pop() || 1; s.m.material.map = numTex(S.kind === 'coin' ? (i === top ? v : 3 - v) : val, S.kind === 'coin' ? 'coin' : 'die'); s.m.material.needsUpdate = true; }); }
   function restQuat(d, yaw) { const s = d.sides[d.top]; const x = V(0, 0, 0).crossVectors(s.up, s.n).normalize(), up = V(0, 0, 0).crossVectors(s.n, x); const m = new THREE.Matrix4().makeBasis(x, up, s.n).invert(); const q = new THREE.Quaternion().setFromRotationMatrix(m); const flat = new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), -Math.PI / 2); return new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), yaw).multiply(flat).multiply(q); }
-  function setCeiling(n) { S.done = null; S.lethal = false; S.n = n; S.kind = kindFor(n); Object.entries(dice).forEach(([k, d]) => { d.visible = k === S.kind; }); mug.visible = useMug(); S.mode = 'ready'; S.held = 0; S.lift = S.liftTo = 0; S.auto = null; S.redTo = 0; const d = dice[S.kind]; label(d, n, n); d.q1 = restQuat(d, 0.16); d.quaternion.copy(d.q1); d.position.set(0, d.rest, 0); if (useMug()) { mug.position.set(0, 0, 0); mug.rotation.set(0, 0, 0); d.visible = false; } }
+  function setCeiling(n) { S.done = null; dustM.opacity = 0; S.lethal = false; S.n = n; S.kind = kindFor(n); Object.entries(dice).forEach(([k, d]) => { d.visible = k === S.kind; }); mug.visible = useMug(); S.mode = 'ready'; S.held = 0; S.lift = S.liftTo = 0; S.auto = null; S.redTo = 0; const d = dice[S.kind]; label(d, n, n); d.q1 = restQuat(d, 0.16); d.quaternion.copy(d.q1); d.position.set(0, d.rest, 0); if (useMug()) { mug.position.set(0, 0, 0); mug.rotation.set(0, 0, 0); d.visible = false; } }
   function hold() { if (S.mode !== 'ready') return; S.mode = 'shake'; S.t = 0; S.held = 0; S.red = S.redTo = 0; }
   // value is decided by the game before anything moves; this only performs it
-  function release(value, vx = 0, vy = -1, quick = false, lethal = value === 1) { S.lethal = lethal; if (S.mode !== 'shake' && S.mode !== 'ready') return Promise.resolve(); S.quick = quick; S.red = S.redTo = 0; S.knocks = []; const d = dice[S.kind]; S.value = value; label(d, S.n, value); S.t = 0; S.p0 = (useMug() ? mug : d).position.clone(); if (useMug()) { S.mode = 'slam'; d.q1 = restQuat(d, rnd(-0.3, 0.3)); d.quaternion.copy(d.q1); d.position.set(0, d.rest, 0); d.visible = false; } else { S.mode = 'throw'; const sp = clamp(Math.hypot(vx, vy), 0.6, 2.2); S.dur = quick ? (S.n > 10 ? 0.42 : 0.52) : 1.05 + sp * 0.28; d.q1 = restQuat(d, rnd(-0.28, 0.28)); const dir = clamp(vx, -1.2, 1.2); S.path = { x: rnd(-0.35, 0.35), z: rnd(-0.1, 0.3), wall: dir }; S.axis = V(-1, rnd(-0.25, 0.25), -dir * 0.9 + rnd(-0.2, 0.2)).normalize(); S.spin = quick ? 3.2 * Math.PI : (5.5 + sp * 2.6) * Math.PI; } return new Promise((r) => { S.done = r; }); }
+  function release(value, vx = 0, vy = -1, quick = false, lethal = value === 1) { S.lethal = lethal; if (S.mode !== 'shake' && S.mode !== 'ready') return Promise.resolve(); S.quick = quick; S.red = S.redTo = 0; S.knocks = []; const d = dice[S.kind]; S.value = value; label(d, S.n, value); S.t = 0; S.p0 = (useMug() ? mug : d).position.clone(); if (useMug()) { S.mode = 'slam'; d.q1 = restQuat(d, rnd(-0.3, 0.3)); d.quaternion.copy(d.q1); d.position.set(0, d.rest, 0); d.visible = false; } else { S.mode = 'throw'; const sp = clamp(Math.hypot(vx, vy), 0.6, 2.2); S.dur = quick ? (S.n > 10 ? 0.42 : 0.52) : 1.05 + sp * 0.28; d.q1 = restQuat(d, rnd(-0.28, 0.28)); const dir = clamp(vx, -1.2, 1.2); S.path = { x: rnd(-0.35, 0.35), z: rnd(-0.1, 0.3), wall: dir }; S.axis = V(-1, rnd(-0.25, 0.25), -dir * 0.9 + rnd(-0.2, 0.2)).normalize(); S.spin = quick ? 3.2 * Math.PI : (5.5 + sp * 2.6) * Math.PI;
+      S.floor0=support(d);
+      S.bank=clamp(dir+(dir<0?-.48:.48),-1.07,1.07);
+      S.turn=new THREE.Quaternion().setFromAxisAngle(S.axis,S.spin).multiply(d.q1);
+      S.correction=d.quaternion.clone().multiply(S.turn.invert());
+      S.fix=new THREE.Quaternion(); } return new Promise((r) => { S.done = r; }); }
   function peek(f) { if (S.mode === 'peek' && (S.auto === null || S.auto === undefined)) S.liftTo = clamp(f, 0, 1); }
   function whip() { if (S.mode === 'peek') { S.auto = S.lift; } } // a tap pulls the mug straight off
   const bounceY = (t) => { const b = [[0, 0.34, 2.5], [0.34, 0.58, 0.95], [0.58, 0.74, 0.36], [0.74, 0.84, 0.1]]; for (const [a, e, h] of b) if (t < e) { const u = (t - a) / (e - a); return a === 0 ? null : h * 4 * u * (1 - u); } return 0; };
   const hits = [0.34, 0.58, 0.74, 0.84];
   function step(dt) {
     S.t += dt; const d = dice[S.kind], T = performance.now() / 1000;
-    key.intensity = 400 * (1 + 0.035 * Math.sin(T * 9.1) + 0.03 * Math.sin(T * 5.3 + 1)) * lerp(1, 0.5, S.red); rimL.intensity = 22 * (1 + 0.1 * Math.sin(T * 7.7)); S.red += (S.redTo - S.red) * Math.min(1, dt * 7); doom.intensity = 2.3 * S.red; { d.sides.forEach((s) => { s.m.material.emissiveIntensity = 0; }); const m = d.sides[d.top || 0].m.material; m.emissive.set('#ff2a14'); m.emissiveIntensity = S.lethal && S.mode === 'shown' ? S.red * (1.5 + 0.5 * Math.sin(T * 6)) : 0; m.emissiveMap = m.map; }
+    key.intensity = 265 * (1 + 0.035 * Math.sin(T * 9.1) + 0.03 * Math.sin(T * 5.3 + 1)) * lerp(1, 0.38, S.red); rimL.intensity = 9 * (1 + 0.1 * Math.sin(T * 7.7)); S.red += (S.redTo - S.red) * Math.min(1, dt * 7); doom.intensity = .55 * S.red; { d.sides.forEach((s) => { s.m.material.emissiveIntensity = 0; }); const m = d.sides[d.top || 0].m.material; m.emissive.set('#f43918'); m.emissiveIntensity = S.lethal && S.mode === 'shown' ? S.red * .34 : 0; m.emissiveMap = m.map; }
     if (S.mode === 'shake') { S.held += dt; const a = Math.min(1, S.held * 3), o = useMug() ? mug : d; const jx = Math.sin(T * 41) * 0.11 + Math.sin(T * 27) * 0.08, jz = Math.cos(T * 36) * 0.09; o.position.set(jx * a, lerp(o === mug ? 0 : d.rest, o === mug ? 0.85 : 1.9, a) + Math.sin(T * 33) * 0.12 * a, (o === mug ? 0 : 0.9 * a) + jz * a); if (o === mug) mug.rotation.set(Math.sin(T * 38) * 0.11 * a, 0, Math.cos(T * 31) * 0.13 * a); else { d.rotateX(dt * 9 * a); d.rotateY(dt * 7 * a); } if (opts.onRattle && Math.random() < dt * 16) opts.onRattle(); }
-    if (S.mode === 'throw') { const t = Math.min(1, S.t / S.dur), p = S.path; let y = bounceY(t); const go = 1 - Math.pow(1 - Math.min(1, t / 0.9), 2.1); if (y === null) { const u = t / 0.34; y = lerp(S.p0.y - d.rest, 0, u * u) + (S.quick ? 5.2 : 0.9) * u * (1 - u); } const far = (S.quick ? 0.45 : 1) * Math.sin(Math.min(1, t / 0.62) * Math.PI); d.position.set(lerp(S.p0.x, p.x, go) + p.wall * far * 1.0, d.rest + y + 0.16 * Math.abs(Math.sin(S.spin * Math.pow(1 - t, 2))) * (t < 0.97 ? 1 : 0), lerp(S.p0.z, p.z, go) - far * 1.25); const left = S.spin * Math.pow(1 - Math.min(1, t / 0.97), 2.2); d.quaternion.setFromAxisAngle(S.axis, left).multiply(d.q1); hits.forEach((h, i) => { if (t >= h && !S.knocks[i]) { S.knocks[i] = 1; const pw = [1, 0.55, 0.3, 0.15][i]; puff(d.position.x, d.position.z, 0.6, pw); S.shake = Math.max(S.shake, pw * 0.12); opts.onKnock && opts.onKnock(pw); } }); if (t >= 1) { S.mode = 'shown'; S.knocks = []; finish(); } }
+    if (S.mode === 'throw') { 
+      // Each strike spends some spin and redirects the next hop. Keep the
+      // original normalized strike times and the game's chosen final face.
+      const t = Math.min(1, S.t / S.dur), p = S.path;
+      const u = Math.min(1,t/.34), bank = S.bank;
+      const arc = (a,b) => Math.sin(Math.PI*clamp((t-a)/(b-a),0,1));
+      const swing = arc(0,.58), skip = arc(.34,.84);
+      const go = 1 - (1-t)**2;
+      let y = bounceY(t);
+      if (y === null) y = (S.p0.y - S.floor0)*(1-u) + (S.quick ? 4.6 : 3.1)*u*(1-u);
+      const amp = calm ? .2 : S.quick ? .68 : 1;
+      const x = lerp(S.p0.x,p.x,go) + amp*bank*(1.02*swing - .51*skip);
+      const z = lerp(S.p0.z,p.z,go) - amp*(1.02*arc(0,.64) - .31*arc(.34,.84));
+      const leftover = (end) => Math.max(0,1-t/end);
+      const phase = .39*leftover(.34) + .30*leftover(.58) + .22*leftover(.74) + .09*leftover(.84);
+      const tip = clamp((t-.74)/.26,0,1);
+      const rock = .24*Math.sin(tip*Math.PI*3)*(1-tip);
+      d.quaternion.setFromAxisAngle(S.axis,S.spin*phase).multiply(d.q1);
+      S.fix.copy(S.correction).slerp(identity,u*u*(3-2*u));
+      d.quaternion.premultiply(S.fix);
+      S.turn.setFromAxisAngle(across,bank*(1.4*swing-1.04*skip+.37*arc(.58,.84))+rock);
+      d.quaternion.premultiply(S.turn);
+      // Pivot on the lowest corner instead of letting the hull pass through the wood.
+      const floor = support(d);
+      d.position.set(x+rock*.41, floor + Math.max(0,y),z+rock*.22);
+      hits.forEach((h, i) => { if (t >= h && !S.knocks[i]) { S.knocks[i] = 1; const pw = [1, 0.55, 0.3, 0.15][i]; puff(d.position.x, d.position.z, 0.6, pw); S.shake = Math.max(S.shake, pw * 0.12); opts.onKnock && opts.onKnock(pw); } }); if (t >= 1) { S.mode = 'shown'; S.knocks = []; finish(); } }
     if (S.mode === 'slam') { const t = Math.min(1, S.t / (S.quick ? 0.07 : 0.17)); mug.position.lerpVectors(S.p0, V(0, 0, 0), t * t); mug.rotation.set(mug.rotation.x * (1 - t), 0, mug.rotation.z * (1 - t)); if (t >= 1) { S.mode = 'peek'; S.lift = S.liftTo = 0; d.visible = true; puff(0, 0, 1.7, 1.3); S.shake = 0.2; opts.onKnock && opts.onKnock(1.3); S.auto = S.quick ? 0 : null; opts.onPeek && opts.onPeek(); } }
-    if (S.mode === 'peek' || S.mode === 'shown') { if (useMug()) { if (S.auto !== null && S.auto !== undefined) { S.auto += dt / 0.42; S.liftTo = S.lift = Math.min(1, S.auto); } else S.lift += (S.liftTo - S.lift) * Math.min(1, dt * (S.mode === 'shown' ? 6 : 16)); const l = S.lift, th = Math.min(1, l / 0.7) * 1.12, up = Math.max(0, l - 0.66) / 0.34, R = 1.62; mug.position.set(up * 0.4, R * Math.sin(th) + up * up * 4.5, -R + R * Math.cos(th) - up * 4.2); mug.rotation.set(-th, 0, 0); if (S.mode === 'peek' && S.lift > 0.68) { S.mode = 'shown'; S.liftTo = 1; finish(); } } }
+    if (S.mode === 'peek' || S.mode === 'shown') { if (useMug()) { if (S.auto !== null && S.auto !== undefined) { S.auto += dt / 0.42; S.liftTo = S.lift = Math.min(1, S.auto); } else S.lift += (S.liftTo - S.lift) * Math.min(1, dt * (S.mode === 'shown' ? 6 : 16)); const l = S.lift, th = Math.min(1, l / 0.7) * 1.12, up = Math.max(0, l - 0.66) / 0.34, R = 1.62; const twist=.62*Math.sin(l*2.6);
+      mug.position.set(.45*l+up*up*1.35, R*Math.sin(th)+up*up*4.5, -R+R*Math.cos(th)-up*4.2);
+      mug.rotation.set(-th,-twist,-.26*l,'YXZ'); if (S.mode === 'peek' && S.lift > 0.68) { S.mode = 'shown'; S.liftTo = 1; finish(); } } }
     if (dustM.opacity > 0) { for (let i = 0; i < dustN; i++) if (dv[i]) { dp[i * 3] += dv[i].x * dt; dp[i * 3 + 1] += dv[i].y * dt; dp[i * 3 + 2] += dv[i].z * dt; dv[i].multiplyScalar(1 - 2.6 * dt); } dustG.attributes.position.needsUpdate = true; dustM.opacity = Math.max(0, dustM.opacity - dt * 1.1); }
+    const covered = useMug() && (!d.visible || S.lift < 0.35);
+    const piece = covered ? mug : d;
+    const height = Math.max(0, piece.position.y - (covered ? 0 : d.rest));
+    shade.position.set(piece.position.x, 0.008, piece.position.z);
+    shade.scale.setScalar((covered ? 5 : S.kind === 'd20' ? 4 : 3.3) + height);
+    shade.material.opacity = 0.84 / (1 + height * 2);
+    // Fade the surrounding ink only once the result is face up.
+    const focus = S.mode === 'shown' ? clamp((1 - (S.z || 1)) / 0.07, 0, 1) : 0;
+    d.sides.forEach((side, i) => {
+      side.m.material.opacity = i === d.top ? 1 : 1 - focus * 0.5;
+    });
     S.shake = calm ? 0 : S.shake * Math.pow(0.0008, dt); S.tilt = lerp(S.tilt === undefined ? (S.n > 10 ? 1 : 0) : S.tilt, S.n > 10 ? 1 : 0, Math.min(1, dt * 3)); cam.position.copy(camHome).lerp(camHigh, S.tilt).add(V(rnd(-1, 1) * S.shake, rnd(-1, 1) * S.shake, 0)); const zoom = S.mode === 'shown' ? 0.93 : 1; S.z = lerp(S.z || 1, zoom, Math.min(1, dt * 4)); cam.position.multiplyScalar(S.z); cam.lookAt(look);
   }
   function finish() { if (S.lethal) S.redTo = 1; opts.onLand && opts.onLand(S.value); const f = S.done; S.done = null; f && setTimeout(() => f(S.value), 0); }
