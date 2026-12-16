@@ -72,7 +72,7 @@ window.DR_CATALOG = (() => {
 
     // Legendary (11)
     icecrown:      { id: 'icecrown',      name: 'Icecrown Citadel',      rarity: 'legendary', starter: false, hint: 'Unlock: Gauntlet Conqueror (Clear Normal)',     img: cardImg('icecrown') },
-    goblinvault:   { id: 'goblinvault',   name: 'Goblin Vault',          rarity: 'legendary', starter: false, hint: 'Unlock: Treasure Hoarder (100,000g won)',       img: cardImg('goblinvault') },
+    goblinvault:   { id: 'goblinvault',   name: 'Goblin Vault',          rarity: 'legendary', starter: false, hint: 'Unlock: Treasure Hoarder (100,000g earned)',       img: cardImg('goblinvault') },
     sulfuras:      { id: 'sulfuras',      name: 'Sulfuras Forged',       rarity: 'legendary', starter: false, hint: 'Unlock: Centurion (100 total wins)',            img: cardImg('sulfuras') },
     eclipse:       { id: 'eclipse',       name: 'Azeroth Eclipse',       rarity: 'legendary', starter: false, hint: 'Unlock: Grand Collector (30 achievements)',     img: cardImg('eclipse') },
     feltomb:       { id: 'feltomb',       name: 'Tomb of Sargeras',      rarity: 'legendary', starter: false, price: 85000, hint: 'Gold Shop · 85,000g',                   img: cardImg('feltomb') },
@@ -137,7 +137,7 @@ window.DR_CATALOG = (() => {
     m_aegis:      { name: 'Silver Hand Aegis',    rarity: 'uncommon',  starter: false, price: 2500,   hint: 'Gold Shop · 2,500g',                    crest: { icon: 'divine_shield', color: '#f6d26e', metal: 'gold' } },
     m_judgment:   { name: 'Gavel of Light',       rarity: 'uncommon',  starter: false, price: 3500,   hint: 'Gold Shop · 3,500g',                    crest: { icon: 'judgment',      color: '#ffe29a', metal: 'gold' } },
     m_stealth:    { name: 'Nightblade Steps',     rarity: 'uncommon',  starter: false, price: 4500,   hint: 'Gold Shop · 4,500g',                    crest: { icon: 'shadowstep',    color: '#facc15', metal: 'obsidian' } },
-    m_loaded:     { name: 'Bone Gambler',         rarity: 'uncommon',  starter: false, hint: 'High Roller (25,000g lifetime won)',             crest: { icon: 'loaded_bone',   color: '#f5d061', metal: 'silver' } },
+    m_loaded:     { name: 'Bone Gambler',         rarity: 'uncommon',  starter: false, hint: 'High Roller (25,000g earned)',             crest: { icon: 'loaded_bone',   color: '#f5d061', metal: 'silver' } },
     m_frostorb:   { name: 'Glacial Orb',          rarity: 'rare',      starter: false, hint: 'Master of Frost (4+ Frost clear)',               crest: { icon: 'frozen_orb',    color: '#7cc8f5', metal: 'frost' } },
     m_doom:       { name: 'Doom Hourglass',       rarity: 'rare',      starter: false, hint: 'Master of Shadow (4+ Shadow clear)',             crest: { icon: 'doom',          color: '#c084fc', metal: 'void' } },
     m_pyro:       { name: 'Living Pyroblast',     rarity: 'rare',      starter: false, hint: 'Master of Fire (4+ Fire clear)',                 crest: { icon: 'pyroblast',     color: '#fb923c', metal: 'crimson' } },
@@ -188,7 +188,7 @@ window.DR_CATALOG = (() => {
     { id: 'darkiron',    name: 'Dark Iron Forge',        rarity: 'rare',      starter: false, price: 22000,  hint: 'Gold Shop · 22,000g' },
     { id: 'arcane',      name: 'Kirin Tor Runes',        rarity: 'rare',      starter: false, hint: 'Unlock: Master of Perks (250 casts)' },
     { id: 'epic',        name: 'Amethyst Talon',           rarity: 'epic',      starter: false, hint: 'Unlock: Veteran Gambler (50 wins)' },
-    { id: 'emerald',     name: 'Emerald Dreamweave',     rarity: 'epic',      starter: false, hint: 'Unlock: Treasure Hoarder (100,000g won)' },
+    { id: 'emerald',     name: 'Emerald Dreamweave',     rarity: 'epic',      starter: false, hint: 'Unlock: Treasure Hoarder (100,000g earned)' },
     { id: 'frostmourne', name: 'Frostmourne Ice',        rarity: 'epic',      starter: false, hint: 'Unlock: Scourge Bane (5 Gauntlet clears)' },
     { id: 'bloodmoon',   name: 'Blood Moon Eclipse',     rarity: 'epic',      starter: false, hint: 'Unlock: Sevenfold Fury (7-win streak)' },
     { id: 'obsidian',    name: 'Black Dragonflight',     rarity: 'epic',      starter: false, price: 25000,  reqAch: 'clear_hard',   hint: 'Vendor · Clear Hard + 25,000g' },
@@ -219,7 +219,7 @@ window.DR_CATALOG = (() => {
 
     // Rare
     { id: 'doors',         label: 'Death\'s Door',            rarity: 'rare',      format: (n) => `${n}, Death's Door`,                    starter: false, hint: 'Dancing with Death (5 clutch 2s)' },
-    { id: 'tycoon',        label: 'Goblin Tycoon',            rarity: 'rare',      format: (n) => `${n}, Goblin Tycoon`,                   starter: false, hint: 'High Roller (25,000g lifetime won)' },
+    { id: 'tycoon',        label: 'Goblin Tycoon',            rarity: 'rare',      format: (n) => `${n}, Goblin Tycoon`,                   starter: false, hint: 'High Roller (25,000g earned)' },
     { id: 'admiral',       label: 'Bloodsail Admiral',        rarity: 'rare',      format: (n) => `Bloodsail Admiral ${n}`,                starter: false, hint: 'Cutpurse (10 Pick Pocket casts)' },
     { id: 'archmage',      label: 'Archmage of the Kirin',    rarity: 'rare',      format: (n) => `Archmage ${n}`,                         starter: false, hint: 'Spellweaver (25 perks cast)' },
     { id: 'crusader',      label: 'Argent Crusader',          rarity: 'rare',      format: (n) => `Crusader ${n}`,                         starter: false, hint: 'Emergency Save (5 Lay on Hands/PWS wins)' },
@@ -238,7 +238,7 @@ window.DR_CATALOG = (() => {
     { id: 'shadowblade',   label: 'Shadowblade',              rarity: 'rare',      format: (n) => `Shadowblade ${n}`,                      starter: false, hint: 'Master of Trickery (4+ Trick clear)' },
     { id: 'bootybaron',    label: 'Baron of Booty Bay',       rarity: 'rare',      format: (n) => `${n}, Baron of Booty Bay`,              starter: false, price: 12000, hint: 'Gold Shop · 12,000g' },
     { id: 'nightfall',     label: 'of the Nightfall',         rarity: 'rare',      format: (n) => `${n} of the Nightfall`,                 starter: false, price: 15000, hint: 'Gold Shop · 15,000g' },
-    { id: 'patron',        label: 'Patron of the Tavern',     rarity: 'rare',      format: (n) => `Patron ${n}`,                           starter: false, hint: 'Big Spender (25,000g spent in Shop)' },
+    { id: 'patron',        label: 'Patron of the Tavern',     rarity: 'rare',      format: (n) => `Patron ${n}`,                           starter: false, hint: 'Big Spender (25,000g spent)' },
     { id: 'bossbane',      label: 'Dragonslayer',             rarity: 'rare',      format: (n) => `${n} the Dragonslayer`,                 starter: false, hint: 'Boss Hunter (15 bosses slain)' },
     { id: 'salty',         label: 'Salty',                    rarity: 'rare',      format: (n) => `Salty ${n}`,                            starter: false, price: 18000, hint: 'Gold Shop · 18,000g' },
 
@@ -264,7 +264,7 @@ window.DR_CATALOG = (() => {
     { id: 'veteran',       label: 'Tavern Veteran',           rarity: 'epic',      format: (n) => `${n}, Tavern Veteran`,                  starter: false, hint: 'Tavern Veteran (100 rounds played)' },
     { id: 'bloodthirsty',  label: 'the Bloodthirsty',         rarity: 'epic',      format: (n) => `${n} the Bloodthirsty`,                 starter: false, hint: 'Sevenfold Fury (7-win streak)' },
     { id: 'shatterhand',   label: 'the Shatterer',            rarity: 'epic',      format: (n) => `${n} the Shatterer`,                    starter: false, hint: 'Ice Cold (10 Ice Block wins)' },
-    { id: 'mogul',         label: 'Trade Prince',             rarity: 'epic',      format: (n) => `Trade Prince ${n}`,                     starter: false, hint: 'Treasure Hoarder (100,000g won)' },
+    { id: 'mogul',         label: 'Trade Prince',             rarity: 'epic',      format: (n) => `Trade Prince ${n}`,                     starter: false, hint: 'Treasure Hoarder (100,000g earned)' },
     { id: 'conqueror',     label: 'Conqueror of Azeroth',     rarity: 'epic',      format: (n) => `Conqueror ${n}`,                        starter: false, hint: 'Reach Level 20' },
 
     // Legendary
@@ -284,7 +284,7 @@ window.DR_CATALOG = (() => {
     { id: 'sunstrider',    label: 'of the Sunwell',           rarity: 'legendary', format: (n) => `${n} of the Sunwell`,                   starter: false, price: 120000, hint: 'Gold Shop · 120,000g' },
     { id: 'nyalothan',     label: 'Herald of Ny\'alotha',     rarity: 'legendary', format: (n) => `${n}, Herald of Ny'alotha`,             starter: false, price: 45000,  reqAch: 'clear_expert', hint: 'Vendor · Clear Expert + 45,000g' },
     { id: 'gauntletlord',  label: 'Lord of the Gauntlet',     rarity: 'legendary', format: (n) => `${n}, Lord of the Gauntlet`,            starter: false, hint: 'Gauntlet Master (10 clears)' },
-    { id: 'highroller',    label: 'Vault Sovereign',          rarity: 'legendary', format: (n) => `${n}, Vault Sovereign`,                 starter: false, hint: 'Dragon\'s Hoard (350,000g lifetime won)' },
+    { id: 'highroller',    label: 'Vault Sovereign',          rarity: 'legendary', format: (n) => `${n}, Vault Sovereign`,                 starter: false, hint: 'Dragon\'s Hoard (350,000g earned)' },
     { id: 'rankone',       label: 'Merciless Gladiator',      rarity: 'legendary', format: (n) => `Merciless Gladiator ${n}`,              starter: false, hint: 'Grand Marshal (50 PvP wins)' },
     { id: 'lifetimer',     label: 'Tavern Immortal',          rarity: 'legendary', format: (n) => `${n}, Tavern Immortal`,                 starter: false, hint: 'Eternal Patron (250 rounds played)' },
 
@@ -294,7 +294,7 @@ window.DR_CATALOG = (() => {
     { id: 'flawless_god',  label: 'the Unkillable',           rarity: 'mythic',    format: (n) => `${n} the Unkillable`,                   starter: false, hint: 'Flawless Expert/Titan Clear (0 deaths)' },
     { id: 'immortal_250',  label: 'Eternal Champion',         rarity: 'mythic',    format: (n) => `${n}, Eternal Champion`,                starter: false, hint: 'Immortal Legend (250 total wins)' },
     { id: 'gauntlet_25',   label: 'God of the Gauntlet',      rarity: 'mythic',    format: (n) => `${n}, God of the Gauntlet`,             starter: false, hint: 'Gauntlet Deity (25 Gauntlet clears)' },
-    { id: 'millionaire',   label: 'the Millionaire',          rarity: 'mythic',    format: (n) => `${n} the Millionaire`,                  starter: false, hint: 'Azeroth Billionaire (1,000,000g won)' },
+    { id: 'millionaire',   label: 'the Millionaire',          rarity: 'mythic',    format: (n) => `${n} the Millionaire`,                  starter: false, hint: 'Azeroth Billionaire (1,000,000g earned)' },
     { id: 'apex_level',    label: 'Aspect of Fate',           rarity: 'mythic',    format: (n) => `${n}, Aspect of Fate`,                  starter: false, hint: 'Reach Level 50' },
     { id: 'longboi',       label: 'Longboi Sovereign',        rarity: 'mythic',    format: (n) => `${n}, Longboi Sovereign`,               starter: false, price: 400000, hint: 'Gold Shop · 400,000g' },
     { id: 'whale',         label: 'Supreme Gold Baron',       rarity: 'mythic',    format: (n) => `Supreme Baron ${n}`,                    starter: false, price: 1000000, hint: 'Gold Shop · 1,000,000g' },
@@ -363,17 +363,17 @@ window.DR_CATALOG = (() => {
     { id: 'jungle_survivor',  name: 'Jungle Survivor',      pts: 30,  desc: 'Win 5 online three-player deathrolls.',           reward: 'Stranglethorn Card · Bloodsail Hook',                      unlocks: { cards: ['stranglethorn'], emblems: ['anchor'] } },
 
     // Gold Economy Grinds
-    { id: 'high_roller',      name: 'High Roller',          pts: 25,  desc: 'Earn 25,000g in lifetime deathroll winnings.',               reward: 'Title: Goblin Tycoon · Bone Gambler Emblem',               unlocks: { titles: ['tycoon'], emblems: ['m_loaded'] } },
-    { id: 'gold_100k',        name: 'Treasure Hoarder',     pts: 45,  desc: 'Earn 100,000g in lifetime deathroll winnings.',              reward: 'Title: Trade Prince · Goblin Vault Card · Dreamweave Frame', unlocks: { titles: ['mogul'], cards: ['goblinvault'], frames: ['emerald'] } },
-    { id: 'gold_350k',        name: 'Dragon\'s Hoard',      pts: 70,  desc: 'Earn 350,000g in lifetime deathroll winnings.',              reward: 'Title: Vault Sovereign · 15,000g',                         gold: 15000, unlocks: { titles: ['highroller'] } },
-    { id: 'gold_1m',          name: 'Azeroth Billionaire',  pts: 100, desc: 'Earn 1,000,000g in lifetime deathroll winnings.',            reward: 'Title: the Millionaire · 25,000g',                         gold: 25000, unlocks: { titles: ['millionaire'] } },
-    { id: 'shop_25k',         name: 'Big Spender',          pts: 30,  desc: 'Spend 25,000g in the Cosmetic Gold Shop.',                   reward: 'Title: Patron of the Tavern',                              unlocks: { titles: ['patron'] } },
+    { id: 'high_roller',      name: 'High Roller',          pts: 25,  desc: 'Earn 25,000g over your character\'s lifetime.',               reward: 'Title: Goblin Tycoon · Bone Gambler Emblem',               unlocks: { titles: ['tycoon'], emblems: ['m_loaded'] } },
+    { id: 'gold_100k',        name: 'Treasure Hoarder',     pts: 45,  desc: 'Earn 100,000g over your character\'s lifetime.',              reward: 'Title: Trade Prince · Goblin Vault Card · Dreamweave Frame', unlocks: { titles: ['mogul'], cards: ['goblinvault'], frames: ['emerald'] } },
+    { id: 'gold_350k',        name: 'Dragon\'s Hoard',      pts: 70,  desc: 'Earn 350,000g over your character\'s lifetime.',              reward: 'Title: Vault Sovereign · 15,000g',                         gold: 15000, unlocks: { titles: ['highroller'] } },
+    { id: 'gold_1m',          name: 'Azeroth Billionaire',  pts: 100, desc: 'Earn 1,000,000g over your character\'s lifetime.',            reward: 'Title: the Millionaire · 25,000g',                         gold: 25000, unlocks: { titles: ['millionaire'] } },
+    { id: 'shop_25k',         name: 'Big Spender',          pts: 30,  desc: 'Spend 25,000g on cosmetics, entry fees, or rerolls.',                   reward: 'Title: Patron of the Tavern',                              unlocks: { titles: ['patron'] } },
 
     // Solo Gauntlet Boss & Clear Milestones
     { id: 'bosses_15',        name: 'Boss Hunter',          pts: 25,  desc: 'Defeat 15 Solo Gauntlet bosses.',                            reward: 'Title: Dragonslayer · Plaguelands Card · Bramble Rose',    unlocks: { titles: ['bossbane'], cards: ['plaguelands'], emblems: ['thorn'] } },
     { id: 'bosses_50',        name: 'Boss Executioner',     pts: 45,  desc: 'Defeat 50 Solo Gauntlet bosses.',                            reward: 'Title: the Kingslayer · Nightmare Card · Ebon Grip',       unlocks: { titles: ['kingslayer'], cards: ['nightmare'], emblems: ['m_deathgrip'] } },
     { id: 'bosses_150',       name: 'Godslayer',            pts: 80,  desc: 'Defeat 150 Solo Gauntlet bosses.',                           reward: 'Title: Slayer of Gods · 20,000g',                          gold: 20000, unlocks: { titles: ['bosslord'] } },
-    { id: 'gauntlet_king',    name: 'Gauntlet Conqueror',   pts: 50,  desc: 'Clear the Normal Gauntlet (The Lich King).',                 reward: 'Title: Bane of the Fallen King · Icecrown · Runeblade',    unlocks: { titles: ['marshal'], cards: ['icecrown'], emblems: ['frost'] } },
+    { id: 'gauntlet_king',    name: 'Gauntlet Conqueror',   pts: 50,  desc: 'Defeat the Lich King in a Gauntlet, including the Daily.',                 reward: 'Title: Bane of the Fallen King · Icecrown · Runeblade',    unlocks: { titles: ['marshal'], cards: ['icecrown'], emblems: ['frost'] } },
     { id: 'clear_hard',       name: 'The Cataclysm Ends',   pts: 70,  desc: 'Clear the Hard Gauntlet (Deathwing). Unlocks Hard Vendor.',  reward: 'Title: Destroyer\'s End · 5,000g',                         gold: 5000, later: true, unlocks: { titles: ['destroyer'] } },
     { id: 'clear_expert',     name: 'Still Sane',           pts: 95,  desc: 'Clear the Expert Gauntlet (Yogg-Saron). Unlocks Expert Vendor.', reward: 'Title: Keeper of Sanity · 12,000g',                    gold: 12000, later: true, unlocks: { titles: ['sanity'] } },
     { id: 'clear_titan',      name: 'Reply-Code Omega',     pts: 125, desc: 'Clear the Titan Gauntlet (Algalon). Unlocks Titan Vendor.',  reward: 'Title: Celestial Defender · 30,000g',                      gold: 30000, later: true, unlocks: { titles: ['celestial'] } },

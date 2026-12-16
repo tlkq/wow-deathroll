@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Preview Help | Deathroll</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      background: #171410;
+      color: #f3eadb;
+      font-family: system-ui, -apple-system, sans-serif;
+      line-height: 1.6;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; }
+    .wrap {
+      max-inline-size: 43rem;
+      margin-inline: auto;
+      padding: clamp(1rem, 4vw, 2rem);
+      padding-inline-start: max(clamp(1rem, 4vw, 2rem), env(safe-area-inset-left));
+      padding-inline-end: max(clamp(1rem, 4vw, 2rem), env(safe-area-inset-right));
+      padding-block-end: max(2rem, env(safe-area-inset-bottom));
+    }
+    a { color: #f9cc85; text-underline-offset: .2em; }
+    a:hover { color: #ffe5b5; }
+    a:focus-visible { outline: .15rem solid #ffe3a5; outline-offset: .17rem; border-radius: .15rem; }
+    .skip { position: absolute; inset-block-start: .4rem; inset-inline-start: 1rem; padding: .6rem .8rem; background: #211c17; }
+    .skip:not(:focus) { clip-path: inset(50%); }
+    header { margin-block-end: 1.6rem; }
+    .top, nav ul { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem 1.1rem; }
+    .top { justify-content: space-between; border-block-end: 1px solid #6b5437; padding-block-end: .3rem; }
+    .top > a, nav a { display: inline-flex; align-items: center; min-block-size: 2.75rem; }
+    .badge { color: #efbf75; font-size: .8125rem; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; }
+    h1, h2 { font-family: Georgia, serif; font-weight: 600; line-height: 1.25; }
+    h1 { color: #fff3dc; font-size: clamp(2rem, 6vw, 2.7rem); margin: 1.25rem 0 .3rem; }
+    h2 { color: #ffe0a7; font-size: 1.42rem; margin-block: 0 .35rem; scroll-margin-block-start: 1rem; }
+    p, ul { margin-block: .35rem .65rem; }
+    .muted { color: #d2c2a9; }
+    nav ul { list-style: none; padding: 0; margin: 0; }
+    section { border-block-start: 1px solid #54402c; padding-block-start: 1rem; margin-block-end: 1.35rem; }
+    section:focus { outline: .15rem solid #ffe3a5; outline-offset: .2rem; }
+    footer { color: #d2c2a9; border-block-start: 1px solid #54402c; padding-block-start: .85rem; }
+    @media (forced-colors: active) {
+      :root, .skip { color: CanvasText; background: Canvas; }
+      h1, h2, .muted, .badge, footer { color: CanvasText; }
+      a, a:hover { color: LinkText; }
+      a:focus-visible, section:focus { outline-color: Highlight; }
+    }
+  </style>
+</head>
+<body>
+  <a href="#main" class="skip">Skip to help</a>
+  <div class="wrap">
+    <header>
+      <div class="top">
+        <a href="./"><span aria-hidden="true">←&nbsp;</span> Back to Preview</a>
+        <span class="badge">Playtest</span>
+      </div>
+      <h1>Preview Help</h1>
+      <p class="muted">Play a round, join a friend, or move your character to another device.</p>
+      <nav aria-label="On this page">
+        <ul>
+          <li><a href="#play">Play &amp; join</a></li>
+          <li><a href="#progress">Save progress</a></li>
+          <li><a href="#privacy">Privacy</a></li>
+          <li><a href="#support">Get help</a></li>
+        </ul>
+      </nav>
+    </header>
+
+    <main id="main" tabindex="-1" aria-label="Deathroll Preview Help">
+      <section id="play" tabindex="-1" aria-labelledby="play-title">
+        <h2 id="play-title">Play &amp; join</h2>
+        <p><strong>Classic:</strong> Take turns rolling from 1 to the current limit. A result above 1 sets the next limit. Roll a 1 and you lose the round. <strong>Perks:</strong> Draft powers that can change the next roll or save you from a 1. The 3D die shows the result; dragging it doesn’t change the number.</p>
+        <p><strong>With friends:</strong> Open the invite, create or pick a character if prompted, then tap <strong>Join Table</strong>. To invite someone, tap the room code on your table to copy its link. If you get stuck joining, ask the host for a fresh link or leave and play on this device.</p>
+        <p><strong>On one device:</strong> Choose <strong>Multiplayer → Pass and play on this device</strong>. Add a third seat in table <strong>Settings</strong> before you roll. <strong>Gauntlet</strong> and <strong>Daily</strong> are solo.</p>
+        <p>Use the game’s rolls and perks, keep names and chat respectful, and don’t tamper with results or saves. Gold is for the game only. No real-money bets or prizes.</p>
+      </section>
+
+      <section id="progress" tabindex="-1" aria-labelledby="progress-title">
+        <h2 id="progress-title">Save your progress</h2>
+        <p>Your character starts in this browser. Clearing site data can remove local progress. <strong>Preview and live saves are separate</strong>, including backup files. A device PIN is optional and isn’t saved in the backup.</p>
+        <ul>
+          <li>In <strong>Profile → Account</strong>, use <strong>Download backup</strong>. Keep the file private. To move it, use <strong>Restore file</strong> in Preview on the other browser or device.</li>
+          <li><strong>Cloud save</strong> is optional. A save code or save link lets whoever has it load the character. Don’t post either, including in screenshots. <strong>Stop syncing here</strong> stops syncing on this device; it does not delete the cloud copy.</li>
+        </ul>
+      </section>
+
+      <section id="privacy" tabindex="-1" aria-labelledby="privacy-title">
+        <h2 id="privacy-title">Privacy in Preview</h2>
+        <p>Online play is experimental. Shared test relays carry room state, display names and chat. Use a nickname, invite people you know, and keep personal information out of chat. A room link doesn’t make the table private.</p>
+        <p>Turning on cloud save sends your character and saved runs to Supabase. The game page also loads typefaces from Google Fonts.</p>
+      </section>
+
+      <section id="support" tabindex="-1" aria-labelledby="support-title">
+        <h2 id="support-title">Get help</h2>
+        <p>Tell whoever sent you the playtest invite what went wrong. Include your device, browser, game mode and what you tried. Leave save codes, room links and backup files out of reports and screenshots. For abusive chat, leave the table and tell your playtest contact privately.</p>
+      </section>
+    </main>
+
+    <footer>
+      <p><strong>Credits:</strong> Perk and interface icons from Lorc, Delapouite and other <a href="https://game-icons.net/about.html">Game-icons.net contributors</a>, used in Deathroll’s styling under <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. The 3D dice use <a href="https://github.com/mrdoob/three.js/blob/r170/LICENSE">Three.js (MIT)</a>.</p>
+    </footer>
+  </div>
+</body>
+</html>

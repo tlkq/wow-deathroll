@@ -52,10 +52,10 @@
   active('shadow', 'siphon_soul', 'Siphon Soul', 'Copy one of the next player\'s perks for the rest of the round. If there are no new perks to copy, gain a recharge.', { ai: 1e9, order: 1 });
 
   // FROST: control the number
-  active('frost', 'ice_block', 'Ice Block', 'At ceiling 3 or higher, roll with no chance of a 1.', { ai: 5, order: 9 });
+  active('frost', 'ice_block', 'Ice Block', 'When your shown roll ceiling is 3 or higher, roll now with no chance of a 1.', { ai: 5, order: 9 });
   passive('frost', 'frost_armor', 'Frost Armor', [3, 4], (n) => `You never face a ceiling below ${n}.`);
-  active('frost', 'deep_freeze', 'Split Ice', 'At ceiling 3 or higher, roll once, then keep it or flip to the opposite face. On a d10, a 2 flips to 9.', { ai: 8, order: 9 });
-  active('frost', 'blizzard', 'Blizzard', 'At ceiling 5 or higher, every other player rolls that die right now. A 1 kills them.', { ai: 6 });
+  active('frost', 'deep_freeze', 'Split Ice', 'When your shown roll ceiling is 3 or higher, roll once, then keep it or flip to the opposite face. On a d10, a 2 flips to 9.', { ai: 8, order: 9 });
+  active('frost', 'blizzard', 'Blizzard', 'At ceiling 5 or higher, opponents roll that die in random order. A 1 is lethal.', { ai: 6 });
   active('frost', 'cold_snap', 'Cold Snap', 'Refill all spent rechargeable actives to their starting uses. Roll 2 dice and keep the highest this turn.', { ai: 10, order: 10 });
   active('frost', 'frostbolt', 'Frostbolt', 'Your ceiling goes up by 2 this turn, and the ceiling you leave is cut in half.', { n: [2, 3], ai: 14 });
   passive('frost', 'winters_chill', 'Winter\'s Chill', [2, 4], (n) => `${times(n)}, rolling the highest number possible makes the next player roll 2 dice and keep the lowest.`);
@@ -95,7 +95,7 @@
   active('steel', 'mortal_strike', 'Mortal Strike', 'The ceiling you leave is 5 lower, and the next player can\'t be saved from a 1.', { ai: 12 });
   passive('steel', 'execute', 'Execute', [1, 2], (n) => `${times(n)}, leaving a ceiling of 4 or lower makes the next player roll 2 dice and keep the lowest.`);
   passive('steel', 'last_stand', 'Last Stand', [1, 2], (n) => `${times(n)}, when you face a ceiling of 3 or lower, it becomes 15.`);
-  active('steel', 'battle_shout', 'Battle Shout', 'At ceiling 10 or lower, roll an extra die and keep the highest. The next player rolls an extra die and keeps the lowest.', { ai: 10 });
+  active('steel', 'battle_shout', 'Battle Shout', 'When your shown roll ceiling is 10 or lower, roll an extra die and keep the highest. The next player rolls an extra die and keeps the lowest.', { ai: 10 });
   passive('steel', 'heroism', 'Heroism', [1, 2], (n) => `${times(n)}, rolling a 2, 3 or 4 lets you roll 2 dice and keep the highest next turn. Win that round for 40% more.`);
   active('steel', 'death_grip', 'Death Grip', 'Roll 2 dice and keep the highest this turn. The ceiling you leave is dragged down to 4.', { ai: 20 });
   active('steel', 'duel', 'Duel', 'Duel the next player on a d20. You win ties. The loser takes this turn. The winner rolls an extra die and keeps the highest next time.', { ai: 4, order: 9 });
@@ -154,7 +154,7 @@
     { id: 'overgrowth', name: 'Overgrowth', perks: ['wild_growth', 'rejuvenation'], desc: 'When Seed of Life blooms, your next two rolls get +3 ceiling.' },
     { id: 'doomsday', name: 'Doomsday', perks: ['doom', 'dark_pact'], desc: 'Curse of Doom kills on anything up to 4.' },
     { id: 'smoke_bomb', name: 'Smoke Bomb', perks: ['shadowstep', 'evasion'], desc: 'Shadowstep always works.' },
-    { id: 'arcane_power', name: 'Arcane Power', perks: ['presence', 'arcane_bril'], desc: 'Presence of Mind works 3 times a round.' }
+    { id: 'arcane_power', name: 'Arcane Power', perks: ['presence', 'arcane_bril'], desc: 'Presence of Mind can trigger two extra times a round.' }
   ];
 
   // --- Solo Gauntlet ---
@@ -266,7 +266,7 @@
     return STAGES.slice(0, t.stages).map((stage, i) => {
       const { builds, ...who } = pick(stage.bosses);
       const perks = pick(builds).slice();
-      const order = perks.slice().sort(() => rand() - 0.5);
+      const order = shuffled(perks, rand);
       return { ...who, wager: stage.wager, perks, forged: order.slice(0, t.bossForged[i] || 0) };
     });
   }
@@ -825,9 +825,12 @@
   }
 
   // --- Casting ---
+  // These perks act on the next die, not on the unmodified table ceiling.
+  const usesForecastCap = (id) => id === 'battle_shout' || id === 'ice_block' || id === 'deep_freeze';
   function checkCastRule(room, p, id) {
     const r = room.round;
     const max = r.currentMax, top = max >= r.startMax;
+    const castCap = usesForecastCap(id) ? forecast(room).max : max;
     if (id === 'hot_streak') {
       const foe = room.players[nextIndex(room, r.turnIndex)];
       if (foe.fx?.bomb) return 'Already armed';
@@ -837,7 +840,7 @@
     if (id === 'wild_growth' && max <= 4) return '5 or more';
     if (id === 'pyroblast' && p.fx?.pyro) return 'Bet placed';
     if (id === 'pyroblast' && forecast(room).max < 4) return '4 or more';
-    if (['ice_block', 'deep_freeze'].includes(id) && max < 3) return '3 or more';
+    if (['ice_block', 'deep_freeze'].includes(id) && castCap < 3) return '3 or more';
     if (id === 'blizzard' && max < 5) return '5 or more';
     if (id === 'lay_on_hands' && max > 20) return '20 or less';
     if (id === 'bloodlust' && (r.potBonusMult || 1) >= 2) return 'Pot is max';
@@ -847,7 +850,7 @@
     if (id === 'pw_shield' && p.fx?.shield) return 'Shield ready';
     if (id === 'fire_blast' && p.fx?.blast) return 'Blast ready';
     if (id === 'fire_blast' && max <= 8) return '9 or more';
-    if (id === 'battle_shout' && max > 10) return '10 or less';
+    if (id === 'battle_shout' && castCap > 10) return '10 or less';
     if (id === 'dark_pact' && max < 4) return '4 or more';
     if (id === 'time_warp' && !(r.prevMax > max)) return 'No roll yet';
     if (id === 'doom' && r.doom) return 'Doom is set';
@@ -981,8 +984,14 @@
       case 'hot_streak': foe.fx.bomb = 1; c.ev.push(`${foe.name} can roll to defuse Living Bomb.`); break;
       case 'blizzard': {
         const dice = duo(c, p, 'firestorm') ? 2 : 1, size = r.currentMax;
-        for (const q of room.players) {
-          if (q === p || r.finished) continue;
+        const targets = room.players.filter((q) => q !== p);
+        // The first lethal roll still settles the round, but seat order must not decide who rolls first.
+        for (let i = targets.length - 1; i > 0; i--) {
+          const j = rng(i + 1) - 1;
+          [targets[i], targets[j]] = [targets[j], targets[i]];
+        }
+        for (const q of targets) {
+          if (r.finished) break;
           const hits = Array.from({ length: dice }, () => rng(size));
           c.ev.push(`${q.name} rolls ${hits.join(' and ')} in the storm.`);
           if (hits.includes(1)) { c.ev.push(`The Blizzard kills ${q.name}!`); die(c, q); }
@@ -1043,7 +1052,8 @@
       const def = PERKS[id];
       if (def.kind !== 'active' || !availability(room, p, id).usable) return false;
       const limit = limits && limits[id] !== undefined ? limits[id] : def.ai;
-      if (max > limit || (def.min && max < def.min)) return false;
+      const castCap = usesForecastCap(id) ? facing : max;
+      if (castCap > limit || (def.min && castCap < def.min)) return false;
       if (limit <= 4 && facing > limit + 1) return false; // already safe enough
       const f = p.fx || {}, foe = room.players[nextIndex(room, room.round.turnIndex)];
       if (id === 'mirror_image') { const last = room.round.lastCast; return last !== 'mirror_image' && max <= Math.min(8, PERKS[last].ai) && !(PERKS[last].min > max); }

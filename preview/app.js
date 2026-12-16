@@ -44,6 +44,7 @@
   const PREFS_KEY = 'wow_deathroll_prefs_v1';
   const DICE_VERSION = 'finishes1';
   const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const JOIN_DEADLINE_MS = 20000;
 
   const STARTER_EMBLEMS = Object.keys(EMBLEMS).filter((k) => EMBLEMS[k].starter);
   const STARTER_CARDS = Object.keys(CALLING_CARDS).filter((k) => CALLING_CARDS[k].starter);
@@ -273,14 +274,28 @@
     } catch { return {}; }
   }
   let accounts = loadAccounts();
+  const pendingAccountWrites = new Map(), pendingRunWrites = new Map();
+  const localSavePending = (key) => Boolean(key && (pendingAccountWrites.has(key) || pendingRunWrites.has(key)));
+
   // Writes only this tab's character, so a second tab signed in as someone else isn't overwritten.
-  const saveAccounts = (key = ui.activeAcctKey) => {
+  function persistLocalAccount(key, account) {
     try {
       const stored = JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || '{}') || {};
-      if (key && accounts[key]) stored[key] = accounts[key];
+      stored[key] = account;
       localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(stored));
-      cloud?.changed(key);
-    } catch {}
+    } catch {
+      pendingAccountWrites.set(key, account);
+      localWriteChanged(key);
+      return false;
+    }
+    pendingAccountWrites.delete(key);
+    localWriteChanged(key);
+    return true;
+  }
+
+  const saveAccounts = (key = ui.activeAcctKey) => {
+    if (key && accounts[key]) return persistLocalAccount(key, accounts[key]);
+    return false;
   };
 
   function simpleHash(str) {
@@ -349,7 +364,7 @@
   resetRoundFlags();
 
   let room = null, mqtt = null, bc = null, rollFrame = null, botTimer = null, joinRetryTimer = null;
-  let pendingChoices = {};
+  let pendingChoices = {}, joinAttempt = null, joinDeadline = null;
   const seenMsgs = new Set();
   const slotsFor = (r = room) => (r && r.slots) ? r.slots : (ui.mode === 'gauntlet' ? SLOTS : PVP_SLOTS);
 
@@ -364,6 +379,7 @@
       const { order } = deviceChars();
       localStorage.setItem(DEVICE_KEY, JSON.stringify({ stay: key || null, order: key ? [key, ...order.filter((k) => k !== key)] : order }));
     } catch {}
+    renderLocalSaveNotice();
   };
   // Who played here last, and whether to walk them straight in. Signing out or switching clears `stay`.
   const DEVICE_KEY = ACCOUNTS_KEY + ':device';
@@ -401,6 +417,10 @@
     inviteLobbyBanner: $('invite-lobby-banner'), inviteLobbyCode: $('invite-lobby-code'),
     lobbyInviteActions: $('lobby-invite-actions'), lobbyDefaultActions: $('lobby-default-actions'),
     btnJoinInvite: $('btn-join-invite'), btnCancelInvite: $('btn-cancel-invite'),
+    joinRecovery: $('join-recovery'), joinRecoveryTitle: $('join-recovery-title'),
+    joinRecoveryStatus: $('join-recovery-status'), joinRecoveryCode: $('join-recovery-code'),
+    btnJoinRetry: $('btn-join-retry'), btnJoinCopy: $('btn-join-copy'), btnJoinBack: $('btn-join-back'),
+    joinCopyStatus: $('join-copy-status'),
     rulePerks: $('rule-perks'), ruleClassic: $('rule-classic'),
     btnCreateRoom: $('btn-create-room'), joinForm: $('join-form'), inputJoinCode: $('input-join-code'),
     btnStartGauntlet: $('btn-start-gauntlet'), btnEndRun: $('btn-end-run'), tierPicker: $('tier-picker'), tierBlurb: $('tier-blurb'),
@@ -423,7 +443,8 @@
     modalDraft: $('modal-draft'), draftTitle: $('draft-title'), draftSub: $('draft-sub'), draftChoices: $('draft-choices'),
     btnCloseDraft: $('btn-close-draft'), btnDraftBack: $('btn-draft-back'), btnSkipDraft: $('btn-skip-draft'), btnRerollDraft: $('btn-reroll-draft'),
     modalLoaded: $('modal-loaded'), loadedTitle: $('loaded-title'), loadedDesc: $('loaded-desc'), loadedOptions: $('loaded-options'),
-    toastStack: $('toast-stack')
+    toastStack: $('toast-stack'),
+    localSaveNotices: [...document.querySelectorAll('[data-local-save-notice]')]
   };
 
   // --- Helpers ---
@@ -847,13 +868,13 @@
   const dayBefore = (day) => dayShift(day, -1);
   const BOUNTY_POOL = [
     { id: 'win_rounds',        title: 'Win 3 rounds',                           target: 3, gold: 1200, xp: 150, event: 'win' },
-    { id: 'slay_bosses',       title: 'Slay 5 Gauntlet bosses',                 target: 5, gold: 1500, xp: 180, event: 'boss' },
+    { id: 'slay_bosses',       title: 'Slay 5 Gauntlet bosses',                 target: 5, gold: 1500, xp: 180, event: 'boss', modeHint: 'Solo Gauntlet or Daily' },
     { id: 'cast_perks',        title: 'Use 8 active perks',                     target: 8, gold: 1000, xp: 140, event: 'cast' },
     { id: 'survive_low',       title: 'Survive 4 rolls at ceiling 5 or lower',  target: 4, gold: 1400, xp: 160, event: 'low_survive' },
     { id: 'draft_perks',       title: 'Draft 6 perks',                          target: 6, gold: 900,  xp: 120, event: 'draft' },
     { id: 'play_rounds',       title: 'Play 6 rounds',                          target: 6, gold: 1000, xp: 120, event: 'round' },
     { id: 'win_streak_2',      title: 'Reach a 2-win streak',                   target: 2, gold: 1200, xp: 150, event: 'streak' },
-    { id: 'high_wager',        title: 'Win 2 rounds at 500g+ wager',            target: 2, gold: 1600, xp: 180, event: 'high_wager' },
+    { id: 'high_wager',        title: 'Win 2 rounds at 500g+ wager',            target: 2, gold: 1600, xp: 180, event: 'high_wager', modeHint: 'Solo Gauntlet or Online only' },
     { id: 'clutch_rolls',      title: 'Roll a clutch 2 (ceiling 5+)',           target: 1, gold: 1300, xp: 150, event: 'clutch' },
     { id: 'win_holy_shadow',   title: 'Win 2 rounds with a Holy or Shadow perk', target: 2, gold: 1300, xp: 150, event: 'school_hs' },
     { id: 'win_frost_fire',    title: 'Win 2 rounds with a Frost or Fire perk', target: 2, gold: 1300, xp: 150, event: 'school_ff' },
@@ -973,13 +994,13 @@
     const doneCount = bounties.items.filter((x) => x.done).length;
 
     const tips = ['tip-daily', 'tip-contracts'].filter((id) => $(id) && !$(id).hidden), tip = (id) => tips.includes(id) ? '' : 'hidden';
-    const best = runRec.cleared ? 'Cleared' : runRec.attempts ? `Boss ${runRec.bestStage} of 7` : 'Not played';
+    const best = runRec.cleared ? 'Cleared' : runRec.attempts ? `${runRec.bestStage || 0} of ${daily.stages.length} bosses beaten` : 'Not played';
     el.dailyGauntletSlot.innerHTML = `
       <header class="mode-scene" style="--scene:url('${new URL(CALLING_CARDS.darkmoon.img, location.href)}')">
         <h2>Daily <button type="button" class="tip-btn" aria-label="How the Daily works" aria-expanded="${!tip('tip-daily')}" aria-controls="tip-daily">?</button></h2>
         <p><strong>${escapeHtml(shownMod.name)}</strong> ${escapeHtml(shownMod.desc)}</p>
       </header>
-      <p id="tip-daily" class="tip-text" ${tip('tip-daily')}>Everyone gets the same 7 bosses and perk drafts. No wagers. The first try is free, and a new one starts at midnight Eastern.</p>
+      <p id="tip-daily" class="tip-text" ${tip('tip-daily')}>Everyone gets the same 7 bosses and perk drafts. No wagers. The first try is free, and a new one starts at midnight Eastern. Clear the regular Normal Gauntlet to unlock Hard.</p>
       <dl class="mode-facts">${factsHtml(saved
         ? [['Boss', `${saved.bossNo} of ${saved.run.bosses.length}`], ['Perks', saved.room.players[0].perks.length], ['First clear', formatGold(daily.chest)]]
         : [['Today', best], ['First clear', formatGold(daily.chest)], acct.bountyStreak > 0 ? ['Streak', `${acct.bountyStreak} ${acct.bountyStreak === 1 ? 'day' : 'days'}`] : ['Entry', fee ? formatGold(fee) : 'Free']])}</dl>
@@ -999,12 +1020,12 @@
         <h3>Contracts <button type="button" class="tip-btn" aria-label="How contracts work" aria-expanded="${!tip('tip-contracts')}" aria-controls="tip-contracts">?</button></h3>
         <span>${bounties.bonusClaimed || doneCount === 3 ? 'All done' : `All 3: <strong class="gold-text">+${formatGold(2500 + Math.min(5000, ((acct.bountyStreak || 0) + 1) * 500))}</strong>`}</span>
       </div>
-      <p id="tip-contracts" class="tip-text" ${tip('tip-contracts')}>They count in the Daily, the Gauntlet and online tables, and pay XP too. Finish all 3 each day to build your streak bonus.</p>
+      <p id="tip-contracts" class="tip-text" ${tip('tip-contracts')}>Contracts pay gold and XP. Check the mode on each contract; local tables don’t count. Finish all 3 each day to build your streak bonus.</p>
       ${bounties.items.map((item) => {
         const def = BOUNTY_POOL.find((x) => x.id === item.id) || { title: item.id, gold: 1000, xp: 100 };
         const pct = Math.min(100, Math.round((item.progress / item.target) * 100));
         return `<div class="contract ${item.done ? 'is-done' : ''}" style="--done:${pct}%">
-            <span class="contract-title">${escapeHtml(def.title)}</span>
+            <span class="contract-title">${escapeHtml(def.title)}${def.modeHint ? `<br><small class="muted-xs contract-mode">${escapeHtml(def.modeHint)}</small>` : ''}</span>
             <span class="contract-count">${item.done ? 'Done' : `${item.progress}/${item.target}`}</span>
             <span class="contract-gold">${formatGold(def.gold)}</span>
           </div>`;
@@ -1042,7 +1063,7 @@
       emblem: acct.equippedEmblem, card: acct.equippedCard, frame: acct.equippedFrame,
       level: acct.level || 1, paragon: acct.paragon || 0,
       playtester: acct.playtester, creator: acct.creator,
-      bank: acct.gold, net: 0, perks: [], spentPerks: []
+      bank: acct.gold, presence: true, net: 0, perks: [], spentPerks: []
     };
   }
 
@@ -1052,23 +1073,44 @@
   const runSlot = (run) => (run.isDaily ? 'daily' : 'tier');
   const runKey = (slot, acctKey = ui.activeAcctKey) => `${RUN_KEY}:${acctKey}:${slot}`;
 
+  function persistLocalRun(key, slot, raw) {
+    const pending = pendingRunWrites.get(key) || new Map();
+    try {
+      if (raw === null) localStorage.removeItem(runKey(slot, key));
+      else localStorage.setItem(runKey(slot, key), raw);
+    } catch {
+      pending.set(slot, raw);
+      pendingRunWrites.set(key, pending);
+      localWriteChanged(key);
+      return false;
+    }
+    pending.delete(slot);
+    if (!pending.size) pendingRunWrites.delete(key);
+    localWriteChanged(key);
+    return true;
+  }
+
   function saveRun() {
     const run = ui.gauntletRun;
     if (ui.mode !== 'gauntlet' || !room || !run || run.over || !activeAccount()) return;
-    try {
-      localStorage.setItem(runKey(runSlot(run)), JSON.stringify({
-        tab: TAB_ID, run, stage: ui.gauntletStage, pendingDrafts: ui.pendingDrafts, draftOffer: ui.draftOffer,
-        peek: ui.runPeek, flags: ui.roundFlags, settledSeq: ui.settledSeq, room
-      }));
-      sessionStorage.setItem(OPEN_RUN_KEY, runKey(runSlot(run)));
-      cloud?.changed(ui.activeAcctKey);
-    } catch {}
+    const slot = runSlot(run);
+    persistLocalRun(ui.activeAcctKey, slot, JSON.stringify({
+      tab: TAB_ID, run, stage: ui.gauntletStage, pendingDrafts: ui.pendingDrafts, draftOffer: ui.draftOffer,
+      peek: ui.runPeek, flags: ui.roundFlags, settledSeq: ui.settledSeq, room
+    }));
+    // If only the tab marker fails, the saved run can still be opened from the lobby.
+    try { sessionStorage.setItem(OPEN_RUN_KEY, runKey(slot)); } catch {}
   }
   function forgetRun(slot, acctKey = ui.activeAcctKey) {
-    try { localStorage.removeItem(runKey(slot, acctKey)); cloud?.changed(acctKey); } catch {}
+    if (acctKey) persistLocalRun(acctKey, slot, null);
   }
   function savedRun(slot) {
-    let s; try { s = JSON.parse(localStorage.getItem(runKey(slot)) || 'null'); } catch { return null; }
+    const pending = pendingRunWrites.get(ui.activeAcctKey);
+    let s;
+    try {
+      const raw = pending?.has(slot) ? pending.get(slot) : localStorage.getItem(runKey(slot));
+      s = JSON.parse(raw || 'null');
+    } catch { return null; }
     if (!s || !s.run || !s.room || !s.room.round || !Array.isArray(s.run.bosses) || !s.run.bosses[s.stage]) return null;
     if (!Array.isArray(s.room.players) || s.room.players.length !== 2) return null;
     // A Daily can be finished the day after it started, then it's gone.
@@ -1341,7 +1383,7 @@
       frame: FRAMES.some((f) => f.id === p.frame) ? p.frame : 'common',
       level: cleanInt(p.level, 1, 50, 1), paragon: cleanInt(p.paragon, 0, 9999, 0),
       playtester: p.playtester === true, creator: p.creator === true,
-      bank: cleanInt(p.bank, 0, 1e12, null),
+      bank: cleanInt(p.bank, 0, 1e12, null), presence: p.presence === true,
       net: cleanInt(p.net, -1e12, 1e12, 0),
       perks: cleanPerks(p.perks),
       forged: cleanPerks(p.forged, 64),
@@ -1378,8 +1420,10 @@
       code: sanitizeCode(r.code), hostId, ruleset: r.ruleset === 'classic' ? 'classic' : 'perks',
       wager: cleanInt(r.wager, 1, MAX_WAGER, 100), mult: r.mult === 1 ? 1 : 10,
       perTurn: cleanInt(r.perTurn, 1, 5, 2), slots: cleanInt(r.slots, 3, SLOTS, PVP_SLOTS), players,
+      waiting: (Array.isArray(r.waiting) ? r.waiting : []).slice(0, MAX_PLAYERS).map(cleanPlayer).filter(Boolean),
+      departedIds: ids(r.departedIds), revision: cleanInt(r.revision, 0, 1e12, 0), closed: r.closed === true,
       round: {
-        id: cleanId(o.id), isDouble: o.isDouble === true,
+        id: cleanId(o.id), isDouble: o.isDouble === true, voided: o.voided === true,
         active: o.active === true, finished: o.finished === true, startMax,
         currentMax: cleanInt(o.currentMax, 1, startMax, startMax),
         potBonusMult: o.potBonusMult === 2 ? 2 : o.potBonusMult === 1.5 ? 1.5 : 1,
@@ -1402,7 +1446,7 @@
       code, hostId: hostPlayer.id, ruleset, wager: 100, mult: 10,
       perTurn: ui.mode === 'gauntlet' ? ENGINE.PER_TURN : 2,
       slots: ui.mode === 'gauntlet' ? SLOTS : PVP_SLOTS,
-      players: [hostPlayer],
+      players: [hostPlayer], waiting: [], departedIds: [],
       round: {
         id: ui.roundId, isDouble: false,
         active: false, finished: false, startMax: 1000, currentMax: 1000,
@@ -1415,15 +1459,25 @@
 
   const stateTopic = (c) => `${TOPIC_PREFIX}/${c}/state`;
   const eventTopic = (c) => `${TOPIC_PREFIX}/${c}/events`;
+  const TURN_PACKETS = new Set(['perk_choice_req', 'perk_choice', 'perk_use', 'roll_req']);
+  const ROUND_PACKETS = new Set([...TURN_PACKETS, 'perk_pick', 'draft_skip']);
+  const PRESENCE_INTERVAL = 8000, PRESENCE_TIMEOUT = 65000;
+  const peerSeen = new Map();
+  let presenceTimer;
 
   function closeTransport() {
     clearInterval(joinRetryTimer); joinRetryTimer = null; clearTimeout(botTimer);
+    clearInterval(presenceTimer); peerSeen.clear();
     pendingChoices = {};
     if (mqtt) { mqtt.close(); mqtt = null; }
     if (bc) { bc.close(); bc = null; }
   }
 
   function sendPacket(kind, payload, retain = false) {
+    if (room && ROUND_PACKETS.has(kind)) {
+      payload = { ...payload, roundId: room.round.id };
+      if (TURN_PACKETS.has(kind)) payload.rollSeq = room.round.rollSeq;
+    }
     const msg = { msgId: ui.myPeerId + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7), kind, from: ui.myPeerId, payload };
     seenMsgs.add(msg.msgId);
     if (seenMsgs.size > 400) seenMsgs.delete(seenMsgs.values().next().value);
@@ -1436,6 +1490,8 @@
 
   function broadcastState() {
     if (!room || ui.mode !== 'online' || !ui.isHost) return;
+    // Older snapshots can arrive after newer ones via the other transport.
+    room.revision = (room.revision || 0) + 1;
     // Keep a copy so the host can refresh without killing the table.
     try { sessionStorage.setItem(HOSTED_ROOM_KEY, JSON.stringify({ acct: ui.activeAcctKey, brokerIdx: ui.brokerIdx, room })); } catch {}
     sendPacket('state', room, true);
@@ -1445,7 +1501,9 @@
   function resumeHostedRoom(code) {
     let saved; try { saved = JSON.parse(sessionStorage.getItem(HOSTED_ROOM_KEY) || 'null'); } catch { return false; }
     const restored = saved && cleanRoom(saved.room);
-    if (!restored || restored.code !== code || restored.hostId !== ui.myPeerId || saved.acct !== ui.activeAcctKey || !activeAccount()) return false;
+    if (!restored || restored.closed || restored.code !== code || restored.hostId !== ui.myPeerId || saved.acct !== ui.activeAcctKey || !activeAccount()) return false;
+    const host = restored.players.find((p) => p.id === ui.myPeerId);
+    if (host) host.presence = true;
     room = restored; ui.mode = 'online'; ui.roomCode = code; ui.isHost = true; ui.inviteCode = null;
     ui.ruleset = room.ruleset; ui.roundId = room.round.id;
     showTableView();
@@ -1490,14 +1548,91 @@
       const tryJoin = () => {
         if (ui.mode !== 'online' || ui.isHost) { clearInterval(joinRetryTimer); return; }
         const seated = room && room.players.some((p) => p.id === ui.myPeerId);
-        const full = room && room.players.length >= MAX_PLAYERS;
-        if (seated || full || attempts >= 8) { clearInterval(joinRetryTimer); return; }
+        const queued = room && room.waiting.some((p) => p.id === ui.myPeerId);
+        if (seated || queued || attempts >= 8) { clearInterval(joinRetryTimer); return; }
         attempts++;
         sendPacket('join', myPlayerDescriptor());
       };
       setTimeout(tryJoin, 150);
       joinRetryTimer = setInterval(tryJoin, 2400);
     }
+    watchOnlinePresence();
+  }
+
+  // Reloads retain the peer ID. Unlike explicit Leave, a lost tab/connection
+  // gets a grace period to return without disturbing the round.
+  function watchOnlinePresence() {
+    const opened = performance.now();
+    let lastTick = opened, graceUntil = opened;
+    presenceTimer = setInterval(() => {
+      if (!room) return;
+      const now = performance.now();
+      // After a suspended/background tab wakes, give live peers time to check in.
+      if (now - lastTick > PRESENCE_INTERVAL * 2) graceUntil = now + PRESENCE_INTERVAL * 2;
+      lastTick = now;
+      const me = room.players.find((p) => p.id === ui.myPeerId) || room.waiting.find((p) => p.id === ui.myPeerId);
+      if (me) sendPacket('presence', {});
+      if (now < graceUntil) return;
+      const gone = (p) => p?.presence && now - (peerSeen.get(p.id) ?? opened) >= PRESENCE_TIMEOUT;
+      if (ui.isHost) {
+        const stale = [...room.players, ...room.waiting].filter((p) => p.id !== ui.myPeerId && !room.departedIds.includes(p.id) && gone(p));
+        if (stale.length) removeOnlinePlayers(stale.map((p) => p.id), true);
+      } else if (gone(room.players.find((p) => p.id === room.hostId))) {
+        closeOnlineTable('The host stopped responding. Any unfinished wager was voided.');
+      }
+    }, PRESENCE_INTERVAL);
+  }
+
+  function clearRoundPrompts() {
+    [el.modalDraft, el.modalLoaded].forEach((modal) => { if (modal.open) modal.close(); });
+    ui.draftOffer = null;
+    closePerkTooltip();
+  }
+
+  function closeOnlineTable(message) {
+    clearRoundPrompts();
+    ui.inviteCode = null;
+    showLobbyView();
+    showToast('Online table', 'Table closed', message);
+  }
+
+  function nextOnlinePlayers() {
+    const seated = room.players.filter((p) => !room.departedIds.includes(p.id));
+    return seated.concat(room.waiting.slice(0, MAX_PLAYERS - seated.length));
+  }
+
+  function fillNextOnlineSeats() {
+    const seated = room.players.length - room.departedIds.length;
+    const next = nextOnlinePlayers();
+    room.waiting.splice(0, next.length - seated).forEach((p) => appendLog('system', `${styledName(p)} sat down for the next round.`));
+    room.players = next;
+    room.departedIds = [];
+  }
+
+  function removeOnlinePlayers(ids, disconnected = false) {
+    const drop = new Set(ids);
+    const seats = room.players.filter((p) => drop.has(p.id) && !room.departedIds.includes(p.id));
+    const waiting = room.waiting.filter((p) => !drop.has(p.id));
+    if (!seats.length && waiting.length === room.waiting.length) return;
+    room.waiting = waiting;
+    ids.forEach((id) => { delete pendingChoices[id]; peerSeen.delete(id); });
+    seats.forEach((p) => appendLog('system', `${styledName(p)} ${disconnected ? 'disconnected' : 'left the table'}.`));
+    room.departedIds.push(...seats.map((p) => p.id));
+
+    if (seats.length && room.round.active && !room.round.finished) {
+      flushRoll(); // preserve an already accepted action, but never settle this unfinished wager
+      clearRoundPrompts();
+      startNewRound(null, false, false, true);
+      return;
+    }
+    if (seats.length && !room.round.finished) {
+      fillNextOnlineSeats();
+      room.round.draftedIds = room.round.draftedIds.filter((id) => !drop.has(id));
+      room.round.turnIndex = 0;
+      if (room.wager > wagerLimit()) { startNewRound(null, false); offerRoundDraft(); return; }
+    }
+    // A finished round must retain all original seats until Rematch.
+    broadcastState(); renderTable(); offerRoundDraft();
   }
 
   // --- Rounds (the rules themselves live in engine.js) ---
@@ -1507,18 +1642,20 @@
     return Math.round(base * (room.round.potBonusMult || 1));
   }
 
+  const onlineBank = (p) => p.id === ui.myPeerId ? activeAccount()?.gold ?? p.bank : p.bank;
+
   // Highest wager every seat can actually cover (a loser pays each winner).
-  function wagerLimit() {
+  function wagerLimit(players = room?.players) {
     if (!room || ui.mode === 'gauntlet') return MAX_WAGER;
     const acct = activeAccount();
-    const banks = ui.mode === 'local' ? [acct ? acct.gold : 0] : room.players.map((p) => p.bank).filter(Number.isFinite);
+    const banks = ui.mode === 'local' ? [acct ? acct.gold : 0] : players.map(onlineBank).filter(Number.isFinite);
     if (!banks.length) return MAX_WAGER;
-    const payouts = Math.max(1, room.players.length - 1);
+    const payouts = Math.max(1, players.length - 1);
     return Math.min(MAX_WAGER, Math.max(MIN_WAGER_LIMIT, Math.floor(Math.min(...banks) / payouts)));
   }
   const roundLocked = () => ui.animating || (room.round.active && !room.round.finished);
 
-  function startNewRound(wagerOverride = null, announce = true, isDouble = false) {
+  function startNewRound(wagerOverride = null, announce = true, isDouble = false, voided = false) {
     if (!room) return;
     clearTimeout(botTimer);
     pendingChoices = {};
@@ -1526,6 +1663,8 @@
     // Changing the wager before anyone rolls is still the same round, so finished drafts and offers stay put.
     const fresh = room.round.active || room.round.finished;
     const keptDrafts = fresh ? [] : (room.round.draftedIds || []);
+    if (fresh) $('roll-announcement').textContent = '';
+    if (ui.mode === 'online' && fresh) fillNextOnlineSeats();
     ui.roundId = fresh ? newRoundId() : room.round.id;
     resetRoundFlags();
     const asked = Math.max(1, Math.floor(wagerOverride !== null ? wagerOverride : room.wager));
@@ -1535,13 +1674,15 @@
     room.players.forEach(ENGINE.resetPlayer);
     ui.localDrafts = {};
     room.round = {
-      id: ui.roundId, isDouble,
+      id: ui.roundId, isDouble, voided,
       active: false, finished: false, startMax, currentMax: startMax,
       potBonusMult: 1, rollCount: 0,
       begun: false, prevMax: 0, doom: 0, doomDeep: false, lastCast: null, heroismIds: [], draftedIds: keptDrafts,
       turnIndex: 0, rollSeq: room.round.rollSeq, lastRoll: null, loserId: null, winnerIds: []
     };
-    if (announce) appendLog('system', `New round — ${formatGold(room.wager)} wager (Pot ${formatGold(computePot())}), start 1–${formatNum(startMax)}.`);
+    if (voided) appendLog('system', 'Round voided. No wager was paid.');
+    if (announce) appendLog('system', room.practice ? `New practice round (no wager), start 1–${formatNum(startMax)}.`
+      : `New round — ${formatGold(room.wager)} wager (Pot ${formatGold(computePot())}), start 1–${formatNum(startMax)}.`);
     broadcastState(); renderTable();
     if (fresh) offerRoundDraft();
   }
@@ -1571,11 +1712,12 @@
   function offerRoundDraft() {
     if (!draftsOpen() || ui.animating || hasDrafted(ui.myPeerId) || !getMySeat()) return;
     if (ui.draftPrompted === room.round.id) return;
-    ui.draftPrompted = room.round.id;
+    const id = ui.draftPrompted = room.round.id;
     // Let the last round's result be seen before covering it with the draft.
     const open = () => {
+      if (room?.round.id !== id || !draftsOpen() || !getMySeat() || hasDrafted(ui.myPeerId)) return;
       if (!el.outcome.hidden) { setTimeout(open, 200); return; }
-      if (draftsOpen() && !hasDrafted(ui.myPeerId) && !el.modalDraft.open) openPerkDraft();
+      if (!el.modalDraft.open) openPerkDraft();
     };
     setTimeout(open, 350);
   }
@@ -1593,6 +1735,13 @@
   function perkAvailability(player, perkId) {
     if (draftPending() && PERKS[perkId].kind === 'active') return { usable: false, label: 'Draft first' };
     const a = ENGINE.availability(room, player, perkId);
+    if (a.usable && ui.mode === 'online' && (perkId === 'bloodlust' || (perkId === 'mirror_image' && room.round.lastCast === 'bloodlust'))) {
+      // The existing floor is for base casual stakes, not for doubling a live wager.
+      const liability = 2 * room.wager * (room.players.length - 1);
+      if (room.players.some((p) => !Number.isFinite(onlineBank(p)) || onlineBank(p) < liability)) {
+        return { usable: false, label: 'Table can’t cover double' };
+      }
+    }
     return a.usable && (ui.animating || (ui.mode === 'online' && waitingOnDrafts().blocked)) ? { usable: false, label: a.label } : a;
   }
 
@@ -1673,6 +1822,13 @@
     }
   }
 
+  function lockOnlineChoice() {
+    if (ui.mode !== 'online' || room.round.active) return;
+    // Revealing a choice is the first game action, even before a die is selected.
+    room.round.active = true;
+    broadcastState(); renderTable();
+  }
+
   function useActivePerk(actorId, perkId) {
     if (!room || room.round.finished || room.players.length < 2) return;
     if (ui.mode === 'online' && waitingOnDrafts().blocked) return;
@@ -1685,6 +1841,7 @@
       const kept = ui.mode === 'gauntlet' && ui.runPeek && ui.runPeek.key === peekKey ? ui.runPeek : null;
       const { max, dice } = kept || ENGINE.choiceDice(room, perkId, secureRandomInt);
       ui.runPeek = { key: peekKey, max, dice }; saveRun();
+      lockOnlineChoice();
       showChoiceDialog(perkId, max, dice, (idx, v) => {
         recordActivePerkCast(actor.id, perkId);
         const finalVal = (perkId === 'far_sight' && idx === -1) ? secureRandomInt(max) : v;
@@ -1702,19 +1859,37 @@
       if (ui.isHost) return;
       const incoming = cleanRoom(msg.payload);
       if (!incoming || incoming.code !== ui.roomCode || msg.from !== (room ? room.hostId : incoming.hostId)) return;
-      {
-        const prev = room; room = incoming;
-        // Arriving mid-game: show the table as it stands instead of replaying (and re-paying) the last roll.
-        if (!prev) { ui.roundId = room.round.id; resetRoundFlags(); ui.lastRollSeq = room.round.rollSeq; }
-        closeLateDraft();
-        if (!prev && !room.players.some((p) => p.id === ui.myPeerId) && room.players.length < MAX_PLAYERS) {
-          sendPacket('join', myPlayerDescriptor());
-        }
-        applyStateUpdate(room);
-        offerRoundDraft();
+      peerSeen.set(msg.from, performance.now());
+      if (room && incoming.revision && incoming.revision <= room.revision) return;
+      const prev = room; room = incoming;
+      // Arriving mid-game: show the table as it stands instead of replaying a roll.
+      if (!prev) { ui.roundId = room.round.id; resetRoundFlags(); ui.lastRollSeq = room.round.rollSeq; }
+      if (prev && prev.round.id !== room.round.id) {
+        clearRoundPrompts();
+        if (room.round.voided) appendLog('system', 'Round voided. No wager was paid.');
       }
+      if (room.closed) {
+        if (prev && room.round.finished) applyStateUpdate(room);
+        closeOnlineTable('The host closed this table. Any unfinished wager was voided.');
+        return;
+      }
+      closeLateDraft();
+      if (!prev && !getMySeat() && !room.waiting.some((p) => p.id === ui.myPeerId)) sendPacket('join', myPlayerDescriptor());
+      applyStateUpdate(room);
+      offerRoundDraft();
       return;
     }
+    if (room && (msg.from === room.hostId || (ui.isHost && [...room.players, ...room.waiting].some((p) => p.id === msg.from)))) {
+      peerSeen.set(msg.from, performance.now());
+    }
+    if (msg.kind === 'presence') return;
+    if (msg.kind === 'leave' && !ui.isHost && room && msg.from === room.hostId) {
+      closeOnlineTable('The host closed this table. Any unfinished wager was voided.');
+      return;
+    }
+    if (ROUND_PACKETS.has(msg.kind) && (!room ||
+      (msg.payload?.roundId !== undefined && msg.payload.roundId !== room.round.id) ||
+      (TURN_PACKETS.has(msg.kind) && msg.payload?.rollSeq !== undefined && msg.payload.rollSeq !== room.round.rollSeq))) return;
     if (msg.kind === 'perk_choice') {
       if (ui.isHost || !room || msg.from !== room.hostId) return;
       const { to, perkId, max, dice } = msg.payload || {};
@@ -1739,23 +1914,36 @@
 
     if (msg.kind === 'join' || msg.kind === 'profile_sync') {
       const p = cleanPlayer(msg.payload); if (!p || p.id !== msg.from) return;
-      const existing = room.players.find((x) => x.id === p.id);
+      const existing = room.players.find((x) => x.id === p.id) || room.waiting.find((x) => x.id === p.id);
       if (existing) {
         existing.name = p.name; existing.cls = p.cls; existing.title = p.title;
         existing.emblem = p.emblem; existing.card = p.card; existing.frame = p.frame;
         existing.level = p.level; existing.paragon = p.paragon;
         existing.playtester = p.playtester; existing.creator = p.creator; existing.bank = p.bank;
-        if (p.perks.length && !room.round.active) existing.perks = p.perks.slice(0, slotsFor(room));
-      } else if (room.players.length < MAX_PLAYERS && msg.kind === 'join') {
-        room.players.push({ ...p, net: 0, perks: [], spentPerks: [], forged: [], extra: [], fx: {} });
-        appendLog('system', `${styledName(p)} joined (${room.players.length}/${MAX_PLAYERS}).`);
-        if (!room.round.active && room.wager > wagerLimit()) { startNewRound(null, false); offerRoundDraft(); return; }
+        existing.presence = p.presence;
+        if (msg.kind === 'join') room.departedIds = room.departedIds.filter((id) => id !== p.id);
+        if (p.perks.length && !room.round.active && !room.round.finished) existing.perks = p.perks.slice(0, slotsFor(room));
+        peerSeen.set(p.id, performance.now());
+      } else if (msg.kind === 'join') {
+        // The engine's players array is the round's roster until it ends. Its order
+        // controls turns, targets and payouts, so never add a live or settled seat.
+        const joiner = { ...p, net: 0, perks: [], spentPerks: [], forged: [], extra: [], fx: {} };
+        if (!room.round.active && !room.round.finished && room.players.length < MAX_PLAYERS) {
+          peerSeen.set(p.id, performance.now());
+          room.players.push(joiner);
+          appendLog('system', `${styledName(p)} joined (${room.players.length}/${MAX_PLAYERS}).`);
+          if (room.wager > wagerLimit()) { startNewRound(null, false); offerRoundDraft(); return; }
+        } else if (room.waiting.length < MAX_PLAYERS) {
+          peerSeen.set(p.id, performance.now());
+          room.waiting.push(joiner);
+          appendLog('system', `${styledName(p)} is waiting for a seat next round.`);
+        }
       }
       broadcastState(); renderTable(); offerRoundDraft();
       return;
     }
     if (msg.kind === 'bank') {
-      const p = room.players.find((x) => x.id === msg.from);
+      const p = room.players.find((x) => x.id === msg.from) || room.waiting.find((x) => x.id === msg.from);
       const bank = cleanInt(msg.payload && msg.payload.gold, 0, 1e12, null);
       if (p && bank !== null && p.bank !== bank) { p.bank = bank; broadcastState(); renderControlsOnly(); }
       return;
@@ -1763,9 +1951,9 @@
     if (msg.kind === 'perk_pick') {
       const p = room.players.find((x) => x.id === msg.from);
       const { perkId, replaceIndex } = msg.payload || {};
+      if (room.round.active && !room.round.finished) return;
       const maxSlots = slotsFor(room);
       if (!room.round.draftedIds) room.round.draftedIds = [];
-      if (room.round.active && !room.round.finished) return;
       if (!p || room.round.draftedIds.includes(p.id)) return;
       if (has(PERKS, perkId) && !p.perks.includes(perkId)) {
         if (Number.isInteger(replaceIndex) && replaceIndex >= 0 && replaceIndex < p.perks.length) {
@@ -1797,6 +1985,7 @@
       const reuse = cur && cur.roundId === room.round.id && cur.rollSeq === room.round.rollSeq && cur.perkId === perkId;
       const offer = reuse ? cur : { roundId: room.round.id, rollSeq: room.round.rollSeq, perkId, ...ENGINE.choiceDice(room, perkId, secureRandomInt) };
       pendingChoices[msg.from] = offer;
+      lockOnlineChoice();
       sendPacket('perk_choice', { to: msg.from, perkId, max: offer.max, dice: offer.dice });
       return;
     }
@@ -1818,17 +2007,7 @@
       return;
     }
     if (msg.kind === 'roll_req') { rollForActor(msg.from); return; }
-    if (msg.kind === 'leave') {
-      const idx = room.players.findIndex((x) => x.id === msg.from);
-      if (idx !== -1 && msg.from !== ui.myPeerId) {
-        const [rem] = room.players.splice(idx, 1);
-        delete pendingChoices[msg.from];
-        room.round.draftedIds = (room.round.draftedIds || []).filter((id) => id !== msg.from); // a returning player starts over
-        appendLog('system', `${styledName(rem)} left the table.`);
-        if (room.round.turnIndex >= room.players.length) room.round.turnIndex = 0;
-        broadcastState(); renderTable();
-      }
-    }
+    if (msg.kind === 'leave' && msg.from !== ui.myPeerId) removeOnlinePlayers([msg.from]);
   }
 
   function applyClientRollSideEffects(lr) {
@@ -1892,14 +2071,17 @@
   // The engine decides every roll first. The dice only act it out, and the plain number roll stays as the fallback.
   const dice = { on: false, r: null, down: null, gesture: null, peeking: false, max: 2, landedAt: 0, swap: null, tapAt: 0, loading: false };
 
+  const reduceRollMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
   function loadDice() {
-    if (dice.loading || dice.on || prefs.dice === false) return;
+    if (dice.loading || dice.on || prefs.dice === false || reduceRollMotion.matches) return;
+    if (dice.r) { setDice(true); return; }
     dice.loading = true;
     const s = document.createElement('script');
     s.src = `dice.js?v=${DICE_VERSION}`;
     s.onload = async () => {
       try { await Promise.race([document.fonts.load('900 40px Cinzel'), new Promise((ok) => setTimeout(ok, 1500))]); } catch {}
-      if (prefs.dice === false || dice.r) { dice.loading = false; return; }
+      if (prefs.dice === false || dice.r || reduceRollMotion.matches) { dice.loading = false; return; }
       try {
         dice.r = window.DR_DICE.createRoller(el.diceCanvas, {
           onKnock: (power) => playKnock(power, power > 1.2), onRattle: () => playKnock(0.2, false),
@@ -1914,7 +2096,7 @@
   }
   function setDice(on) {
     flushRoll();
-    dice.on = on && Boolean(dice.r); dice.down = dice.gesture = null; dice.peeking = false;
+    dice.on = on && Boolean(dice.r) && !reduceRollMotion.matches; dice.down = dice.gesture = null; dice.peeking = false;
     el.stage.classList.toggle('has-dice', dice.on); el.stage.classList.remove('show-number');
     if (room) renderTable();
   }
@@ -2002,6 +2184,10 @@
   }
 
   let pendingRoll = null, rollFallback = null;
+  reduceRollMotion.addEventListener('change', () => {
+    if (reduceRollMotion.matches && (dice.on || pendingRoll)) setDice(false);
+    else if (!reduceRollMotion.matches && !el.viewTable.hidden) loadDice();
+  });
   // Finish any roll still animating right now, so its result is never dropped.
   function flushRoll() { if (pendingRoll) pendingRoll(); }
 
@@ -2018,22 +2204,28 @@
   function animateRoll(lr, liveRoom) {
     flushRoll();
     const snapshot = JSON.parse(JSON.stringify(liveRoom)); // the host mutates its room in place
-    ui.animating = true; ui.rollingMax = lr.max; pendingRoll = finish; renderControlsOnly();
+    const calm = reduceRollMotion.matches;
+    ui.animating = true; ui.rollingMax = lr.max; pendingRoll = finish;
+    if (!calm) renderControlsOnly();
     const duration = rollDurationMs(lr.max);
     const lowTension = lr.max <= 10;
     const start = performance.now(); let lastTick = 0; let lastShown = null;
     el.rollNumber.classList.remove('is-dead', 'is-clutch', 'is-impact');
-    el.rollNumber.classList.add('is-rolling');
+    if (!calm) el.rollNumber.classList.add('is-rolling');
 
     function finish() {
       if (pendingRoll !== finish) return;
       pendingRoll = null; cancelAnimationFrame(rollFrame); clearTimeout(rollFallback);
       ui.animating = false;
       dice.peeking = false; el.stage.classList.add('show-number');
-      el.rollNumber.classList.remove('is-rolling'); el.rollNumber.classList.add('is-impact');
-      setTimeout(() => el.rollNumber.classList.remove('is-impact'), 140);
+      el.rollNumber.classList.remove('is-rolling');
+      if (!reduceRollMotion.matches) {
+        el.rollNumber.classList.add('is-impact');
+        setTimeout(() => el.rollNumber.classList.remove('is-impact'), 140);
+      }
 
-      applyClientRollSideEffects(lr);
+      if (snapshot.practice) ui.settledSeq = lr.seq;
+      else applyClientRollSideEffects(lr);
       if (lr.perkEvent) {
         playPerkCue();
         appendLog('perk', escapeHtml(lr.perkEvent));
@@ -2043,7 +2235,7 @@
       const isMe = lr.playerId === myId;
       const isDeath = snapshot.round.finished;
       const isClutch = !isDeath && lr.value === 2 && lr.max >= 5;
-      const acct = activeAccount();
+      const acct = snapshot.practice ? null : activeAccount();
 
       if (isDeath) {
         appendLog('death', `${styledName(lr)} rolls ${formatNum(lr.value)} (1-${formatNum(lr.max)})<span class="log-badge log-badge-dead">DEATH</span>`);
@@ -2064,9 +2256,15 @@
           progressBounties('clutch', 1);
         }
       }
-      renderTable(); scheduleBotIfNeeded();
+      renderTable();
+      // Announce the committed result once, not the suspense digits or a newer room's turn.
+      if (!el.viewTable.hidden && room && room.round.id === snapshot.round.id && room.round.lastRoll?.seq === lr.seq) {
+        $('roll-announcement').textContent = `${lr.name} rolled ${formatNum(lr.value)}. ${el.turnBanner.textContent}.`;
+      }
+      scheduleBotIfNeeded();
     }
 
+    if (calm) { finish(); return; }
     if (dice.on) { playDice(lr, finish); renderControlsOnly(); return; }
 
     function step(now) {
@@ -2107,7 +2305,7 @@
     const me = ui.mode === 'local' ? null : snapshot.players.find((p) => p.id === mySeatId());
     const winners = snapshot.players.filter((p) => r.winnerIds.includes(p.id));
     const how = r.lastRoll && !r.lastRoll.nonRoll && r.lastRoll.value === 1 && r.lastRoll.playerId === r.loserId ? 'rolled a 1' : 'is dead';
-    if (!me) return { kind: 'neutral', title: `${winners.map((p) => p.name).join(' & ')} win${winners.length > 1 ? '' : 's'}`, detail: `${loser.name} ${how}`, amount: pay.wins[0] ? pay.wins[0].amount : 0 };
+    if (!me) return { kind: 'neutral', noGold: Boolean(snapshot.practice), title: `${winners.map((p) => p.name).join(' & ')} win${winners.length > 1 ? '' : 's'}`, detail: `${loser.name} ${how}`, amount: pay.wins[0] ? pay.wins[0].amount : 0 };
     const won = r.winnerIds.includes(me.id);
     let amount = won ? (pay.wins.find((w) => w.id === me.id) || { amount: 0 }).amount : -pay.loss;
     if (ui.mode !== 'gauntlet') return { kind: won ? 'win' : 'lose', title: won ? 'Victory' : 'Defeat', detail: won ? `${loser.name} ${how}` : `You ${how === 'is dead' ? 'died' : how}`, amount };
@@ -2145,7 +2343,7 @@
         <span class="outcome-icon">${icon(win ? 'trophy' : 'skull')}</span>
         <strong class="outcome-title">${escapeHtml(o.title)}</strong>
         <span class="outcome-detail">${escapeHtml(o.detail)}</span>
-        <span class="outcome-gold mono-num">${o.noGold ? 'Challenge Run' : `${amount < 0 ? '-' : '+'}${formatGold(Math.abs(amount))}`}</span>
+        <span class="outcome-gold mono-num">${o.noGold ? (snapshot.practice ? 'No wager' : 'Challenge Run') : `${amount < 0 ? '-' : '+'}${formatGold(Math.abs(amount))}`}</span>
       </div>`;
     el.outcome.className = `outcome is-${o.kind} ${o.big ? 'is-big' : ''} ${calm ? 'is-calm' : ''}`;
     el.outcome.hidden = false;
@@ -2203,6 +2401,7 @@
   }
 
   function recordMatchOutcome(snapshot, myId) {
+    if (snapshot.practice) return;
     const acct = activeAccount(); if (!acct) return;
     const meSeated = snapshot.players.find((p) => p.id === myId); if (!meSeated) return;
     if (snapshot.round.id) {
@@ -2462,9 +2661,12 @@
   const skipBonusActive = () => ui.mode === 'gauntlet' && ui.gauntletStage > 0 && !(ui.gauntletRun && ui.gauntletRun.isDaily);
 
   const GAUNTLET_REROLL_COSTS = [50, 150, 400];
-  const PVP_REROLL_COSTS = [50];
+  const ONLINE_REROLL_COSTS = [0]; // One redraw per offer, equally available to every seat.
+  const LOCAL_REROLL_COSTS = [50];
+  const rerollCosts = () => ui.mode === 'gauntlet' ? GAUNTLET_REROLL_COSTS
+    : ui.mode === 'online' ? ONLINE_REROLL_COSTS : LOCAL_REROLL_COSTS;
   function rerollCostFor() {
-    const costs = ui.mode === 'gauntlet' ? GAUNTLET_REROLL_COSTS : PVP_REROLL_COSTS;
+    const costs = rerollCosts();
     const used = (ui.draftOffer && ui.draftOffer.rerolls) || 0;
     if (used >= costs.length) return null;
     if (ui.mode === 'gauntlet' && ui.gauntletRun && ui.gauntletRun.isDaily && ui.gauntletRun.mod && ui.gauntletRun.mod.id === 'goblin_bazaar') return 0;
@@ -2513,6 +2715,13 @@
     bar.title = rule.description;
   }
 
+  function updateDraftScrollCue() {
+    const list = el.draftChoices;
+    $('draft-scroll-cue').hidden = !el.modalDraft.open || list.scrollHeight - list.clientHeight - list.scrollTop <= 6;
+  }
+  new ResizeObserver(updateDraftScrollCue).observe(el.draftChoices);
+  el.draftChoices.addEventListener('scroll', updateDraftScrollCue, { passive: true });
+
   function renderDraftChoicesView(me, picks) {
     renderBossRule(true);
     const maxSlots = slotsFor(room);
@@ -2531,7 +2740,7 @@
     el.btnRerollDraft.hidden = false;
     const acct = activeAccount();
     const cost = rerollCostFor();
-    const leftCount = (ui.mode === 'gauntlet' ? GAUNTLET_REROLL_COSTS.length : PVP_REROLL_COSTS.length) - ((ui.draftOffer && ui.draftOffer.rerolls) || 0);
+    const leftCount = rerollCosts().length - ((ui.draftOffer && ui.draftOffer.rerolls) || 0);
     el.btnRerollDraft.textContent = cost !== null
       ? `Reroll (${cost === 0 ? 'Free' : formatGold(cost)})${ui.mode === 'gauntlet' ? ` · ${leftCount}` : ''}`
       : 'No rerolls left';
@@ -2543,6 +2752,7 @@
       x.upgrade ? `<div class="draft-link">Upgrades the one you hold. Now: ${escapeHtml(ENGINE.describe(x.id))}</div>` : synergyHtml(me.perks, x.id),
       kindText(x.id, x.forged))).join('');
     el.draftChoices.scrollTop = 0;
+    updateDraftScrollCue();
     el.draftChoices.querySelectorAll('.draft-card').forEach((card) => card.addEventListener('click', () => {
       const pick = picks[Number(card.dataset.pick)];
       if (me.perks.length >= maxSlots && !pick.upgrade) renderSwapSlotView(me, pick);
@@ -2564,6 +2774,7 @@
     el.btnRerollDraft.hidden = true;
     el.draftChoices.innerHTML = me.perks.map((oldId, idx) => draftCardHtml(oldId, isForged(me, oldId), `data-slot="${idx}"`, swapResultHtml(me.perks, idx, pick.id), `Replace ${escapeHtml(PERKS[oldId].name)}`)).join('');
     el.draftChoices.scrollTop = 0;
+    updateDraftScrollCue();
     el.draftChoices.querySelectorAll('.draft-card').forEach((card) => card.addEventListener('click', () => applyDraftSelection(me, pick, Number(card.dataset.slot))));
   }
 
@@ -2576,10 +2787,34 @@
     const daily = run && run.isDaily ? `daily-draft:${run.date}:${ui.gauntletStage}:${ui.pendingDrafts}:${(ui.draftOffer && ui.draftOffer.rerolls) || 0}` : null;
     return ENGINE.draftOffers(me.perks, { rand: daily ? ENGINE.seededRand(daily) : rand01, forged: me.forged || [], forgeChance, upgrades: allowUpgrades, slots: slotsFor(room), opponent: run ? room.players[1].perks : null });
   }
+  const ONLINE_DRAFT_KEY = 'wow_dr3_preview_draft_offer';
+  function restoreOnlineOffer(key) {
+    if (ui.mode !== 'online') return null;
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(ONLINE_DRAFT_KEY) || 'null');
+      const offer = saved?.offer;
+      if (saved?.room !== ui.roomCode || saved?.account !== ui.activeAcctKey || offer?.key !== key) return null;
+      if (!Number.isInteger(offer.rerolls) || offer.rerolls < 0 || offer.rerolls > ONLINE_REROLL_COSTS.length) return null;
+      if (!Array.isArray(offer.picks) || !offer.picks.length || offer.picks.length > 3 ||
+          !offer.picks.every((x) => x && has(PERKS, x.id) && x.forged === false && x.upgrade === false)) return null;
+      return offer;
+    } catch { return null; }
+  }
+  function rememberOnlineOffer() {
+    if (ui.mode !== 'online') return;
+    // Same tab and round, not character progression or a cloud save.
+    try {
+      sessionStorage.setItem(ONLINE_DRAFT_KEY, JSON.stringify({
+        account: ui.activeAcctKey, room: ui.roomCode, offer: ui.draftOffer
+      }));
+    } catch {}
+  }
+
   function rerollDraft() {
     const acct = activeAccount(), me = getMySeat();
     const cost = rerollCostFor();
     if (!acct || !me || !ui.draftOffer || cost === null || acct.gold < cost) return;
+    if (ui.mode === 'online' && (!draftsOpen() || hasDrafted(me.id))) return;
     if (cost > 0) {
       acct.gold -= cost;
       acct.goldSpent = (acct.goldSpent || 0) + cost;
@@ -2589,6 +2824,7 @@
     saveAccounts(); evaluateMilestones(acct); renderTopbarAccount();
     ui.draftOffer.rerolls = (ui.draftOffer.rerolls || 0) + 1;
     ui.draftOffer.picks = pendingDraftPicks = newOffer(me);
+    rememberOnlineOffer();
     saveRun();
     renderDraftChoicesView(me, pendingDraftPicks);
   }
@@ -2600,7 +2836,11 @@
     // The offer stays put until it's used, so closing and reopening can't fish for better perks.
     if (ui.mode === 'gauntlet' && !draftPending()) return;
     const key = [ui.roundId, me.id, ui.pendingDrafts].join('|');
-    if (!ui.draftOffer || ui.draftOffer.key !== key) { ui.draftOffer = { key, rerolls: 0, picks: [] }; ui.draftOffer.picks = newOffer(me); }
+    if (!ui.draftOffer || ui.draftOffer.key !== key) {
+      ui.draftOffer = restoreOnlineOffer(key) || { key, rerolls: 0, picks: [] };
+      if (!ui.draftOffer.picks.length) ui.draftOffer.picks = newOffer(me);
+      rememberOnlineOffer();
+    }
     pendingDraftPicks = ui.draftOffer.picks;
     saveRun();
     renderDraftChoicesView(me, pendingDraftPicks);
@@ -2717,7 +2957,8 @@
     if (ui.mode === 'online' && room.players.length < MAX_PLAYERS) {
       const empty = document.createElement('button');
       empty.type = 'button'; empty.className = 'seat-empty';
-      empty.textContent = room.players.length === 1 ? '+ Tap to copy invite link (2–3P)' : '+ Invite 3rd player';
+      empty.textContent = room.players.length === 1 ? '+ Tap to copy invite link (2–3P)' :
+        room.round.active || room.round.finished ? '+ Invite 3rd player for next round' : '+ Invite 3rd player';
       empty.addEventListener('click', copyInviteLink);
       el.seatsRow.appendChild(empty);
     }
@@ -2820,13 +3061,15 @@
     if (!room) return;
     const r = room.round;
     const isGauntlet = ui.mode === 'gauntlet';
-    const canEdit = !isGauntlet && (ui.mode === 'local' || ui.isHost) && !roundLocked();
+    const watching = ui.mode === 'online' && !getMySeat();
+    const canEdit = !room.practice && !isGauntlet && (ui.mode === 'local' || ui.isHost) && !roundLocked();
     el.perksTray.classList.toggle('is-locked', ui.animating);
     const over = r.finished && !ui.animating; // hold the rematch buttons until the last roll lands
     const limit = canEdit ? wagerLimit() : MAX_WAGER;
 
     el.summaryText.textContent = isGauntlet
       ? `${ui.gauntletRun.isDaily ? ui.gauntletRun.mod.name : `${TIERS[ui.gauntletRun.tier].name} · ${formatGold(room.wager)}`} · ${chancesText()}`
+      : room.practice ? 'Classic practice · No wager'
       : `${formatGold(room.wager)} · ${room.mult}× · ${room.ruleset === 'perks' ? 'Perks ON' : 'Classic'}`;
 
     el.btnToggleWager.hidden = isGauntlet || !canEdit;
@@ -2846,11 +3089,15 @@
     }
 
     el.btnRoll.hidden = over;
-    el.postRoundActions.hidden = !over;
+    el.postRoundActions.hidden = !over || watching;
     if (el.btnShareDaily) el.btnShareDaily.hidden = true;
 
     if (!over) {
-      if (room.players.length < 2) {
+      if (watching) {
+        el.btnRoll.disabled = true;
+        el.btnRollLabel.textContent = room.waiting.some((p) => p.id === ui.myPeerId) ? 'Queued for next round' : 'Waiting for an open seat…';
+        el.btnRollHint.hidden = true;
+      } else if (room.players.length < 2) {
         el.btnRoll.disabled = true; el.btnRollLabel.textContent = 'Waiting for 2nd player…'; el.btnRollHint.hidden = true;
       } else {
         const actor = room.players[r.turnIndex];
@@ -2891,9 +3138,11 @@
         : entry > 0 ? `${tierLabel} · ${formatGold(entry)}` : run.isDaily ? 'Free' : tierLabel;
     } else {
       const canHostNext = ui.mode === 'local' || ui.isHost;
-      el.btnDouble.hidden = false; el.btnRematch.disabled = !canHostNext; el.btnDouble.disabled = !canHostNext || room.wager * 2 > wagerLimit();
+      const nextSeats = ui.mode === 'online' ? nextOnlinePlayers() : room.players;
+      const nextLimit = wagerLimit(nextSeats);
+      el.btnDouble.hidden = Boolean(room.practice); el.btnRematch.disabled = !canHostNext; el.btnDouble.disabled = !canHostNext || Boolean(room.practice) || nextSeats.length < 2 || room.wager * 2 > nextLimit;
       el.rematchText.textContent = 'Rematch';
-      el.rematchWager.textContent = formatGold(canHostNext ? Math.min(room.wager, wagerLimit()) : room.wager);
+      el.rematchWager.textContent = room.practice ? 'No wager' : formatGold(canHostNext ? Math.min(room.wager, nextLimit) : room.wager);
       el.doubleWager.textContent = formatGold(room.wager * 2);
     }
   }
@@ -2901,6 +3150,8 @@
   function renderTable() {
     if (room && dice.on && ui.animating) return; // the roll in progress redraws when it lands, so nothing gives it away
     renderTopbarRoom(); renderTopbarAccount();
+    if (joinAttempt && room) clearJoinAttempt(); // a validated response may seat, queue, or admit a spectator
+    if (joinAttempt) { renderJoinAttempt(); return; }
     renderBossRule(false);
     if (!room) {
       el.rollWarning.hidden = true;
@@ -2955,7 +3206,7 @@
       el.turnBanner.textContent = o.title;
       el.rollSubline.textContent = o.noGold
         ? o.detail
-        : `${o.detail} · ${o.amount < 0 ? '-' : '+'}${formatGold(Math.abs(o.amount))}${winners.length > 1 ? ' each' : ''}`;
+        : `${o.detail} · ${o.amount < 0 ? '-' : '+'}${formatGold(Math.abs(o.amount))}${o.amount > 0 && winners.length > 1 ? ' each' : ''}`;
     } else if (room.players.length < 2) {
       el.rollNumber.textContent = formatNum(r.currentMax);
       el.turnBanner.textContent = 'Waiting for 1–2 players';
@@ -2974,6 +3225,13 @@
       const doomIn = r.doom ? r.doom - r.rollCount : 0;
       el.turnBanner.textContent = `${isMe ? 'Your turn' : `${actor.name}'s turn`}${doomIn > 0 ? ` · Doom ${doomIn === 1 ? 'is on this roll' : `in ${doomIn} rolls`}` : ''}`;
       el.rollSubline.textContent = r.lastRoll.nonRoll ? r.lastRoll.perkEvent || '' : `${r.lastRoll.name} rolled ${formatNum(r.lastRoll.value)} (1–${formatNum(r.lastRoll.max)})`;
+    }
+
+    if (ui.mode === 'online' && !getMySeat()) {
+      el.rollSubline.textContent = room.waiting.some((p) => p.id === ui.myPeerId) ? 'Watching · You’ll play when a seat opens next round.' : 'Watching · Waiting for a seat.';
+    } else if (r.voided && !r.active) {
+      const invite = room.players.length < 2 ? ` · Tap ${ui.roomCode} to copy the invite` : '';
+      el.rollSubline.textContent = 'Previous round voided. No wager was paid.' + invite;
     }
 
     const logPct = r.finished ? 0 : r.startMax <= 2 ? 100 : Math.max(3, (Math.log(r.currentMax) / Math.log(r.startMax)) * 100);
@@ -3494,7 +3752,7 @@
       <div class="shop-banner">
         <div>
           <strong>Azeroth Cosmetic Vault</strong>
-          <div class="muted-xs">Cosmetics only · ${ownedCount}/${catalog.length} owned · ${formatGold(acct.goldSpent || 0)} spent</div>
+          <div class="muted-xs">Cosmetics only · ${ownedCount}/${catalog.length} owned</div>
         </div>
         <span class="shop-balance mono-num">${formatGold(acct.gold)}</span>
       </div>
@@ -3584,7 +3842,7 @@
       ${acct.creator ? '<section class="acct-section"><button id="equip-gm" type="button" class="secondary-btn frame-creator">Equip Gamemaster set</button></section>' : ''}
       <section class="acct-section">
         <span class="field-label">3D Dice</span>
-        <p class="mode-desc">Turn off if rolls feel slow on this device.</p>
+        <p class="mode-desc">${reduceRollMotion.matches ? 'Your device is set to reduce motion. Rolls are shown as numbers.' : 'Turn off if rolls feel slow on this device.'}</p>
         <button type="button" class="ghost-btn" id="dice-toggle" aria-pressed="${prefs.dice !== false}">${prefs.dice !== false ? 'On' : 'Off'}</button>
       </section>
       <section class="acct-section">
@@ -3672,13 +3930,14 @@
   function syncProfileToRoom() {
     if (!room) return;
     const acct = activeAccount(); if (!acct) return;
-    const me = ui.mode === 'local' ? room.players[0] : getMySeat();
+    const me = ui.mode === 'local' ? room.players[0] : getMySeat() || (ui.mode === 'online' && room.waiting.find((p) => p.id === ui.myPeerId));
     if (me) {
       me.name = acct.name; me.title = acct.equippedTitle; me.emblem = acct.equippedEmblem;
       me.card = acct.equippedCard; me.frame = acct.equippedFrame;
       me.level = acct.level || 1; me.paragon = acct.paragon || 0;
       me.playtester = acct.playtester; me.creator = acct.creator;
       if (ui.mode === 'online') {
+        me.bank = acct.gold;
         if (ui.isHost) broadcastState();
         else sendPacket('profile_sync', { ...myPlayerDescriptor(), perks: me.perks });
       }
@@ -3746,6 +4005,7 @@
   }
 
   function showAuthView() {
+    clearJoinAttempt();
     flushRoll(); closeTransport(); forgetHostedRoom(); sessionStorage.removeItem(OPEN_RUN_KEY); room = null; ui.roomCode = null;
     el.viewLobby.hidden = true; el.viewTable.hidden = true; el.viewAuth.hidden = false;
     el.inviteAuthNote.hidden = !ui.inviteCode;
@@ -3754,6 +4014,7 @@
   }
 
   function showLobbyView() {
+    clearJoinAttempt();
     cloud?.changed(ui.activeAcctKey);
     const acct = activeAccount(); if (!acct) { showAuthView(); return; }
     flushRoll(); closeTransport(); forgetHostedRoom(); sessionStorage.removeItem(OPEN_RUN_KEY); room = null; ui.roomCode = null; ui.isHost = false;
@@ -3769,7 +4030,11 @@
     el.viewLobby.querySelectorAll('.tip-btn').forEach((t) => t.setAttribute('aria-expanded', 'false'));
     renderTierPicker();
     renderDailyBoard();
-    if (!hasInvite) openMode(savedRun('daily') ? 'daily' : savedRun('tier') ? 'gauntlet' : lobbyMode || 'daily');
+    if (!hasInvite) {
+      const unfinishedMode = savedRun('daily') ? 'daily' : savedRun('tier') ? 'gauntlet' : null;
+      $('lobby-quick-start').hidden = acct.roundsPlayed > 0 || Boolean(unfinishedMode);
+      openMode(unfinishedMode || lobbyMode || 'daily');
+    }
     runPendingClaim();
   }
 
@@ -3826,6 +4091,8 @@
     hideOutcome();
     el.viewAuth.hidden = true; el.viewLobby.hidden = true; el.viewTable.hidden = false;
     el.chatLog.innerHTML = ''; ui.lastRollSeq = 0;
+    $('roll-announcement').textContent = '';
+    el.viewTable.classList.toggle('is-practice', Boolean(room?.practice));
     dice.r?.setLook(...DR_TABLE.equipped(activeAccount()));
     loadDice(); el.stage.classList.remove('show-number');
     el.wagerDrawer.hidden = true; el.btnToggleWager.setAttribute('aria-expanded', 'false');
@@ -3840,19 +4107,56 @@
     connectOnline(code, true, 0); renderTable();
   }
 
+  function clearJoinAttempt() {
+    clearTimeout(joinDeadline);
+    joinDeadline = null;
+    joinAttempt = null;
+    el.joinRecovery.hidden = true;
+    el.viewTable.classList.remove('awaiting-join');
+  }
+
+  function renderJoinAttempt() {
+    const timedOut = joinAttempt.timedOut;
+    el.viewTable.classList.add('awaiting-join');
+    el.joinRecovery.hidden = false;
+    const heading = timedOut ? 'Couldn’t join the table' : 'Joining table';
+    const status = timedOut
+      ? 'No response from the table. Check the code and ask the host if it’s still open, then retry.'
+      : 'Waiting for a response from the host.';
+    if (el.joinRecoveryTitle.textContent !== heading) el.joinRecoveryTitle.textContent = heading;
+    if (el.joinRecoveryStatus.textContent !== status) el.joinRecoveryStatus.textContent = status;
+    el.btnJoinRetry.hidden = !timedOut;
+  }
+
   function joinOnlineRoom(code, brokerIdx = 0) {
     const clean = sanitizeCode(code);
     if (clean.length < 3) { el.inputJoinCode.focus(); return; }
+    clearJoinAttempt();
+    const attempt = joinAttempt = { code: clean, brokerIdx, timedOut: false };
+    el.joinRecoveryCode.value = clean;
+    el.joinCopyStatus.hidden = true;
+    el.joinCopyStatus.textContent = '';
     ui.inviteCode = null; room = null; showTableView();
     appendLog('system', `Joining table ${clean}…`);
+    joinDeadline = setTimeout(() => {
+      if (joinAttempt !== attempt || ui.mode !== 'online' || ui.isHost || ui.roomCode !== clean) return;
+      if (room) { clearJoinAttempt(); renderTable(); return; }
+      attempt.timedOut = true;
+      // A guest without a table response should not keep listening and retrying indefinitely.
+      closeTransport();
+      room = null;
+      ui.connState = 'idle';
+      renderTable();
+    }, JOIN_DEADLINE_MS);
     connectOnline(clean, false, brokerIdx); renderTable();
   }
 
-  function startLocalTable() {
+  function startLocalTable(practice = false) {
     closeTransport(); ui.mode = 'local'; ui.isHost = true; ui.roomCode = null; syncUrl(null);
-    room = makeInitialRoom('LOCAL', myPlayerDescriptor('local_1'), ui.ruleset);
+    room = makeInitialRoom('LOCAL', myPlayerDescriptor('local_1'), practice ? 'classic' : ui.ruleset);
+    if (practice) { room.practice = true; room.noWager = true; }
     room.players.push({ id: 'local_2', name: 'Jaina', cls: 'mage', title: 'archmage', emblem: 'star', card: 'dalaran', frame: 'rare', level: 1, paragon: 0, net: 0, perks: [], spentPerks: [] });
-    showTableView(); appendLog('system', 'Local 2P table ready.'); renderTable();
+    showTableView(); appendLog('system', practice ? 'Classic practice table ready. Same device, no wagers or rewards.' : 'Local 2P table ready.'); renderTable();
   }
 
   const tierOpen = (tier) => IS_PREVIEW || TIER_IDS.indexOf(tier) <= ((activeAccount() || {}).tiersCleared || 0);
@@ -4095,13 +4399,42 @@
   el.joinForm.addEventListener('submit', (e) => { e.preventDefault(); joinOnlineRoom(el.inputJoinCode.value, 0); });
   el.btnJoinInvite.addEventListener('click', () => joinOnlineRoom(ui.inviteCode, ui.inviteBroker));
   el.btnCancelInvite.addEventListener('click', () => { ui.inviteCode = null; showLobbyView(); });
+  el.btnJoinRetry.addEventListener('click', () => {
+    if (joinAttempt?.timedOut) joinOnlineRoom(joinAttempt.code, joinAttempt.brokerIdx);
+  });
+  el.btnJoinCopy.addEventListener('click', async () => {
+    const attempt = joinAttempt;
+    if (!attempt) return;
+    let copied = false;
+    try { await navigator.clipboard.writeText(attempt.code); copied = true; } catch {}
+    if (joinAttempt !== attempt) return;
+    if (!copied) { el.joinRecoveryCode.focus(); el.joinRecoveryCode.select(); }
+    el.joinCopyStatus.hidden = false;
+    el.joinCopyStatus.textContent = copied ? 'Table code copied.' : 'The code is selected. Copy it from the field.';
+  });
+  el.btnJoinBack.addEventListener('click', () => {
+    if (!joinAttempt) return;
+    el.inputJoinCode.value = joinAttempt.code;
+    ui.inviteCode = null;
+    showLobbyView();
+    openMode('table');
+    $('mode-tab-table').focus({ preventScroll: true });
+  });
   el.btnStartGauntlet.addEventListener('click', () => { if (!resumeRun('tier')) startGauntletRun(0); });
-  el.btnPlayLocal.addEventListener('click', startLocalTable);
+  el.btnPlayLocal.addEventListener('click', () => startLocalTable());
+  $('btn-classic-practice').addEventListener('click', () => startLocalTable(true));
   el.btnSwitchAccount.addEventListener('click', () => { setActiveAccount(null); showAuthView(); });
 
   el.roomPill.addEventListener('click', copyInviteLink);
   el.btnLeave.addEventListener('click', () => {
-    if (ui.mode === 'online') sendPacket('leave', { id: ui.myPeerId });
+    if (ui.mode === 'online') {
+      if (ui.isHost && room) {
+        flushRoll();
+        room.closed = true;
+        broadcastState();
+      }
+      sendPacket('leave', { id: ui.myPeerId });
+    }
     ui.inviteCode = null;
     showLobbyView();
   });
@@ -4202,8 +4535,9 @@
     startNewRound(null, true, false);
   });
   el.btnDouble.addEventListener('click', () => {
-    if (!room || !room.round.finished || ui.animating || !(ui.mode === 'local' || ui.isHost)) return;
-    if (room.wager * 2 <= wagerLimit()) startNewRound(room.wager * 2, true, true);
+    if (!room || room.practice || !room.round.finished || ui.animating || !(ui.mode === 'local' || ui.isHost)) return;
+    const nextSeats = ui.mode === 'online' ? nextOnlinePlayers() : room.players;
+    if (nextSeats.length >= 2 && room.wager * 2 <= wagerLimit(nextSeats)) startNewRound(room.wager * 2, true, true);
   });
   if (el.btnShareDaily) el.btnShareDaily.addEventListener('click', copyDailyShareCard);
 
@@ -4276,17 +4610,66 @@
     showToast('Gauntlet', 'Run moved', 'This run is open in another tab.');
   });
 
-  window.addEventListener('beforeunload', () => { if (ui.mode === 'online' && ui.roomCode) sendPacket('leave', { id: ui.myPeerId }); });
-
   // A transfer never includes the local PIN, a hosted room, or the browser session.
   let transfers, cloud;
+  function renderLocalSaveNotice() {
+    const pending = localSavePending(ui.activeAcctKey);
+    for (const notice of el.localSaveNotices) {
+      if (notice.hidden && pending) {
+        const result = notice.querySelector('[data-local-save-result]');
+        if (result) { result.hidden = true; result.textContent = ''; }
+      }
+      notice.hidden = !pending;
+    }
+  }
+
+  function localWriteChanged(key) {
+    renderLocalSaveNotice();
+    try { cloud?.changed(key); } catch {} // optional cloud metadata is separate from the local write
+  }
+
+  function wireLocalSaveNotices() {
+    for (const notice of el.localSaveNotices) {
+      notice.append($('local-save-notice-template').content.cloneNode(true));
+      const result = notice.querySelector('[data-local-save-result]');
+      const tell = (text) => { result.hidden = false; result.textContent = text; };
+      notice.querySelector('[data-local-save-retry]').addEventListener('click', () => {
+        const key = ui.activeAcctKey;
+        if (!key || !localSavePending(key)) return;
+        const account = pendingAccountWrites.get(key);
+        if (account && persistLocalAccount(key, account)) accounts[key] = account;
+        for (const [slot, raw] of pendingRunWrites.get(key) || []) persistLocalRun(key, slot, raw);
+        if (localSavePending(key)) tell('The browser still couldn’t save. Download a backup and keep this tab open.');
+        else {
+          result.hidden = true;
+          showToast('Local save', 'Progress saved in this browser', 'Download a backup for a separate copy.');
+        }
+      });
+      const backup = notice.querySelector('[data-local-save-backup]');
+      backup.addEventListener('click', async () => {
+        const key = ui.activeAcctKey;
+        if (!key) return;
+        backup.disabled = true;
+        try {
+          if (!transfers) throw new Error('Backup tools aren’t available in this browser.');
+          await transfers.download(key);
+          tell('Backup prepared. Open Downloads or Files to check the copy before closing this tab.');
+        } catch (err) { tell(err.message || 'Couldn’t prepare a backup. Keep this tab open.'); }
+        finally { backup.disabled = false; }
+      });
+    }
+    renderLocalSaveNotice();
+  }
+
   function initTransfers() {
     if (!window.DeathrollSaves) return;
     const game = {
       notify: message => showToast('Cloud save','Needs a look',message),
       store: ACCOUNTS_KEY, runKey, schema: ACCOUNT_SCHEMA, preview: IS_PREVIEW,
       active: () => ui.activeAcctKey,
-      canRestore: () => !room && el.viewTable.hidden,
+      canRestore: () => !room && el.viewTable.hidden && !localSavePending(ui.activeAcctKey),
+      localSavePending,
+      backupOverrides: (key) => ({ account: pendingAccountWrites.get(key), runs: pendingRunWrites.get(key) }),
       validClass: cls => typeof cls === 'string' && has(WOW_CLASSES, cls),
       normalize: normalizeAccount, migrate: migrateAccount,
       pinHash: pin => pin ? simpleHash(pin) : '',
@@ -4317,6 +4700,7 @@
 
   // --- Boot ---
   applyTheme();
+  wireLocalSaveNotices();
   const params = new URLSearchParams(window.location.search);
   const invited = sanitizeCode(params.get('code'));
   if (invited.length >= 3) { ui.inviteCode = invited; ui.inviteBroker = Number(params.get('b')) || 0; }

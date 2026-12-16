@@ -16,6 +16,10 @@ window.DeathrollCloud = (() => {
     const meta = (key) => { try { return JSON.parse(localStorage.getItem(prefix + key) || 'null'); } catch { return null; } };
     const forget = (key) => localStorage.removeItem(prefix + key);
     const wait = (text) => Object.assign(new Error(text), { offline: true });
+    const localPending = (key) => game.localSavePending?.(key);
+    const localPendingMessage = 'Sync paused. Retry your local save or download a backup.';
+    const synced = 'Synced to your cloud save.';
+    const notSynced = 'Your last local save is safe on this device while this browser keeps its data. The cloud copy isn’t confirmed.';
 
     async function rpc(name, args, keepalive = false) {
       const body = JSON.stringify({ p_env: env, ...args });
@@ -25,12 +29,12 @@ window.DeathrollCloud = (() => {
           method: 'POST', headers: { 'Content-Type': 'application/json', apikey: config.key }, body,
           keepalive: keepalive && body.length < 60000, signal: AbortSignal.timeout(15000)
         });
-      } catch { throw wait('Can’t reach the cloud right now. Your progress is safe on this device and will sync later.'); }
+      } catch { throw wait('Can’t reach the cloud right now. ' + notSynced); }
       if (res.ok) return res.json();
       const why = await res.json().then((x) => x.message, () => '');
-      if (/full/.test(why)) throw new Error('Cloud saves are full right now. Your character is safe on this device.');
+      if (/full/.test(why)) throw new Error('Cloud saves are full. Keep playing with your local save and download a backup for a separate copy.');
       if (/Invalid save code/.test(why)) throw new Error('That isn’t a full save code. It has 16 letters and numbers.');
-      throw wait('Cloud saves aren’t available right now. Your progress is safe on this device and will sync later.');
+      throw wait('Cloud saves aren’t available right now. ' + notSynced);
     }
 
     // What a player would call progress. Daily contracts reset by themselves on every device, so they don't count as a change.
@@ -44,8 +48,9 @@ window.DeathrollCloud = (() => {
     let busy = false, again = false, timer, snoozed = '', state = '', told = '';
     function tell(key, text, toast = false) {
       if (key !== game.active()) return;
+      if (localPending(key)) { text = localPendingMessage; toast = false; }
       state = text;
-      document.querySelectorAll('[data-cloud-state]').forEach((n) => { n.textContent = text; });
+      document.querySelectorAll('[data-cloud-state]').forEach((n) => { if (n.textContent !== text) n.textContent = text; });
       if (toast && told !== text) { told = text; game.notify(text); }
     }
     async function exclusive(action) {
@@ -58,10 +63,13 @@ window.DeathrollCloud = (() => {
     function changed(key, delay = 800) {
       if (!key || key !== game.active() || !localStorage.getItem(prefix + key)) return;
       clearTimeout(timer);
+      if (localPending(key)) { tell(key, localPendingMessage); return; }
+      if (!state || state === synced || state === localPendingMessage) tell(key, 'Checking cloud sync. Your local save stays in this browser.');
       timer = setTimeout(() => sync(key), delay);
     }
 
     async function upload(key, code, expected, keepalive) {
+      if (localPending(key)) throw new Error('Retry your local save before syncing. You can still download a backup.');
       const data = saves.snapshot(key);
       saves.validate(data);
       const next = await rpc('save', { p_code: code, p_expected: expected, p_snapshot: data }, keepalive);
@@ -69,8 +77,8 @@ window.DeathrollCloud = (() => {
       await remember(key, code, next, data);
       return true;
     }
-    async function take(key, code, remote, data, expected, pin, note) {
-      saves.install(data, expected, pin, true, note);
+    async function take(key, code, remote, data, expected, pin, note, relocate = false) {
+      saves.install(data, expected, pin, true, note, relocate);
       await remember(key, code, remote.revision, saves.snapshot(key));
     }
 
@@ -80,27 +88,33 @@ window.DeathrollCloud = (() => {
       try {
         const link = meta(key);
         if (!link || key !== game.active()) return;
+        if (localPending(key)) {
+          tell(key, localPendingMessage);
+          return;
+        }
         const data = saves.snapshot(key);
         if (data.character.id !== link.id) { forget(key); return; }
         const hash = await saves.digest(data);
         if (hash !== link.hash && await upload(key, link.code, link.revision, leaving)) {
-          tell(key, 'Saved to the cloud.');
-          if (saves.canonical(saves.snapshot(key)) !== saves.canonical(data)) again = true;
+          if (saves.canonical(saves.snapshot(key)) !== saves.canonical(data)) {
+            again = true;
+            tell(key, 'Newer progress was saved in this browser. It’s waiting to sync.');
+          } else tell(key, synced);
           return;
         }
         if (leaving) return;
         const remote = await rpc('read', { p_code: link.code });
         if (key !== game.active() || meta(key)?.code !== link.code) return;
         if (!remote) throw new Error('This save code was replaced. Enter the new one in Profile, Account.');
-        if (remote.revision === link.revision && hash === link.hash) { tell(key, 'Saved to the cloud.'); return; }
+        if (remote.revision === link.revision && hash === link.hash) { tell(key, synced); return; }
         const theirs = saves.usable(remote.snapshot);
-        if (same(theirs, data)) { await remember(key, link.code, remote.revision, data); tell(key, 'Saved to the cloud.'); return; }
+        if (same(theirs, data)) { await remember(key, link.code, remote.revision, data); tell(key, synced); return; }
         const untouched = hash === link.hash || await core(data) === link.core;
         if (!game.canRestore()) { tell(key, 'Newer progress from another device is waiting. Save and exit to load it.', true); return; }
         if (!ask && document.querySelector('dialog[open]')) { tell(key, 'Newer progress is waiting. Close this window to load it.'); return; }
         if (untouched) {
           await take(key, link.code, remote, theirs, saves.canonical(data), '', 'Loaded your progress from another device.');
-          tell(key, 'Saved to the cloud.');
+          tell(key, synced);
         } else {
           tell(key, 'This device and the cloud both have new progress. Choose which to keep.');
           const id = remote.revision + hash;
@@ -162,7 +176,7 @@ window.DeathrollCloud = (() => {
         localStorage.setItem(saves.previous(key), JSON.stringify(theirs));
         if (!await upload(key, code, remote.revision)) throw new Error('The cloud save just changed. Close this and try again.');
         if (game.active() !== key) game.activate(key, 'Your cloud save is up to date.');
-        tell(key, 'Saved to the cloud.');
+        tell(key, synced);
         box.close();
       }));
     }
@@ -174,6 +188,7 @@ window.DeathrollCloud = (() => {
     async function open(text) {
       const code = readCode(text);
       if (code.length !== 16) throw new Error('That isn’t a full save code. It has 16 letters and numbers.');
+      if (localPending(game.active())) throw new Error('Retry the unsaved local progress before loading another save.');
       if (!game.canRestore()) throw new Error('Save and exit your table first.');
       const remote = await rpc('read', { p_code: code });
       if (!remote) throw new Error('No character uses that code. Check it and try again.' + (game.preview ? ' Preview and live have separate codes.' : ''));
@@ -185,6 +200,7 @@ window.DeathrollCloud = (() => {
         await exclusive(() => take(key, code, remote, data, saves.canonical(local), '', 'Your cloud save is ready.'));
         return;
       }
+      const expected = old ? saves.canonical(saves.snapshot(key)) : null;
       const { box, body } = windowFor('Load ' + data.character.name + '?');
       version(body, 'Cloud', data, stamp(remote.updated));
       if (old) line(body, 'This device already has a different character named ' + old.name + '. It will be kept and renamed.');
@@ -193,12 +209,10 @@ window.DeathrollCloud = (() => {
       pin.placeholder = 'PIN for this device (optional)'; pin.setAttribute('aria-label', pin.placeholder);
       body.append(pin);
       button(body, 'Load on this device', 'cta-btn', () => exclusive(async () => {
+        if (localPending(game.active()) || localPending(key)) throw new Error('Retry the unsaved local progress before loading another save.');
         if (!game.canRestore()) throw new Error('Save and exit your table first.');
-        if (saves.current(key)) {
-          const moved = saves.setAside(key), link = localStorage.getItem(prefix + key);
-          if (link) { localStorage.setItem(prefix + moved, link); forget(key); }
-        }
-        await take(key, code, remote, data, null, pin.value, 'This device will stay in sync.');
+        await fresh(code, remote);
+        await take(key, code, remote, data, expected, pin.value, 'This device will stay in sync.', Boolean(old));
         box.close();
       }));
     }
@@ -212,7 +226,7 @@ window.DeathrollCloud = (() => {
       const form = document.createElement('div'); form.className = 'stack-form';
       const input = document.createElement('input');
       input.type = 'text'; input.className = 'perk-search save-code-input'; input.maxLength = 120; input.placeholder = 'XXXX-XXXX-XXXX-XXXX';
-      input.setAttribute('aria-label', 'Save code'); input.autocomplete = 'off'; input.spellcheck = false; input.setAttribute('autocapitalize', 'characters');
+      input.setAttribute('aria-label', 'Private save code'); input.autocomplete = 'off'; input.spellcheck = false; input.setAttribute('autocapitalize', 'characters');
       form.append(input);
       const go = button(form, label, cls, async () => { await open(input.value.includes('#save=') ? input.value.split('#save=')[1] : input.value); input.value = ''; });
       input.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); go.click(); } });
@@ -226,27 +240,29 @@ window.DeathrollCloud = (() => {
         box.replaceChildren(); line(box, 'Cloud save', 'field-label');
         const link = key && meta(key);
         if (!key) {
-          line(box, 'On your other device, open your character’s Account tab and turn on cloud save. Enter that code here.');
+          line(box, 'Enter the private save code from your other device’s Account tab. A backup file can also be restored below.');
           codeEntry(box, 'Load character'); return;
         }
         if (!link) {
-          line(box, 'Play this character on any device. You get a private save code to enter once on each one.');
+          line(box, 'Cloud save is optional and can be full or temporarily unavailable. Download a backup to keep a copy outside this browser.');
+          line(box, 'Turn on cloud save to get a private code you can use on another device.');
           button(box, 'Turn on cloud save', 'cta-sm-btn', () => exclusive(async () => {
             const code = newCode();
             if (!await upload(key, code, 0)) throw new Error('Couldn’t save to the cloud. Try again.');
-            tell(key, 'Saved to the cloud.'); draw(true);
+            tell(key, synced); draw(true);
           }));
           const more = button(box, 'I have a save code', 'ghost-btn', async () => { more.remove(); codeEntry(box, 'Load character').focus(); });
           return;
         }
-        const status = line(box, state || 'Cloud save is on.'); status.dataset.cloudState = ''; status.setAttribute('role', 'status');
+        const status = line(box, state || 'Cloud save is on. Current sync isn’t confirmed.'); status.dataset.cloudState = ''; status.setAttribute('role', 'status');
+        line(box, 'A local save stays in this browser. Sync is separate and may be unavailable. Keep a backup file, especially before switching devices or clearing site data.');
         if (shown) {
           line(box, pretty(link.code), 'save-code');
-          line(box, 'Write this down. Anyone with it can load this character, and it’s the only way back if you lose your devices.');
+          line(box, 'Keep this code and its link private. Anyone with them can load or change your character. There’s no email reset if you lose your code.');
         }
         const row = document.createElement('div'); row.className = 'save-row'; box.append(row);
         button(row, shown ? 'Hide code' : 'Show code', 'secondary-btn', async () => draw(!shown));
-        const c = button(row, 'Copy link', 'secondary-btn', () => copy(linkFor(link.code), () => { c.textContent = 'Copied'; }));
+        const c = button(row, 'Copy private save link', 'secondary-btn', () => copy(linkFor(link.code), () => { c.textContent = 'Copied'; }));
         if (/Choose which/.test(state)) button(box, 'Choose which to keep', 'cta-sm-btn', () => sync(key, false, true));
         if (/replaced/.test(state)) codeEntry(box, 'Use new code');
         const rest = document.createElement('div'); rest.className = 'save-row'; box.append(rest);
