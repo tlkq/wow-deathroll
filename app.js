@@ -2701,7 +2701,9 @@
       const more = ui.gauntletStage < runStages() - 1;
       const retry = !won && run && run.lives > 0;
       const startingFresh = (!won && !retry) || (won && !more);
-      const entry = run.isDaily ? (run.retryFee || 500) : ((TIERS[run.tier] && TIERS[run.tier].entry) || 0);
+      // After midnight this button starts the new Daily, and the first run of a day is free.
+      const tried = run.isDaily && ((((activeAccount() || {}).dailyRuns || {})[gameDay()] || {}).attempts || 0) > 0;
+      const entry = run.isDaily ? (tried ? run.retryFee || 500 : 0) : ((TIERS[run.tier] && TIERS[run.tier].entry) || 0);
       const tierLabel = run.isDaily ? 'Daily' : TIERS[run.tier].name;
       const acct = activeAccount();
       const canAfford = !startingFresh || !entry || (acct && acct.gold >= entry);
@@ -2709,12 +2711,12 @@
       if (el.btnShareDaily) el.btnShareDaily.hidden = !(run.isDaily && startingFresh);
       el.rematchText.textContent = won && more ? `Draft vs ${run.bosses[ui.gauntletStage + 1].name}`
         : !canAfford ? `Need ${formatGold(entry)}`
-        : won ? (run.isDaily ? 'Replay Daily' : 'Gauntlet Cleared! New Run')
+        : won ? (run.isDaily ? (tried ? 'Replay Daily' : 'New Daily') : 'Gauntlet Cleared! New Run')
         : retry ? 'Retry · Use 1 second chance'
-        : (run.isDaily ? 'Retry Daily' : 'New Gauntlet Run');
+        : (run.isDaily ? (tried ? 'Retry Daily' : 'New Daily') : 'New Gauntlet Run');
       el.rematchWager.textContent = won && more ? `Boss ${ui.gauntletStage + 2}/${runStages()}`
         : retry ? `Boss ${ui.gauntletStage + 1}/${runStages()}`
-        : entry > 0 ? `${tierLabel} · ${formatGold(entry)}` : tierLabel;
+        : entry > 0 ? `${tierLabel} · ${formatGold(entry)}` : run.isDaily ? 'Free' : tierLabel;
     } else {
       const canHostNext = ui.mode === 'local' || ui.isHost;
       el.btnDouble.hidden = false; el.btnRematch.disabled = !canHostNext; el.btnDouble.disabled = !canHostNext || room.wager * 2 > wagerLimit();
