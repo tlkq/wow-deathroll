@@ -37,7 +37,7 @@
   };
   const CLAIM_REWARDS = {
     playtester: { name: 'Playtester', unlocks: { titles: ['playtester'], emblems: ['playtester'], cards: ['playtester'] }, detail: 'Badge · Title: the Playtester · Calling Card · Emblem' },
-    creator: { name: 'Creator', unlocks: { titles: ['creator'], emblems: ['creator'] }, detail: '<DEV> badge · Title: Titan Architect · Titan Forge Emblem' },
+    creator: { name: 'Gamemaster', unlocks: { titles: ['creator'], emblems: ['creator'], cards: ['creator'], frames: ['creator'] }, detail: '<DEV> badge · Gamemaster · Crown of Fate · The Last Eclipse · Astral Regalia' },
     stonefan: { name: 'Stone & Ceiling Fan', unlocks: { titles: ['stentbound'], emblems: ['stone'], cards: ['ceilingfan'] }, detail: 'Title: the Stentbound · Calling Card: Ceiling Fan · Emblem: A Stone' }
   };
   const PREFS_KEY = 'wow_deathroll_prefs_v1';
@@ -225,6 +225,8 @@
     a.perksCast = a.perksCast || 0;
     a.playtester = a.playtester === true;
     a.creator = a.creator === true;
+    // Upgrade old claims without replacing the holder's chosen cosmetics.
+    if (a.creator) grantUnlocks(a, CLAIM_REWARDS.creator.unlocks);
     a.stonefan = a.stonefan === true;
     a.level = Number.isFinite(a.level) && a.level >= 1 ? Math.min(50, Math.floor(a.level)) : 1;
     a.paragon = Number.isFinite(a.paragon) && a.paragon > 0 ? Math.floor(a.paragon) : 0;
@@ -379,7 +381,7 @@
     wagerDrawer: $('wager-drawer'), wagerControls: $('wager-controls'), wagerChips: document.querySelectorAll('.chip[data-wager]'),
     inputWager: $('input-wager'), btnRulesetToggle: $('btn-ruleset-toggle'), btnMult: $('btn-mult'), btnLocalSeats: $('btn-local-seats'),
     seatsRow: $('seats-row'), perkCallout: $('perk-callout'), perkTooltip: $('perk-tooltip'), outcome: $('outcome'), perksTray: $('perks-tray'), buildLine: $('build-line'), perksList: $('perks-list'), btnDraftPerk: $('btn-draft-perk'),
-    stage: $('roll-stage'), rangeReadout: $('range-readout'), oddsReadout: $('odds-readout'), potReadout: $('pot-readout'),
+    stage: $('roll-stage'), rangeReadout: $('range-readout'), oddsReadout: $('odds-readout'), rollWarning: $('roll-warning'), lethalRange: $('lethal-range'), potReadout: $('pot-readout'),
     turnBanner: $('turn-banner'), rollNumber: $('roll-number'), rollSubline: $('roll-subline'),
     decayFill: $('decay-fill'), rollsCount: $('rolls-count'), startMaxLabel: $('start-max-label'),
     btnRoll: $('btn-roll'), btnRollLabel: $('btn-roll-label'), btnRollHint: $('btn-roll-hint'),
@@ -457,7 +459,7 @@
     const showLvl = !opts.rawName && Number.isFinite(opts.level) && opts.level >= 1;
     const isParagon = showLvl && (opts.paragon || 0) > 0;
     const stateClasses = [
-      'calling-card', `frame-${frame}`,
+      'calling-card', `frame-${frame}`, opts.card === 'creator' ? 'gm-sky' : '',
       opts.isTurn ? 'is-turn' : '', opts.isDead ? 'is-dead' : '', opts.isWin ? 'is-winner' : ''
     ].filter(Boolean).join(' ');
 
@@ -471,10 +473,10 @@
           <div class="cc-name-row">
             <div class="cc-name" style="color:${color}">${escapeHtml(opts.name)}${opts.isMe ? ' (You)' : ''}</div>
             ${showLvl ? `<span class="cc-lvl-badge mono-num ${isParagon ? 'is-paragon' : ''}" title="${isParagon ? `Level 50 · Paragon ${opts.paragon}` : `Account Level ${opts.level}`}">${levelBadgeText(opts.level, opts.paragon)}</span>` : ''}
-            ${opts.creator ? '<span class="cc-dev" title="Creator of Deathroll">&lt;DEV&gt;</span>' : ''}
+            ${opts.creator ? '<span class="cc-dev" title="Deathroll developer">&lt;DEV&gt;</span>' : ''}
             ${opts.playtester ? `<span class="cc-playtester" title="1-of-1 Playtester badge">${opts.creator ? 'PT' : 'Playtester'}</span>` : ''}
           </div>
-          ${hasTitle ? `<div class="cc-title title-${titleObj.rarity}">${escapeHtml(titleObj.label)}</div>` : ''}
+          ${hasTitle ? `<div class="cc-title title-${titleObj.rarity}${titleObj.id === 'creator' ? ' gm-title' : ''}">${escapeHtml(titleObj.label)}</div>` : ''}
           <div class="cc-sub-row">
             <div class="cc-sub mono-num">${escapeHtml(opts.subtitle || '')}</div>
             ${opts.notesHtml || ''}
@@ -677,6 +679,13 @@
   }
 
   // --- Private Claim Code (1-of-1 Playtester and Creator sets) ---
+  function equipClaim(acct, items) {
+    if (items.titles?.length) acct.equippedTitle = items.titles[0];
+    if (items.emblems?.length) acct.equippedEmblem = items.emblems[0];
+    if (items.cards?.length) acct.equippedCard = items.cards[0];
+    if (items.frames?.length) acct.equippedFrame = items.frames[0];
+  }
+
   async function claimCode(rawCode) {
     const acct = activeAccount();
     const code = String(rawCode || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -689,9 +698,7 @@
     if (acct[kind]) return { ok: true, message: `This character already has the ${reward.name} set.` };
     acct[kind] = true;
     grantUnlocks(acct, reward.unlocks);
-    if (reward.unlocks.titles && reward.unlocks.titles.length) acct.equippedTitle = reward.unlocks.titles[0];
-    if (reward.unlocks.emblems && reward.unlocks.emblems.length) acct.equippedEmblem = reward.unlocks.emblems[0];
-    if (reward.unlocks.cards && reward.unlocks.cards.length) acct.equippedCard = reward.unlocks.cards[0];
+    equipClaim(acct, reward.unlocks);
     saveAccounts(); syncProfileToRoom(); renderTopbarAccount();
     showToast('1-of-1 unlocked', reward.name, reward.detail);
     return { ok: true, message: `${reward.name} set claimed.` };
@@ -908,6 +915,7 @@
     const fee = freeRun ? 0 : daily.retryFee;
     const canAfford = fee === 0 || acct.gold >= fee;
     const saved = savedRun('daily');
+    const shownMod = saved ? saved.run.mod : daily.mod;
     const bounties = ensureDailyBounties(acct);
     const doneCount = bounties.items.filter((x) => x.done).length;
 
@@ -930,10 +938,10 @@
             ${statusTag}
           </div>
           <div class="daily-mod-row">
-            <span class="mod-pill">${escapeHtml(daily.mod.name)}</span>
-            <span class="muted-xs">${escapeHtml(daily.mod.desc)}</span>
+            <span class="mod-pill">${escapeHtml(shownMod.name)}</span>
+            <span class="muted-xs">${escapeHtml(shownMod.desc)}</span>
           </div>
-          <div class="muted-xs">Same 7 bosses and perk drafts for everyone · No wagers · First clear: <strong class="gold-text">+${formatGold(daily.chest)} &amp; 400 XP</strong></div>
+          <div class="muted-xs">${saved ? escapeHtml(resumeLabel(saved)) + ' · ' : ''}Same 7 bosses and perk drafts for everyone · No wagers · First clear: <strong class="gold-text">+${formatGold(daily.chest)} &amp; 400 XP</strong></div>
         </div>
         <div class="daily-g-actions">
           <button id="btn-start-daily" type="button" class="cta-sm-btn daily-play-btn" ${saved || canAfford ? '' : 'disabled'}>${saved ? `Continue${saved.run.date === today ? '' : ' Yesterday\'s'}` : runRec.cleared ? `Replay · ${formatGold(fee)}` : freeRun ? 'Play Free' : canAfford ? `Retry · ${formatGold(fee)}` : `Need ${formatGold(fee)}`}</button>
@@ -1038,6 +1046,13 @@
     s.bossNo = Math.min(s.run.bosses.length, s.stage + 1 + (won ? 1 : 0));
     return s;
   }
+  function resumeLabel(s) {
+    const name = s.run.bosses[s.bossNo - 1].name;
+    const phase = s.room.round.finished ? (s.room.round.winnerIds.includes('hero') ? 'Next up' : 'Spirit Healer')
+      : s.pendingDrafts > 0 && !s.room.round.active ? 'Draft' : 'Fight';
+    return `${phase} · ${name}`;
+  }
+
   function resumeRun(slot) {
     const s = savedRun(slot); if (!s) return false;
     closeTransport(); ui.mode = 'gauntlet'; ui.isHost = true; ui.roomCode = null; syncUrl(null);
@@ -1052,10 +1067,25 @@
     // The page may have closed while a roll was still spinning. Its result stands.
     const lr = room.round.lastRoll, unseen = Boolean(lr && lr.seq > ui.settledSeq);
     if (unseen) applyClientRollSideEffects(lr);
-    if (room.round.finished) { recordMatchOutcome(room, 'hero'); if (unseen) showOutcome(room); }
+    if (room.round.finished) {
+      const won = room.round.winnerIds.includes('hero');
+      // Daily and regular fights can be resumed in any order. Older saves only stored stage results.
+      const settled = s.run.settledRoundId ? s.run.settledRoundId === room.round.id
+        : !unseen && s.run.results?.[s.stage] === (won ? 'W' : 'L');
+      if (!settled) recordMatchOutcome(room, 'hero');
+      if (won && !unseen && s.stage + 1 < runStages()) {
+        startGauntletRun(s.stage + 1, room.players[0]);
+        return true;
+      }
+      if (unseen) showOutcome(room);
+    }
     saveRun(); // claims the run for this tab
     renderTable(); scheduleBotIfNeeded();
-    if (ui.pendingDrafts > 0 && !room.round.active && !room.round.finished) openPerkDraft();
+    if (draftPending()) openPerkDraft();
+    else if (!room.round.finished && ui.runPeek) {
+      const id = ENGINE.CHOICE.find((pid) => ui.runPeek.key === [ui.roundId, room.round.rollSeq, pid].join('|'));
+      if (id) useActivePerk('hero', id);
+    }
     return true;
   }
   // Give up a saved run from the lobby. It goes in the match history as a loss.
@@ -1112,7 +1142,7 @@
   const isForged = (seat, id) => (seat.forged || []).includes(id);
   const kindText = (id, forged) => {
     const p = PERKS[id], uses = p.n[forged ? 1 : 0];
-    return p.kind === 'passive' ? 'Passive' : `Active, ${uses} ${uses === 1 ? 'use' : 'uses'}`;
+    return p.kind === 'passive' ? 'Passive' : `${ENGINE.actionInfo(id).timing} · ${uses} ${uses === 1 ? 'use' : 'uses'}${p.noCharge ? ' · No recharge' : ''}`;
   };
   function buildRowsHtml(perks) {
     const row = (head, desc) => `<div class="perk-tip-seat-row"><div class="perk-tip-seat-row-head">${head}</div><div class="muted-xs">${escapeHtml(desc)}</div></div>`;
@@ -1137,7 +1167,7 @@
   function castActivePerk(me, pid) {
     closePerkTooltip();
     if (ui.mode === 'online' && !ui.isHost) {
-      if (pid === 'loaded_bone' || pid === 'far_sight') sendPacket('perk_choice_req', { perkId: pid });
+      if (ENGINE.CHOICE.includes(pid)) sendPacket('perk_choice_req', { perkId: pid });
       else { recordActivePerkCast(me.id, pid); sendPacket('perk_use', { id: ui.myPeerId, perkId: pid }); }
     } else {
       useActivePerk(me.id, pid);
@@ -1158,7 +1188,9 @@
       if (!me || !p || !ENGINE.perksOf(me).includes(p.id)) { closePerkTooltip(); return; }
       const { usable, label } = perkAvailability(me, p.id);
       const forged = isForged(me, p.id);
-      const statusText = usable ? 'Ready to use' : p.kind === 'passive' ? (label === 'Used' ? 'Used up this round' : 'Works on its own')
+      const info = ENGINE.actionInfo(p.id, room, me);
+      const details = [info.timing, info.target && `Target → ${info.target}`].filter(Boolean).join(' · ');
+      const statusText = usable ? details : p.kind === 'passive' ? (label === 'Used' ? 'Used up this round' : 'Works on its own')
         : label === 'Used' ? 'Used up this round' : label === 'Ready' || /^x/.test(label) ? 'Use it on your turn' : label;
 
       el.perkTooltip.innerHTML = `
@@ -1174,6 +1206,7 @@
           </div>
         </div>
         <p class="perk-tip-desc">${escapeHtml(ENGINE.describe(p.id, forged))}</p>
+        ${info.copy ? `<p class="perk-tip-desc"><strong>Copies ${escapeHtml(PERKS[info.copy].name)}</strong> · ${escapeHtml(ENGINE.describe(info.copy))}</p>` : ''}
         <div class="perk-tip-foot">
           <span class="perk-tip-status">${escapeHtml(statusText)}</span>
           ${usable ? `<button type="button" class="perk-tip-cast-btn" data-tip-cast="${p.id}">Use ${escapeHtml(p.name)}</button>` : ''}
@@ -1212,7 +1245,9 @@
       el.perkTooltip.hidden = false;
     } else if (tip.kind === 'build') {
       const me = getMySeat();
-      const rows = me ? buildRowsHtml(ENGINE.perksOf(me)) : '';
+      const rows = me ? buildRowsHtml(ENGINE.perksOf(me)) +
+        '<div class="muted-xs">Instant keeps your turn. Roll now resolves it immediately. Choose lets you pick a result. End turn passes without rolling. May pass depends on the outcome.</div>' +
+        '<div class="muted-xs">Recharge adds one use to the eligible active with the fewest uses (max 3). Ties go to the first slot. Passives and No recharge cards are skipped.</div>' : '';
       if (!rows) { closePerkTooltip(); return; }
       el.perkTooltip.innerHTML = `
         <div class="perk-tip-head">
@@ -1505,7 +1540,12 @@
     showPerkCallout('The round started before you picked. You can draft again next round.', 5200);
   }
 
+  function draftPending() {
+    return ui.mode === 'gauntlet' && ui.pendingDrafts > 0 && room && !room.round.active && !room.round.finished;
+  }
+
   function perkAvailability(player, perkId) {
+    if (draftPending() && PERKS[perkId].kind === 'active') return { usable: false, label: 'Draft first' };
     const a = ENGINE.availability(room, player, perkId);
     return a.usable && (ui.animating || (ui.mode === 'online' && waitingOnDrafts().blocked)) ? { usable: false, label: a.label } : a;
   }
@@ -1557,14 +1597,30 @@
   }
 
   function showChoiceDialog(perkId, max, dice, onSelect) {
-    const verdict = (v) => v === 1 ? 'Death!' : v <= 3 ? 'Aggressive' : 'Safe';
-    if (perkId === 'loaded_bone') {
-      offerChoice('Loaded Bone Die', 'Pick the roll that counts. High keeps the round going, low puts the next player in trouble.',
+    const prediction = ENGINE.forecast(room);
+    const { lethalMax, saves } = prediction;
+    const actor = room.players[room.round.turnIndex];
+    const verdict = (v) => {
+      if (v > lethalMax && !(prediction.marked && v === 3)) {
+        if (actor.fx?.pyro) return v * 2 <= max ? 'Leave 2' : 'Roll again';
+        return v <= 3 ? 'Pressure' : 'Survive';
+      }
+      if (v === 1 && saves.reroll) return 'Shield reroll';
+      if (saves.guaranteed) return `Saved by ${saves.guaranteed}`;
+      return saves.chance ? `Lethal · ${saves.chance} chance` : 'Lethal';
+    };
+    const warning = (actor.fx?.bomb ? 'Casting triggers Living Bomb. You owe an extra roll. ' : '') + (prediction.marked ? 'Eye Beam makes 1 and 3 lethal before saves. ' : prediction.doom ? `Doom makes 1–${lethalMax} lethal before saves. ` : '');
+    if (perkId === 'deep_freeze') {
+      offerChoice('Split Ice', warning + `Keep your roll or flip the die. The two faces add up to ${formatNum(max + 1)}.`,
+        dice.map((v, i) => ({ top: i ? 'Flip' : 'Keep', big: formatNum(v), sub: verdict(v), idx: i, v })),
+        (o) => onSelect(o.idx, o.v));
+    } else if (perkId === 'loaded_bone') {
+      offerChoice('Loaded Bone Die', warning + 'Pick the roll that counts. Lower surviving rolls put pressure on the next player.',
         dice.map((v, i) => ({ top: `Die ${i + 1} (1–${formatNum(max)})`, big: formatNum(v), sub: verdict(v), idx: i, v })),
         (o) => onSelect(o.idx, o.v));
     } else {
       const peek = dice[0];
-      offerChoice('Far Sight', `You see a ${formatNum(peek)} coming (1–${formatNum(max)}). Keep it or roll again.`, [
+      offerChoice('Far Sight', `${warning}You see a ${formatNum(peek)} coming (1–${formatNum(max)}). Keep it or roll again.`, [
         { top: 'Keep it', big: formatNum(peek), sub: verdict(peek), idx: 0, v: peek },
         { top: 'Roll again', big: '?', sub: `1–${formatNum(max)}`, idx: -1, v: 0 }
       ], (o) => onSelect(o.idx, o.v));
@@ -1577,7 +1633,7 @@
     const actor = room.players[room.round.turnIndex];
     if (!actor || actor.id !== actorId || !ENGINE.perksOf(actor).includes(perkId) || !perkAvailability(actor, perkId).usable) return;
 
-    if (perkId === 'loaded_bone' || perkId === 'far_sight') {
+    if (ENGINE.CHOICE.includes(perkId)) {
       // In a saved run the dice stay put until one is chosen, so refreshing can't reroll them.
       const peekKey = `${room.round.id}|${room.round.rollSeq}|${perkId}`;
       const kept = ui.mode === 'gauntlet' && ui.runPeek && ui.runPeek.key === peekKey ? ui.runPeek : null;
@@ -1616,7 +1672,7 @@
     if (msg.kind === 'perk_choice') {
       if (ui.isHost || !room || msg.from !== room.hostId) return;
       const { to, perkId, max, dice } = msg.payload || {};
-      if (to !== ui.myPeerId || (perkId !== 'loaded_bone' && perkId !== 'far_sight')) return;
+      if (to !== ui.myPeerId || !ENGINE.CHOICE.includes(perkId)) return;
       if (!Array.isArray(dice) || !dice.length || !Number.isFinite(max)) return;
       const cleanMax = cleanInt(max, 2, MAX_WAGER * 10, 100);
       const cleanDice = dice.slice(0, 3).map((d) => cleanInt(d, 1, cleanMax, 1));
@@ -1688,7 +1744,7 @@
       const { perkId } = msg.payload || {};
       const actor = room.players[room.round.turnIndex];
       if (!actor || actor.id !== msg.from || waitingOnDrafts().blocked) return;
-      if (perkId !== 'loaded_bone' && perkId !== 'far_sight') return;
+      if (!ENGINE.CHOICE.includes(perkId)) return;
       if (!ENGINE.perksOf(actor).includes(perkId) || !perkAvailability(actor, perkId).usable) return;
       const cur = pendingChoices[msg.from];
       const reuse = cur && cur.roundId === room.round.id && cur.rollSeq === room.round.rollSeq && cur.perkId === perkId;
@@ -1702,7 +1758,7 @@
       const actor = room.players[room.round.turnIndex];
       if (!actor || actor.id !== msg.from) return;
       if (!has(PERKS, perkId) || !ENGINE.perksOf(actor).includes(perkId)) return;
-      if (perkId === 'loaded_bone' || perkId === 'far_sight') {
+      if (ENGINE.CHOICE.includes(perkId)) {
         const saved = pendingChoices[msg.from];
         if (!saved || saved.roundId !== room.round.id || saved.rollSeq !== room.round.rollSeq || saved.perkId !== perkId) return;
         let value = null;
@@ -2038,6 +2094,7 @@
         run.net = (run.net || 0) + winnings;
         if (!run.results) run.results = [];
         run.results[ui.gauntletStage] = 'W';
+        run.settledRoundId = snapshot.round.id;
         acct.bossesSlain = (acct.bossesSlain || 0) + 1;
         progressBounties('boss', 1);
         if (run.isDaily) {
@@ -2124,6 +2181,7 @@
         run.net = (run.net || 0) - loss;
         if (!run.results) run.results = [];
         run.results[ui.gauntletStage] = 'L';
+        run.settledRoundId = snapshot.round.id;
         if (run.lives <= 0) {
           run.over = true;
           let dailyShare = null;
@@ -2264,13 +2322,44 @@
         </div>
       </button>`;
 
+  function renderBossRule(preview) {
+    const bar = $(preview ? 'boss-preview' : 'boss-rule');
+    const inFight = ui.mode === 'gauntlet' && room && !room.round.finished;
+    const rule = inFight && ENGINE.signature(room);
+    if (preview && inFight) {
+      const boss = room.players[1];
+      const loadout = boss.perks.map((id) => {
+        const forged = isForged(boss, id);
+        return `<div><strong>${escapeHtml(PERKS[id].name)}${forged ? ' ★' : ''}</strong> · ${escapeHtml(ENGINE.describe(id, forged))}</div>`;
+      }).join('');
+      bar.hidden = false;
+      bar.innerHTML = `<strong>Boss ${ui.gauntletStage + 1}/${runStages()} · ${escapeHtml(boss.name)}</strong>
+        ${rule ? `<div>${escapeHtml(rule.title)} · ${escapeHtml(rule.description)}</div>` : ''}
+        ${loadout ? `<details><summary>Inspect ${boss.perks.length} boss perk${boss.perks.length === 1 ? '' : 's'}</summary>${loadout}</details>` : ' · No perks'}`;
+      return;
+    }
+    bar.hidden = !rule;
+    if (!rule) return;
+    const { title, status: detail } = rule;
+    bar.innerHTML = `<strong>${escapeHtml(title)}</strong> · ${escapeHtml(detail)}`;
+    bar.title = rule.description;
+  }
+
   function renderDraftChoicesView(me, picks) {
+    renderBossRule(true);
     const maxSlots = slotsFor(room);
     const full = me.perks.length >= maxSlots;
     el.draftTitle.textContent = `${ui.mode === 'local' ? `${me.name}: ` : ''}${full ? 'Swap a Perk' : 'Draft a Perk'}`;
     el.draftSub.textContent = full
       ? `You hold ${maxSlots} perks. Pick one to swap in, or skip.`
       : `Pick 1 of 3 (${me.perks.length} of ${maxSlots} slots filled).${ui.mode === 'gauntlet' && ui.pendingDrafts > 1 ? ` ${ui.pendingDrafts - 1} more draft${ui.pendingDrafts > 2 ? 's' : ''} after this.` : ''}`;
+    if (ui.mode === 'gauntlet') {
+      const total = ui.gauntletStage === 0 ? ui.gauntletRun.openingDrafts || 2 : 1;
+      const upgrade = full && picks.some((pick) => pick.upgrade);
+      el.draftTitle.textContent = full ? (upgrade ? 'Upgrade or swap' : 'Swap a perk')
+        : total > 1 ? `Draft ${total - ui.pendingDrafts + 1} of ${total}` : 'Draft a perk';
+      el.draftSub.textContent = full ? 'Choose a card or skip to keep your build.' : `Pick one · ${me.perks.length}/${maxSlots} slots filled`;
+    }
     el.btnRerollDraft.hidden = false;
     const acct = activeAccount();
     const cost = rerollCostFor();
@@ -2285,6 +2374,7 @@
     el.draftChoices.innerHTML = picks.map((x, i) => draftCardHtml(x.id, x.forged, `data-pick="${i}" data-perk="${x.id}"`,
       x.upgrade ? `<div class="draft-link">Upgrades the one you hold. Now: ${escapeHtml(ENGINE.describe(x.id))}</div>` : synergyHtml(me.perks, x.id),
       kindText(x.id, x.forged))).join('');
+    el.draftChoices.scrollTop = 0;
     el.draftChoices.querySelectorAll('.draft-card').forEach((card) => card.addEventListener('click', () => {
       const pick = picks[Number(card.dataset.pick)];
       if (me.perks.length >= maxSlots && !pick.upgrade) renderSwapSlotView(me, pick);
@@ -2305,6 +2395,7 @@
     el.btnSkipDraft.textContent = 'Cancel';
     el.btnRerollDraft.hidden = true;
     el.draftChoices.innerHTML = me.perks.map((oldId, idx) => draftCardHtml(oldId, isForged(me, oldId), `data-slot="${idx}"`, swapResultHtml(me.perks, idx, pick.id), `Replace ${escapeHtml(PERKS[oldId].name)}`)).join('');
+    el.draftChoices.scrollTop = 0;
     el.draftChoices.querySelectorAll('.draft-card').forEach((card) => card.addEventListener('click', () => applyDraftSelection(me, pick, Number(card.dataset.slot))));
   }
 
@@ -2315,7 +2406,7 @@
     const allowUpgrades = forgeChance > 0 && ui.gauntletStage >= 4;
     // Daily drafts are seeded: the same picks lead to the same offers for everyone.
     const daily = run && run.isDaily ? `daily-draft:${run.date}:${ui.gauntletStage}:${ui.pendingDrafts}:${(ui.draftOffer && ui.draftOffer.rerolls) || 0}` : null;
-    return ENGINE.draftOffers(me.perks, { rand: daily ? ENGINE.seededRand(daily) : rand01, forged: me.forged || [], forgeChance, upgrades: allowUpgrades, slots: slotsFor(room) });
+    return ENGINE.draftOffers(me.perks, { rand: daily ? ENGINE.seededRand(daily) : rand01, forged: me.forged || [], forgeChance, upgrades: allowUpgrades, slots: slotsFor(room), opponent: run ? room.players[1].perks : null });
   }
   function rerollDraft() {
     const acct = activeAccount(), me = getMySeat();
@@ -2339,6 +2430,7 @@
     const me = getMySeat(); if (!me) return;
     if (ui.mode !== 'gauntlet' && (room.round.draftedIds || []).includes(me.id)) return;
     // The offer stays put until it's used, so closing and reopening can't fish for better perks.
+    if (ui.mode === 'gauntlet' && !draftPending()) return;
     const key = [ui.roundId, me.id, ui.pendingDrafts].join('|');
     if (!ui.draftOffer || ui.draftOffer.key !== key) { ui.draftOffer = { key, rerolls: 0, picks: [] }; ui.draftOffer.picks = newOffer(me); }
     pendingDraftPicks = ui.draftOffer.picks;
@@ -2367,6 +2459,7 @@
     const inTable = !el.viewTable.hidden;
     el.topbar.classList.toggle('in-table', inTable);
     el.btnLeave.hidden = !inTable;
+    el.btnLeave.textContent = ui.mode === 'gauntlet' && !ui.gauntletRun?.over ? 'Save & exit' : 'Leave';
     el.roomPill.hidden = !inTable;
     if (!inTable) return;
 
@@ -2454,7 +2547,6 @@
     const me = getMySeat();
     const r = room.round;
     const maxSlots = slotsFor(room);
-    if (ui.mode === 'gauntlet' && r.active) ui.pendingDrafts = 0;
     const alreadyDrafted = me && (r.draftedIds || []).includes(me.id);
     const canDraftOrSwap = me && !ui.animating && (ui.mode === 'gauntlet' ? ui.pendingDrafts > 0 && !r.active : (!r.active || r.finished) && !alreadyDrafted);
     el.btnDraftPerk.hidden = !canDraftOrSwap;
@@ -2464,6 +2556,12 @@
 
     const held = me ? ENGINE.perksOf(me) : [];
     const linked = [...ENGINE.bonusesFor(held).map((b) => schoolTag(b.school, ` ${b.count}`)), ...ENGINE.duosFor(held).map(comboTag)];
+    if (me && !r.finished && room.players[r.turnIndex]?.id === me.id && held.some((id) => PERKS[id].kind === 'active')) {
+      const remaining = Math.max(0, room.perTurn - (me.fx?.turn || 0));
+      linked.unshift(`<span class="muted-xs">${remaining}/${room.perTurn} casts left</span>`);
+      const target = ENGINE.rechargeTarget(me);
+      if (target) linked.push(`<span class="muted-xs">Next recharge → ${escapeHtml(PERKS[target].name)}</span>`);
+    }
     el.buildLine.hidden = !linked.length;
     el.buildLine.innerHTML = linked.join('');
 
@@ -2497,8 +2595,11 @@
       btn.className = `perk-chip ${isForged(me, pid) ? 'is-forged' : ''} ${p.kind === 'passive' ? 'is-passive' : ''} ${usable ? 'is-usable' : 'is-inactive'} ${spent ? 'is-spent' : ''} ${!usable && isSelected ? 'is-selected' : ''}`;
       btn.setAttribute('aria-disabled', String(!usable));
       btn.style.setProperty('--school', SCHOOLS[p.school].color);
-      btn.title = ENGINE.describe(pid, isForged(me, pid));
-      btn.innerHTML = `${perkIcon(pid)}<strong>${tileName(p.name)}</strong><span class="perk-chip-meta">${escapeHtml(label)}</span>`;
+      const { timing, target, copy } = ENGINE.actionInfo(pid, room, me);
+      const hint = usable ? [timing, label === 'Ready' ? '' : label].filter(Boolean).join(' · ') : label;
+      const detail = usable ? [copy && PERKS[copy].name, target && `→ ${target}`].filter(Boolean).join(' ') : '';
+      btn.title = [hint, detail, ENGINE.describe(pid, isForged(me, pid))].filter(Boolean).join(' · ');
+      btn.innerHTML = `${perkIcon(pid)}<strong>${tileName(p.name)}</strong><span class="perk-chip-meta">${escapeHtml(hint)}${detail ? `<span class="perk-target">${escapeHtml(detail)}</span>` : ''}</span>`;
 
       if (usable) {
         btn.addEventListener('click', () => castActivePerk(me, pid));
@@ -2577,7 +2678,10 @@
         el.btnRoll.disabled = ui.animating || !isMyTurn || drafts.blocked;
         el.btnRollLabel.textContent = r.finished ? 'Rolling…' : isMyTurn ? `/roll ${rollCeilingText()}` : `${actor.name} rolling…`;
         el.btnRollHint.hidden = !isMyTurn || drafts.waiting.length > 0;
-        if (drafts.waiting.length) {
+        if (draftPending()) {
+          el.btnRollLabel.textContent = 'Resume draft';
+          el.btnRollHint.hidden = true;
+        } else if (drafts.waiting.length) {
           const names = drafts.waiting.map((p) => p.name).join(' and ');
           el.btnRollLabel.textContent = drafts.blocked ? `Waiting for ${names} to draft…` : isMyTurn ? `Start without ${names}` : `${actor.name} opens`;
         }
@@ -2594,10 +2698,10 @@
       const canAfford = !startingFresh || !entry || (acct && acct.gold >= entry);
       el.btnRematch.disabled = !canAfford; el.btnDouble.hidden = true;
       if (el.btnShareDaily) el.btnShareDaily.hidden = !(run.isDaily && startingFresh);
-      el.rematchText.textContent = won && more ? 'Draft Perk & Next Boss'
+      el.rematchText.textContent = won && more ? `Draft vs ${run.bosses[ui.gauntletStage + 1].name}`
         : !canAfford ? `Need ${formatGold(entry)}`
         : won ? (run.isDaily ? 'Replay Daily' : 'Gauntlet Cleared! New Run')
-        : retry ? 'Spirit Healer: Fight Again'
+        : retry ? 'Retry · Use 1 second chance'
         : (run.isDaily ? 'Retry Daily' : 'New Gauntlet Run');
       el.rematchWager.textContent = won && more ? `Boss ${ui.gauntletStage + 2}/${runStages()}`
         : retry ? `Boss ${ui.gauntletStage + 1}/${runStages()}`
@@ -2613,7 +2717,10 @@
 
   function renderTable() {
     renderTopbarRoom(); renderTopbarAccount();
+    renderBossRule(false);
     if (!room) {
+      el.rollWarning.hidden = true;
+      el.oddsReadout.textContent = el.lethalRange.textContent = '—';
       el.turnBanner.textContent = `Joining table ${ui.roomCode}…`;
       el.rollNumber.textContent = '—'; el.rollSubline.textContent = 'Syncing table state';
       el.btnRoll.disabled = true; el.btnRollLabel.textContent = 'Joining…'; el.btnRollHint.hidden = true;
@@ -2626,10 +2733,28 @@
     const next = !r.finished && room.players.length >= 2 ? ENGINE.forecast(room) : { max: r.currentMax, deathChance: 1 / Math.max(1, r.currentMax), dice: 0, doom: false };
     el.rangeReadout.textContent = `1–${formatNum(next.max)}`;
     const odds = next.deathChance * 100;
-    el.oddsReadout.textContent = odds >= 10 ? `${odds.toFixed(1)}%` : `${odds.toFixed(2)}%`;
+    const active = !r.finished && room.players.length >= 2;
+    el.oddsReadout.textContent = !active ? '—' : odds < 0.005 && odds > 0 ? '<0.01%' : `${odds.toFixed(odds >= 10 ? 1 : 2)}%`;
+    el.lethalRange.textContent = !active ? '—' : next.marked ? '1 & 3 lethal' : next.doom ? `1–${next.lethalMax} lethal` : '1 lethal';
+    const alerts = [];
+    if (active) {
+      const { saves, lethalMax } = next;
+      if (next.doom) alerts.push(`Doom · 1–${lethalMax} lethal`);
+      const effects = room.players[r.turnIndex].fx || {};
+      if (effects.bomb) alerts.push('Living Bomb · Roll to defuse or cast and owe an extra roll');
+      if (effects.pyro) alerts.push(`Pyroblast · Above ${formatNum(Math.floor(next.max / 2))} forces another roll`);
+      if (next.reflect) alerts.push('Aegis reflects the low dice on a normal roll');
+      if (saves.blocked) alerts.push('Saves blocked');
+      if (saves.reroll) alerts.push('Shield rerolls a 1');
+      if (saves.guaranteed) alerts.push(`${saves.guaranteed} ready`);
+      else if (saves.chance) alerts.push(`${saves.chance} may save the roller`);
+    }
+    el.rollWarning.hidden = !alerts.length;
+    el.rollWarning.classList.toggle('is-danger', Boolean(next.doom || next.marked || next.saves?.blocked));
+    el.rollWarning.textContent = alerts.join(' · ');
     el.potReadout.textContent = room.noWager ? 'Challenge' : formatGold(pot);
 
-    el.stage.setAttribute('data-danger', r.finished ? 'dead' : r.currentMax <= 10 ? 'high' : 'low');
+    el.stage.setAttribute('data-danger', r.finished ? 'dead' : next.doom || next.marked || next.max <= 10 ? 'high' : 'low');
     el.rollNumber.classList.remove('is-dead', 'is-clutch');
     if (r.finished) el.stage.dataset.result = outcomeOf(room).kind; else delete el.stage.dataset.result;
 
@@ -2742,7 +2867,7 @@
         const school = SCHOOLS[ui.perkFilter];
         const intro = school
           ? `<div class="school-card" style="--school:${school.color}"><div><strong>2 ${school.name} perks:</strong> ${escapeHtml(school.two)}</div><div><strong>4 ${school.name} perks (Gauntlet only):</strong> ${escapeHtml(school.four)}</div></div>`
-          : ui.perkFilter === 'all' && !q ? '<div class="school-card" style="--school:var(--gold)"><strong>Charging a perk</strong> gives it one more use this round. If you have no active perks to charge, one of your passives works an extra time instead.</div>' : '';
+          : ui.perkFilter === 'all' && !q ? '<div class="school-card" style="--school:var(--gold)"><strong>Recharge</strong> adds one use to the active with the fewest uses left (max 3). Ties go to the first slot. Passives and cards marked “No recharge” are skipped.</div>' : '';
         const filtered = allPerks.filter((p) => {
           if (ui.perkFilter === 'table' && !tablePerkIds.has(p.id)) return false;
           if (school && p.school !== ui.perkFilter) return false;
@@ -2842,7 +2967,8 @@
       const visibleEmblems = Object.entries(EMBLEMS).filter(([id, e]) => !e.exclusive || acct.unlockedEmblems.includes(id));
       const shownEmblems = onlyUnlocked ? visibleEmblems.filter(([id]) => acct.unlockedEmblems.includes(id)) : visibleEmblems;
       const ownedEmblems = visibleEmblems.filter(([id]) => acct.unlockedEmblems.includes(id)).length;
-      const shownFrames = onlyUnlocked ? FRAMES.filter((f) => acct.unlockedFrames.includes(f.id)) : FRAMES;
+      const visibleFrames = FRAMES.filter((f) => !f.exclusive || acct.unlockedFrames.includes(f.id));
+      const shownFrames = onlyUnlocked ? visibleFrames.filter((f) => acct.unlockedFrames.includes(f.id)) : visibleFrames;
       el.profileTabBody.innerHTML = `
         ${filterBarHtml('Emblems', ownedEmblems, visibleEmblems.length)}
         <div class="cosmetic-grid">${shownEmblems.map(([id, e]) => {
@@ -2854,7 +2980,7 @@
             <span class="muted-xs">${eq ? 'Equipped' : unlocked ? 'Equip' : (e.price ? formatGold(e.price) : 'Locked')}</span>
           </button>`;
         }).join('')}</div>
-        <div class="field-label" style="margin-top:6px">Frames (${acct.unlockedFrames.length}/${FRAMES.length})</div>
+        <div class="field-label" style="margin-top:6px">Frames (${acct.unlockedFrames.length}/${visibleFrames.length})</div>
         <div class="cosmetic-grid">${shownFrames.map((f) => {
           const unlocked = acct.unlockedFrames.includes(f.id);
           const eq = acct.equippedFrame === f.id;
@@ -2884,7 +3010,7 @@
           return `
             <div class="cosmetic-item ${eq ? 'is-equipped' : ''} ${!unlocked ? 'is-locked' : ''}">
               <div>
-                <strong>${escapeHtml(t.format(acct.name))}</strong>
+                <strong${t.id === 'creator' ? ' class="gm-title"' : ''}>${escapeHtml(t.format(acct.name))}</strong>
                 <span class="title-rarity-pill" style="color:var(--rarity-${t.rarity})">${t.rarity}</span>
                 <div class="muted-xs">${escapeHtml(t.hint)}</div>
               </div>
@@ -3257,6 +3383,7 @@
         </form>
         <p id="redeem-msg" class="muted-xs" role="status">${claimed.length ? `This character holds the 1-of-1 ${claimed.join(' and ')} set${claimed.length > 1 ? 's' : ''}.` : ''}</p>
       </section>
+      ${acct.creator ? '<section class="acct-section"><button id="equip-gm" type="button" class="secondary-btn frame-creator">Equip Gamemaster set</button></section>' : ''}
       <section class="acct-section">
         <span class="field-label">Reset Account</span>
         <p class="mode-desc">Clears ${escapeHtml(acct.name)}'s gold, level, record, and unlocks. Name, class, PIN${claimed.length ? ', and 1-of-1 sets' : ''} stay.</p>
@@ -3280,6 +3407,13 @@
       if (res.ok) renderProfileModal();
       const msg = $('redeem-msg');
       if (msg) { msg.textContent = res.message; msg.className = res.ok ? 'muted-xs' : 'form-error'; }
+    });
+
+    $('equip-gm')?.addEventListener('click', () => {
+      if (!acct.creator) return;
+      equipClaim(acct, CLAIM_REWARDS.creator.unlocks);
+      saveAccounts(); syncProfileToRoom(); renderProfileModal(); renderTopbarAccount();
+      showToast('Gamemaster', 'Set equipped', CLAIM_REWARDS.creator.detail);
     });
 
     const resetBtn = $('acct-reset');
@@ -3311,7 +3445,7 @@
     $('sb-unlock-all').addEventListener('click', () => {
       const open = (list) => list.filter((x) => !x.exclusive).map((x) => x.id);
       const withIds = (obj) => Object.entries(obj).map(([id, x]) => ({ ...x, id }));
-      grantUnlocks(acct, { cards: open(withIds(CALLING_CARDS)), emblems: open(withIds(EMBLEMS)), titles: open(TITLES), frames: FRAMES.map((f) => f.id) });
+      grantUnlocks(acct, { cards: open(withIds(CALLING_CARDS)), emblems: open(withIds(EMBLEMS)), titles: open(TITLES), frames: open(FRAMES) });
       acct.seenPerks = Object.keys(PERKS);
       ACHIEVEMENTS.forEach((a) => grantAchievement(acct, a));
       acct.level = Math.max(acct.level, 50);
@@ -3444,7 +3578,7 @@
     if (saved) {
       const n = saved.run.lives, held = saved.room.players[0].perks.length;
       el.tierPicker.querySelectorAll('[data-tier]').forEach((b) => { const here = b.dataset.tier === saved.run.tier; b.disabled = true; b.classList.toggle('is-active', here); b.setAttribute('aria-pressed', String(here)); });
-      el.tierBlurb.textContent = `Run in progress: ${held} perk${held === 1 ? '' : 's'}, ${n > 0 ? `${n} second chance${n > 1 ? 's' : ''}` : 'no second chances'} left.`;
+      el.tierBlurb.textContent = `${resumeLabel(saved)} · ${held} perk${held === 1 ? '' : 's'}, ${n > 0 ? `${n} second chance${n > 1 ? 's' : ''}` : 'no second chances'} left.`;
       el.btnStartGauntlet.disabled = false;
       el.btnStartGauntlet.textContent = `Continue ${TIERS[saved.run.tier].name} Run · Boss ${saved.bossNo} of ${saved.run.bosses.length}`;
       wireEndRun(el.btnEndRun, 'tier');
@@ -3531,6 +3665,7 @@
     room = makeInitialRoom('GAUNTLET', hero, 'perks');
     room.dailyMod = run.isDaily && run.mod ? run.mod.id : null;
     room.noWager = Boolean(run.isDaily);
+    room.gauntletBoss = boss.name;
     room.stageStartMax = boss.startMax || null;
     room.wager = boss.wager; room.mult = 10;
     room.players.push({
@@ -3538,6 +3673,7 @@
       emblem: boss.emblem, card: boss.card, frame: boss.frame, isBot: true, net: 0, perks: [...boss.perks], forged: [...boss.forged], spentPerks: []
     });
     ui.draftOffer = null;
+    ui.runPeek = null;
     ui.pendingDrafts = retry ? 0 : stageIdx === 0 ? (run.openingDrafts || 2) : 1;
     if (stageIdx === 0 && !retry) showTableView();
     startNewRound(boss.wager, false, false);
@@ -3550,6 +3686,8 @@
         ? `${runTitle}, boss ${stageIdx + 1} of ${runStages()}: ${styledName(room.players[1])} steps up (1–${formatNum(room.round.startMax)}, no wager)!`
         : `${runTitle}, boss ${stageIdx + 1} of ${runStages()}: ${styledName(room.players[1])} challenges you for ${formatGold(boss.wager)}!`);
     if (boss.perks.length) appendLog('system', `${styledName(room.players[1])} brings ${boss.perks.map((id) => `${boss.forged.includes(id) ? 'Titanforged ' : ''}${escapeHtml(PERKS[id].name)}`).join(', ')}.`);
+    const rule = ENGINE.signature(room);
+    if (rule) appendLog('perk', escapeHtml(`${rule.title} · ${rule.description}`));
     if (retry) saveRun(); else openPerkDraft();
   }
 
@@ -3573,6 +3711,7 @@
 
   function triggerRoll() {
     if (!room || room.round.finished || ui.animating || room.players.length < 2) return;
+    if (draftPending()) { openPerkDraft(); return; }
     closePerkTooltip();
     const actor = room.players[room.round.turnIndex]; if (!actor) return;
     if (ui.mode === 'local' || (ui.mode === 'gauntlet' && !actor.isBot)) rollForActor(actor.id);
@@ -3732,7 +3871,11 @@
     }
     if (skipBonusActive()) {
       const acct = activeAccount();
-      if (acct) { acct.gold += 50; saveAccounts(); renderTopbarAccount(); }
+      if (acct) {
+        acct.gold += 50;
+        ui.gauntletRun.net = (ui.gauntletRun.net || 0) + 50;
+        saveAccounts(); renderTopbarAccount();
+      }
       appendLog('system', 'Skipped perk draft (+50g bonus).');
       showPerkCallout('Skipped perk draft (+50g bonus).', 3200);
     }

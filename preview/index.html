@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=5bf3355-balance" />
 </head>
 <body>
   <div class="shell">
@@ -238,20 +238,22 @@
       <section id="roll-stage" class="stage" data-danger="low" aria-label="Roll arena">
         <div class="stage-meta">
           <span class="meta-item"><span class="meta-key">Range</span><strong id="range-readout" class="mono-num">1–1,000</strong></span>
-          <span class="meta-item"><span class="meta-key">Death</span><strong id="odds-readout" class="mono-num">0.10%</strong></span>
+          <span class="meta-item"><span class="meta-key" title="Chance of a lethal result before saves, if rolled">Lethal roll</span><strong id="odds-readout" class="mono-num">0.10%</strong></span>
           <span class="meta-item"><span class="meta-key">Pot</span><strong id="pot-readout" class="mono-num gold-text">100g</strong></span>
         </div>
 
+        <div id="boss-rule" class="boss-rule" aria-live="polite" hidden></div>
         <div class="roll-center" aria-live="assertive">
           <div id="turn-banner" class="turn-banner">Waiting for players…</div>
           <div id="roll-number" class="roll-number mono-num">1,000</div>
+          <div id="roll-warning" class="roll-warning" hidden></div>
           <div id="roll-subline" class="roll-subline">Roll down to 1</div>
         </div>
 
         <div class="decay-wrap">
           <div class="decay-track"><div id="decay-fill" class="decay-fill" style="width: 100%"></div></div>
           <div class="decay-ticks mono-num">
-            <span>1 (Death)</span>
+            <span id="lethal-range">1 lethal</span>
             <span id="rolls-count">Ready</span>
             <span id="start-max-label">1,000</span>
           </div>
@@ -348,6 +350,7 @@
         </div>
         <button id="btn-close-draft" type="button" class="icon-btn" aria-label="Close">✕</button>
       </div>
+      <div id="boss-preview" class="boss-rule" hidden></div>
       <div id="draft-choices" class="draft-grid"></div>
       <div class="modal-foot">
         <button id="btn-draft-back" type="button" class="ghost-btn" hidden>← Back</button>
@@ -376,9 +379,9 @@
   <!-- Win and lose result, shown over the table -->
   <div id="outcome" class="outcome" role="status" hidden></div>
 
-  <script src="engine.js" defer></script>
+  <script src="engine.js?v=5bf3355-balance" defer></script>
   <script src="icons.js" defer></script>
-  <script src="catalog.js" defer></script>
-  <script src="app.js" defer></script>
+  <script src="catalog.js?v=5bf3355-balance" defer></script>
+  <script src="app.js?v=5bf3355-balance" defer></script>
 </body>
 </html>

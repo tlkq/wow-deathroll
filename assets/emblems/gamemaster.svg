@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <radialGradient id="night"><stop stop-color="#c5b3ff"/><stop offset=".44" stop-color="#632bc0"/><stop offset=".8" stop-color="#190d3a"/><stop offset="1" stop-color="#070719"/></radialGradient>
+    <linearGradient id="gold" x2=".32" y2="1"><stop stop-color="#fffbea"/><stop offset=".24" stop-color="#ffc253"/><stop offset=".48" stop-color="#fffbb7"/><stop offset=".67" stop-color="#ffb646"/><stop offset="1" stop-color="#a25011"/></linearGradient>
+    <linearGradient id="gem" x2=".6" y2="1"><stop stop-color="white"/><stop offset=".42" stop-color="#77ffff"/><stop offset="1" stop-color="#3560d0"/></linearGradient>
+    <linearGradient id="die" x2=".45" y2="1"><stop stop-color="#713cf7"/><stop offset=".5" stop-color="#2e166e"/><stop offset="1" stop-color="#0d0829"/></linearGradient>
+    <path id="wing" d="M5 38 34 52 42 91 13 75 30 78 9 61 27 66 7 50 25 55Z"/>
+    <path id="spark" d="M0-9 2-2 7 0 2 2 0 9-2 2-7 0-2-2Z"/>
+    <style>@keyframes gleam{50%{opacity:.42}}@media (prefers-reduced-motion:no-preference){.glint{animation:gleam 2.8s ease-in-out infinite}}</style>
+  </defs>
+  <rect width="128" height="128" fill="url(#night)"/>
+  <circle cx="64" cy="65" r="55" fill="none" stroke="#ce9eff" stroke-dasharray="1 5" stroke-width="4"/>
+  <circle cx="64" cy="65" r="49" fill="none" stroke="#e4ba7f" opacity=".65"/>
+  <g fill="url(#gold)" stroke="#ffe1a2" stroke-linejoin="round">
+    <use href="#wing"/><use href="#wing" transform="translate(128 0) scale(-1 1)"/>
+    <path d="M28 18 48 33 64 5 80 33 100 18 91 48 64 37 37 48Z" stroke-width="2"/>
+  </g>
+  <path d="M64 12 71 26 64 34 57 26Z" fill="url(#gem)" stroke="#502156" stroke-width="2"/>
+  <path d="M64 38 97 51 103 86 64 118 25 86 31 51Z" fill="url(#die)" stroke="#210f2d" stroke-width="9"/>
+  <g stroke="url(#gold)" stroke-linejoin="round" stroke-width="3">
+    <path d="M64 38 97 51 103 86 64 118 25 86 31 51Z" fill="url(#die)" stroke-width="5"/>
+    <path d="M31 51 64 38 97 51 83 59 45 59Z" fill="#a384fb"/>
+    <path d="M31 51 45 59 42 90 25 86Z" fill="#5144c6"/>
+    <path d="M97 51 83 59 86 90 103 86Z" fill="#331269"/>
+    <path d="M25 86 42 90 64 118 86 90 103 86M42 90H86" fill="#7940d3"/>
+  </g>
+  <circle cx="64" cy="75" r="12" fill="#2caeff" opacity=".4"/>
+  <circle cx="64" cy="75" r="8" fill="url(#gem)" stroke="white" stroke-width="2"/>
+  <g class="glint" fill="#fffce5"><use href="#spark" x="31" y="49"/><use href="#spark" x="100" y="87"/><use href="#spark" x="64" y="116"/></g>
+</svg>

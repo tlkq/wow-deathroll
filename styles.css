@@ -446,7 +446,7 @@ button, input, select { font: inherit; color: inherit; }
   background: rgba(16, 14, 12, 0.85);
 }
 
-/* --- 20 Ornamental Warcraft-Style Frames --- */
+/* --- Ornamental Warcraft-Style Frames --- */
 .calling-card[class*="frame-"],
 .frame-swatch {
   border-width: 2px;
@@ -1283,6 +1283,19 @@ button, input, select { font: inherit; color: inherit; }
 .roll-number.is-impact { transform: scale(1.06); }
 .roll-number.is-clutch { color: var(--gold-bright); }
 .roll-number.is-dead { color: var(--danger); }
+.boss-rule { background: var(--gold-soft); border-left: 3px solid var(--gold); padding: 7px 10px; border-radius: 6px; font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
+.boss-rule strong { color: var(--gold); }
+#boss-preview { margin: 6px 14px 0; max-height: 25vh; overflow-y: auto; flex-shrink: 0; }
+#boss-preview summary { cursor: pointer; padding: 5px 0; font-weight: 600; }
+#boss-preview details div { padding: 5px 0; border-top: 1px solid var(--border); }
+#rematch-text { min-width: 0; overflow-wrap: anywhere; }
+#rematch-wager { flex-shrink: 0; }
+.roll-warning { font-size: 12px; font-weight: 700; color: var(--gold); overflow-wrap: anywhere; }
+.roll-warning.is-danger { color: var(--danger); }
+.stage-meta { flex-wrap: wrap; }
+.perk-target { display: block; max-width: 100%; overflow-wrap: anywhere; line-height: 1.2; }
+.perks-scroll.is-grid .perk-chip-meta { max-width: 100%; overflow-wrap: anywhere; }
+.loaded-btn .muted-xs { white-space: normal; overflow-wrap: anywhere; }
 .roll-subline { margin-top: 5px; font-size: 12px; color: var(--text-muted); }
 
 .decay-wrap { display: flex; flex-direction: column; gap: 4px; }
@@ -2498,3 +2511,89 @@ body.has-outcome .stage > * { opacity: 0; }
 
 .end-run-btn { margin-top: 8px; }
 .end-run-btn[hidden] { display: none; }
+
+/* Gamemaster — Astral Regalia. The bright rim stays inside the turn outline. */
+@property --gm-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 35deg;
+}
+.frame-creator {
+  border-color: #e7ba67;
+  box-shadow: 0 0 0 1px #361956, 0 0 12px #9054ff85, inset 0 0 7px #ac73ff70;
+}
+.calling-card.frame-creator, .frame-swatch.frame-creator {
+  border-color: #9b62cf;
+  background-color: #110927;
+}
+.calling-card.frame-creator::after, .frame-swatch.frame-creator::after {
+  inset: 0;
+  border-radius: inherit;
+  padding: 2px;
+  background: conic-gradient(from var(--gm-angle), #ffdf8c, #fffde8 4%, #cb7927 10%, #7235d9 22%, #77e8ff 25%, #fff 26%, #9974ff 31%, #441a86 41%, #ffdf8c 50%, #fffde8 54%, #cb7927 60%, #7235d9 72%, #77e8ff 75%, #fff 76%, #9974ff 81%, #441a86 91%, #ffdf8c);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+.calling-card.frame-creator::before, .frame-swatch.frame-creator::before {
+  inset: 3px;
+  border: 1px solid #ffe09b77;
+  box-shadow: inset 0 0 10px #7134e890;
+  background:
+    linear-gradient(135deg,#fff9c9 0 3px,#d89a3c 4px 5px,transparent 6px) top left,
+    linear-gradient(225deg,#fff9c9 0 3px,#d89a3c 4px 5px,transparent 6px) top right,
+    linear-gradient(45deg,#fff9c9 0 3px,#d89a3c 4px 5px,transparent 6px) bottom left,
+    linear-gradient(315deg,#fff9c9 0 3px,#d89a3c 4px 5px,transparent 6px) bottom right,
+    radial-gradient(ellipse closest-side,#fffdeb,#f9c067 25%,transparent) center top,
+    radial-gradient(ellipse closest-side,#fffdeb,#f9c067 25%,transparent) center bottom;
+  background-size: 14px 14px,14px 14px,14px 14px,14px 14px,30% 3px,30% 3px;
+  background-repeat: no-repeat;
+}
+.gm-sky .cc-scrim {
+  background: linear-gradient(90deg,#0b0628b0,#100926be 33%,#15093670 58%,#10042308 77%,#08042566);
+}
+.gm-sky .cc-bg img { object-position: 74% center; }
+.cc-emblem.frame-creator { border-color: #ffe398; box-shadow: 0 0 9px #aa78ff,0 0 16px #5a43d5; }
+.cc-title.gm-title, .cosmetic-item strong.gm-title {
+  color: #ffe9a7;
+  font-weight: 800;
+  text-shadow: 0 1px 4px #0a042c;
+}
+.cc-title.gm-title { width: fit-content; max-width: 100%; letter-spacing: .12em; text-transform: uppercase; }
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+  .cc-title.gm-title {
+    background: linear-gradient(105deg,#ffcd71 12%,#fff9c6 30%,#fff 42%,#95f7ff 48%,#d6baff 54%,#ffe194 68%,#ffcd71 88%) 0 0 / 240% 100%;
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+    text-shadow: none;
+    filter: drop-shadow(0 0 3px #a868ff93);
+  }
+}
+@keyframes gm-orbit { to { --gm-angle: 395deg; } }
+@keyframes gm-shimmer { from { background-position: 100% center; } to { background-position: 0 center; } }
+@keyframes gm-crown { to { box-shadow: 0 0 6px #ffe298, 0 0 17px #8e62ff; } }
+@media (prefers-reduced-motion: no-preference) {
+  .calling-card.frame-creator:not(.is-dead)::after, .frame-swatch.frame-creator::after { animation: gm-orbit 8s linear infinite; }
+  .calling-card:not(.is-dead) .cc-title.gm-title { animation: gm-shimmer 4s ease-in-out infinite alternate; }
+  .calling-card:not(.is-dead) .cc-emblem.frame-creator { animation: gm-crown 2.4s ease-in-out infinite alternate; }
+}
+@media (forced-colors: active) {
+  .cc-title.gm-title { color: CanvasText; filter: none; }
+}
+/* Preserve name space when a full gauntlet hand shares a narrow seat. */
+@media (max-width: 480px) {
+  .calling-card:has(.cc-dev):has(.cc-perks) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+  }
+  .calling-card:has(.cc-dev) .cc-right:has(.cc-perks) {
+    flex-direction: row-reverse;
+    justify-content: space-between;
+    padding-left: 56px;
+  }
+  .calling-card:has(.cc-dev) .cc-name-row { gap: 4px; }
+  .calling-card:has(.cc-dev) .cc-name-row .cc-lvl-badge { padding-inline: 3px; }
+  .gm-sky:has(.cc-perks) .cc-scrim { background: linear-gradient(90deg,#0b0628bb,#100926b8 52%,#15093644 82%); }
+}
