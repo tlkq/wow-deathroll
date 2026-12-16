@@ -238,6 +238,318 @@
           "class": "fx-border-nightfin-4"
         }
       ]
+    },
+    {
+      "id": "hide",
+      "name": "Stitched Hide",
+      "tier": "common",
+      "edge": {
+        "src": "borders/hide/edge.webp",
+        "width": [
+          11,
+          21,
+          11,
+          21
+        ],
+        "slice": [
+          33,
+          63,
+          33,
+          63
+        ],
+        "outset": [
+          2,
+          4,
+          2,
+          4
+        ],
+        "repeat": "stretch"
+      }
+    },
+    {
+      "id": "common",
+      "name": "Iron Slate",
+      "tier": "common",
+      "edge": {
+        "src": "borders/common/edge.webp",
+        "width": [
+          11,
+          17,
+          11,
+          17
+        ],
+        "slice": [
+          33,
+          51,
+          33,
+          51
+        ],
+        "outset": [
+          2,
+          4,
+          2,
+          4
+        ],
+        "repeat": "stretch"
+      }
+    },
+    {
+      "id": "rope",
+      "name": "Deckhand's Rope",
+      "tier": "uncommon",
+      "edge": {
+        "src": "borders/rope/edge.webp",
+        "width": [
+          22,
+          14,
+          11,
+          17
+        ],
+        "slice": [
+          66,
+          42,
+          33,
+          51
+        ],
+        "outset": [
+          2,
+          4,
+          2,
+          4
+        ],
+        "repeat": "stretch"
+      }
+    },
+    {
+      "id": "antler",
+      "name": "Grizzly Antler",
+      "tier": "uncommon",
+      "edge": {
+        "src": "borders/antler/edge.webp",
+        "width": [
+          15,
+          24,
+          18,
+          24
+        ],
+        "slice": [
+          45,
+          72,
+          54,
+          72
+        ],
+        "outset": [
+          2,
+          4,
+          2,
+          4
+        ],
+        "repeat": "stretch"
+      }
+    },
+    {
+      "id": "uncommon",
+      "name": "Emerald Edge",
+      "tier": "uncommon",
+      "edge": {
+        "src": "borders/uncommon/edge.webp",
+        "width": [
+          12,
+          14,
+          10,
+          39
+        ],
+        "slice": [
+          36,
+          42,
+          30,
+          117
+        ],
+        "outset": [
+          2,
+          4,
+          2,
+          4
+        ],
+        "repeat": "stretch"
+      }
+    },
+    {
+      "id": "scarlet",
+      "name": "Scarlet Gilt",
+      "tier": "uncommon",
+      "edge": {
+        "src": "borders/scarlet/edge.webp",
+        "width": [
+          17,
+          39,
+          16,
+          36
+        ],
+        "slice": [
+          51,
+          117,
+          48,
+          108
+        ],
+        "outset": [
+          2,
+          4,
+          2,
+          4
+        ],
+        "repeat": "stretch"
+      }
+    },
+    {
+      "id": "rare",
+      "name": "Sapphire Crest",
+      "tier": "rare",
+      "edge": {
+        "src": "borders/rare/edge.webp",
+        "width": [
+          13,
+          17,
+          13,
+          17
+        ],
+        "slice": [
+          39,
+          51,
+          39,
+          51
+        ],
+        "outset": [
+          2,
+          4,
+          2,
+          4
+        ],
+        "repeat": "stretch"
+      },
+      "pieces": [
+        {
+          "src": "borders/rare/glint.webp",
+          "at": "top left",
+          "w": 17,
+          "h": 13,
+          "x": -4,
+          "y": -2,
+          "class": "fx-border-rare-1"
+        }
+      ]
+    },
+    {
+      "id": "felflame",
+      "name": "Fel-Forged Legion",
+      "tier": "rare",
+      "edge": {
+        "src": "borders/felflame/edge.webp",
+        "width": [
+          13,
+          28,
+          13,
+          28
+        ],
+        "slice": [
+          39,
+          84,
+          39,
+          84
+        ],
+        "outset": [
+          2,
+          4,
+          2,
+          4
+        ],
+        "repeat": "stretch"
+      },
+      "pieces": [
+        {
+          "src": "borders/felflame/north.webp",
+          "at": "top left",
+          "w": 28,
+          "h": 13,
+          "x": -4,
+          "y": -2,
+          "class": "fx-border-felflame-1"
+        },
+        {
+          "src": "borders/felflame/south.webp",
+          "at": "bottom right",
+          "w": 28,
+          "h": 13,
+          "x": -4,
+          "y": -2,
+          "class": "fx-border-felflame-2"
+        }
+      ]
+    },
+    {
+      "id": "arcane",
+      "name": "Kirin Tor Runes",
+      "tier": "rare",
+      "edge": {
+        "src": "borders/arcane/edge.webp",
+        "width": [
+          14,
+          18,
+          14,
+          18
+        ],
+        "slice": [
+          42,
+          54,
+          42,
+          54
+        ],
+        "outset": [
+          2,
+          4,
+          2,
+          4
+        ],
+        "repeat": "stretch"
+      },
+      "pieces": [
+        {
+          "src": "borders/arcane/nw.webp",
+          "at": "top left",
+          "w": 18,
+          "h": 14,
+          "x": -4,
+          "y": -2,
+          "class": "fx-border-arcane-1"
+        },
+        {
+          "src": "borders/arcane/ne.webp",
+          "at": "top right",
+          "w": 18,
+          "h": 14,
+          "x": -4,
+          "y": -2,
+          "class": "fx-border-arcane-2"
+        },
+        {
+          "src": "borders/arcane/se.webp",
+          "at": "bottom right",
+          "w": 18,
+          "h": 14,
+          "x": -4,
+          "y": -2,
+          "class": "fx-border-arcane-3"
+        },
+        {
+          "src": "borders/arcane/sw.webp",
+          "at": "bottom left",
+          "w": 18,
+          "h": 14,
+          "x": -4,
+          "y": -2,
+          "class": "fx-border-arcane-4"
+        }
+      ]
     }
   ]
 }

@@ -7,7 +7,7 @@ Do the first unticked batch, then stop. Directions for every piece are in `ITEMS
   - Backgrounds: `goldshire`, `duskwood`, `molten`, `frozenthrone`
   - Emblems: `axe`, `flame`
   - Borders: `oak`, `darkiron`
-- [ ] **2. Borders: Common, Uncommon, Rare** (9)
+- [x] **2. Borders: Common, Uncommon, Rare** (9)
   - `hide`, `common`, `rope`, `antler`, `uncommon`, `scarlet`, `rare`, `felflame`, `arcane`
 - [ ] **3. Borders: Epic** (5)
   - `epic`, `emerald`, `frostmourne`, `bloodmoon`, `obsidian`

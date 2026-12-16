@@ -61,6 +61,45 @@
 @keyframes fx-border-nightfin-3 { 50% { transform: skewY(-1.5deg) scaleX(1.04); opacity: .67; } }
 @keyframes fx-border-nightfin-4 { 50% { transform: skewX(8deg) scaleY(.9); opacity: .74; } }
 
+/* Sapphire Crest — a brief reflection on the left setting. */
+.fx-border-rare-1 {
+  mix-blend-mode: plus-lighter;
+  opacity: 0;
+  animation: fx-border-rare-1 8s ease-in-out infinite;
+}
+@keyframes fx-border-rare-1 {
+  0%, 36%, 66%, 100% { opacity: 0; }
+  49% { opacity: .9; }
+}
+
+/* Fel-Forged Legion — the two hot seams flare independently. */
+.fx-border-felflame-1, .fx-border-felflame-2 {
+  mix-blend-mode: plus-lighter;
+  opacity: .28;
+  animation: fx-border-felflame-1 6.3s ease-in-out infinite;
+}
+.fx-border-felflame-2 { animation-delay: -2.3s; animation-duration: 7.7s; }
+@keyframes fx-border-felflame-1 {
+  0%, 100% { opacity: .16; }
+  16%, 29%, 74% { opacity: .96; }
+  22%, 45%, 81% { opacity: .05; }
+  58% { opacity: .54; }
+}
+
+/* Kirin Tor Runes — one quarter-cycle per tile, clockwise. */
+.fx-border-arcane-1, .fx-border-arcane-2, .fx-border-arcane-3, .fx-border-arcane-4 {
+  mix-blend-mode: plus-lighter;
+  opacity: 0;
+  animation: fx-border-arcane-1 10s ease-in-out infinite;
+}
+.fx-border-arcane-2 { animation-delay: -7.5s; }
+.fx-border-arcane-3 { animation-delay: -5s; }
+.fx-border-arcane-4 { animation-delay: -2.5s; }
+@keyframes fx-border-arcane-1 {
+  0%, 25%, 100% { opacity: 0; }
+  10%, 15% { opacity: 1; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   [class*="fx-"], [class*="fx-"]::after { animation: none !important; }
 }
