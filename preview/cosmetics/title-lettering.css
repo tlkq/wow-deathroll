@@ -1,42 +1,21 @@
-/* Batch 17. Preview-only lettering; special claim titles retain their existing styles. */
+/* Use the game's standard typography and rarity colors without title effects.
+   Private claim titles do not receive .art-title and keep their own styling. */
 .art-title {
-  --title-ink: #e5ddd1;
-  --title-face: Georgia, serif;
-  --title-weight: 600;
-  --title-track: .01em;
-  --title-shadow: 0 1px 2px #080604;
-  color: var(--title-ink);
-  font-family: var(--title-face);
-  font-weight: var(--title-weight);
-  letter-spacing: var(--title-track);
-  text-shadow: var(--title-shadow);
+  text-shadow: none;
 }
-.art-title.title-uncommon { --title-ink: #b9d0a7; --title-track: .025em; font-style: italic; }
-.art-title.title-rare { --title-ink: #abd8f4; --title-face: var(--font-display), Georgia, serif; --title-weight: 700; --title-track: .025em; }
-.art-title.title-epic { --title-ink: #e5c4f8; --title-face: var(--font-display), Georgia, serif; --title-weight: 800; --title-track: .035em; --title-shadow: 0 1px 0 #291233, 0 2px 3px #0d0814; }
-.art-title.title-legendary { --title-ink: #ffde93; --title-face: var(--font-display), Georgia, serif; --title-weight: 800; --title-track: .05em; --title-shadow: 0 1px 0 #6c4117, 0 2px 4px #140a02; }
-.art-title.title-mythic {
-  --title-ink: #ffe4d2;
-  --title-edge: #b96362;
-  --title-face: var(--font-display), Georgia, serif;
-  --title-weight: 900;
-  --title-track: .055em;
-  --title-shadow: 0 1px 0 var(--title-edge), 0 2px 3px #110a0a;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-decoration-color: var(--title-edge);
-  text-underline-offset: 2px;
+
+/* Collection labels are on the themed page, not on a dark calling card. */
+.cosmetic-title-sample.art-title {
+  color: inherit;
+  color: color-mix(in srgb, var(--collection-title-color) 55%, var(--text));
 }
-.art-title[data-title="celestial"] { --title-ink:#d7edff; --title-edge:#83a4cc; text-decoration-style: double; }
-.art-title[data-title="starlight"] { --title-ink:#ecddff; --title-edge:#ae90df; text-decoration-style:dotted; }
-.art-title[data-title="flawless_god"] { --title-ink:#ffd9dc; --title-edge:#c4777a; --title-face:Georgia,serif; font-style:italic; text-decoration:none; }
-.art-title[data-title="immortal_250"] { --title-ink:#ffe6a6; --title-edge:#d5a058; --title-track:.085em; text-decoration:none; }
-.art-title[data-title="gauntlet_25"] { --title-ink:#ffd5b6; --title-edge:#bb7160; --title-track:.022em; text-decoration-style:double; }
-.art-title[data-title="millionaire"] { --title-ink:#f2efb4; --title-edge:#a3b06b; --title-face:Georgia,serif; font-style:italic; }
-.art-title[data-title="apex_level"] { --title-ink:#d6f3e7; --title-edge:#71a89f; --title-track:.082em; text-decoration-style:dotted; }
-.art-title[data-title="longboi"] { --title-ink:#bceaca; --title-edge:#70986a; --title-face:Georgia,serif; --title-track:.034em; text-decoration-style:double; }
-.art-title[data-title="whale"] { --title-ink:#ffecbd; --title-edge:#b7894d; --title-track:.045em; text-decoration-style:dotted; }
-.art-title[data-title="grand_meta"] { --title-ink:#e6f6ff; --title-edge:#86b9bf; --title-track:.09em; text-decoration:none; }
+.cosmetic-title-sample.title-common { --collection-title-color: var(--rarity-common); }
+.cosmetic-title-sample.title-uncommon { --collection-title-color: var(--rarity-uncommon); }
+.cosmetic-title-sample.title-rare { --collection-title-color: var(--rarity-rare); }
+.cosmetic-title-sample.title-epic { --collection-title-color: var(--rarity-epic); }
+.cosmetic-title-sample.title-legendary { --collection-title-color: var(--rarity-legendary); }
+.cosmetic-title-sample.title-mythic { --collection-title-color: var(--rarity-mythic); }
+
 @media (forced-colors: active) {
-  .art-title { color: CanvasText; text-decoration-color: CanvasText; text-shadow: none; }
+  .art-title, .cosmetic-title-sample.art-title { color: CanvasText; }
 }

@@ -116,15 +116,6 @@
 .shop-preview-card:has(.cosmetic-bg-stack) .cc-scrim {
   background: linear-gradient(90deg, #0a080646, transparent 52%);
 }
-.cosmetic-title-sample.art-title {
-  display: inline-block;
-  padding: 2px 5px;
-  border-radius: 4px;
-  max-width: 100%;
-  background: #161310;
-  line-height: 1.4;
-}
-
 .cosmetics-fitting-link {
   display: inline-flex;
   align-items: center;

@@ -1,0 +1,301 @@
+/* Preview motion pass. The full paintings stay fixed; only isolated pieces
+   move. Resting layers complete the picture when motion is off. */
+.cosmetic-bg-stack > .fx-background-karazhan-1,
+.cosmetic-bg-stack > .fx-background-obsidian-1,
+.cosmetic-bg-stack > .fx-background-nyalotha-1,
+.cosmetic-bg-stack > .fx-background-brutosaur-1 {
+  animation: none;
+  opacity: 1;
+  transform: none;
+}
+
+/* Do not move the gate, painted firelight, beam, cracks, spires, or rock face. */
+.cosmetic-bg-stack > .fx-background-darkmoon-1,
+.cosmetic-bg-stack > .fx-background-nordrassil-1,
+.cosmetic-bg-stack > .fx-background-icecrown-1,
+.cosmetic-bg-stack > .fx-background-sulfuras-1,
+.cosmetic-bg-stack > .fx-background-eclipse-1,
+.cosmetic-bg-stack > .fx-background-feltomb-1,
+.cosmetic-bg-stack > .fx-background-sunwell-1,
+.cosmetic-bg-stack > .fx-background-obsidian-2,
+.cosmetic-bg-stack > .fx-background-valdrakken-1,
+.cosmetic-bg-stack > .fx-background-celestial-1,
+.cosmetic-bg-stack > .fx-background-argus-2 {
+  animation: none;
+  mix-blend-mode: screen;
+  opacity: .22;
+  transform: none;
+}
+
+.cosmetic-bg-stack > .fx-background-frozenthrone-1,
+.cosmetic-bg-stack > .fx-background-goblinvault-2,
+.cosmetic-bg-stack > .fx-background-valdrakken-2 {
+  animation: none;
+  opacity: 0;
+}
+
+/* Quiet defaults for layers that make sense only in transit. */
+.cosmetic-bg-stack > .fx-background-nighthold-1,
+.cosmetic-bg-stack > .fx-background-firelands-1,
+.cosmetic-bg-stack > .fx-background-icecrown-2,
+.cosmetic-bg-stack > .fx-background-sulfuras-2,
+.cosmetic-bg-stack > .fx-background-sunwell-2,
+.cosmetic-bg-stack > .fx-background-thunderisle-2,
+.cosmetic-bg-stack > .fx-background-maelstrom-1,
+.cosmetic-bg-stack > .fx-background-maelstrom-2 {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Lava follows the channel; the bridge and horizon do not breathe. */
+  .cosmetic-bg-stack > .fx-background-molten-1 { animation: bg-current 11.4s linear infinite; }
+  @keyframes bg-current {
+    0%, 100% { transform: translateX(-2.1%); opacity: 0; }
+    18% { opacity: .22; }
+    52% { opacity: .39; }
+    80% { transform: translateX(2.8%); opacity: 0; }
+  }
+
+  /* Two cold fronts, two directions: snow sinks at the throne and
+     sweeps sideways across the exposed Icecrown bridge. */
+  .cosmetic-bg-stack > .fx-background-frozenthrone-2 { animation: bg-throne-snow 11.6s linear infinite; }
+  @keyframes bg-throne-snow {
+    0% { transform: translate(1%, -29%); opacity: 0; }
+    17%, 64% { opacity: .52; }
+    52% { transform: translate(-1%, 9%); }
+    100% { transform: translate(-5%, 37%); opacity: 0; }
+  }
+  .cosmetic-bg-stack > .fx-background-icecrown-2 { animation: bg-bridge-gust 9.7s ease-in-out infinite; }
+  @keyframes bg-bridge-gust {
+    0%, 16% { transform: translate(-13%, -12%); opacity: 0; }
+    42% { opacity: .60; }
+    60% { opacity: .35; }
+    85%, 100% { transform: translate(16%, 2%); opacity: 0; }
+  }
+
+  /* Small braziers lean within their bowls; no whole-scene pulsing. */
+  .cosmetic-bg-stack > .fx-background-blacktemple-1 {
+    animation: bg-brazier 6.3s ease-in-out infinite;
+    mix-blend-mode: lighten;
+  }
+  @keyframes bg-brazier {
+    0%, 100% { transform: scaleY(.93) skewX(1deg); opacity: .46; }
+    17% { transform: scaleY(1.15) skewX(-3deg); opacity: .69; }
+    37% { transform: scaleY(.86) skewX(2deg); opacity: .31; }
+    62% { transform: scaleY(1.04) skewX(4deg); opacity: .55; }
+    76% { transform: scaleY(1.13) skewX(0deg); opacity: .54; }
+  }
+
+  /* Let the cogs index into place, not spin continuously like a loading icon. */
+  .cosmetic-bg-stack > .fx-background-ulduar-1 {
+    animation: bg-gear-index 12s cubic-bezier(.36,.18,.34,1) infinite;
+    transform-origin: 57.4% 53.125%;
+  }
+  @keyframes bg-gear-index {
+    0%, 14% { transform: rotate(0); }
+    31%, 43% { transform: rotate(75deg); }
+    67%, 73% { transform: rotate(210deg); }
+    94%, 100% { transform: rotate(1turn); }
+  }
+
+  .cosmetic-bg-stack > .fx-background-naxxramas-1 { animation: bg-plague-mist 12s linear infinite; mix-blend-mode: lighten; }
+  @keyframes bg-plague-mist {
+    0% { transform: translate(-8%, 1%); opacity: 0; }
+    24%, 58% { opacity: .49; }
+    66% { transform: translate(2%, -2%); }
+    100% { transform: translate(8%, -5%); opacity: 0; }
+  }
+  .cosmetic-bg-stack > .fx-background-ahnqiraj-1 { animation: bg-low-sand 8.8s cubic-bezier(.62,.17,.25,1) infinite; }
+  @keyframes bg-low-sand {
+    0%, 23% { transform: translate(19%, 2%); opacity: 0; }
+    43% { opacity: .67; }
+    75% { opacity: .29; }
+    93%, 100% { transform: translate(-25%, 5%); opacity: 0; }
+  }
+
+  /* A leaf cluster catches a thermal, then drops, rather than pulsing in place. */
+  .cosmetic-bg-stack > .fx-background-emerald-1 { animation: bg-dream-leaves 10.2s ease-in-out infinite; }
+  @keyframes bg-dream-leaves {
+    0%, 8% { transform: translate(-13%, 8%) rotate(-17deg); opacity: 0; }
+    23% { opacity: .72; }
+    41% { transform: translate(-3%, -13%) rotate(13deg); opacity: .92; }
+    58% { transform: translate(2%, -19%) rotate(-4deg); }
+    74% { transform: translate(7%, 4%) rotate(15deg); opacity: .80; }
+    100% { transform: translate(12%, 23%) rotate(32deg); opacity: 0; }
+  }
+
+  /* Catch just the central shooting stars, then give the sky time to rest. */
+  .cosmetic-bg-stack > .fx-background-nighthold-1 {
+    animation: bg-nighthold-meteor 11.9s linear infinite;
+    --meteor-mask: linear-gradient(90deg, transparent 54%, #000 57% 64.5%, transparent 68%);
+    -webkit-mask-image: var(--meteor-mask);
+    mask-image: var(--meteor-mask);
+  }
+  @keyframes bg-nighthold-meteor {
+    0%, 27% { transform: translate(8%, -14%); opacity: 0; }
+    32% { opacity: .80; }
+    43% { opacity: .75; }
+    55%, 100% { transform: translate(-9%, 26%); opacity: 0; }
+  }
+
+  .cosmetic-bg-stack > .fx-background-blackrock-1 { animation: bg-foundry-pour 6.1s linear infinite; mix-blend-mode: screen; }
+  @keyframes bg-foundry-pour {
+    0% { transform: translate(-.45%, -9%); opacity: 0; }
+    12% { opacity: .30; }
+    42% { opacity: .73; }
+    71% { opacity: .47; }
+    100% { transform: translate(.65%, 15%); opacity: 0; }
+  }
+
+  /* The bats bank across the moon without the silhouette blinking in and out. */
+  .cosmetic-bg-stack > .fx-background-bloodcastle-1 { animation: bg-moon-bats 9.7s ease-in-out infinite; }
+  @keyframes bg-moon-bats {
+    0%, 100% { transform: translate(-1.35%, 4%) rotate(-5deg); }
+    23% { transform: translate(.8%, -4%) rotate(1deg); }
+    46% { transform: translate(2.8%, -1%) rotate(8deg); }
+    61% { transform: translate(2.2%, 2.8%) rotate(2deg); }
+    80% { transform: translate(.6%, 7%) rotate(-6deg); }
+  }
+
+  /* One short blink and a long fixed stare; stay fully open in reduced motion. */
+  .cosmetic-bg-stack > .fx-background-nightmare-1 { animation: bg-nightmare-blink 11.8s ease-out infinite; }
+  @keyframes bg-nightmare-blink {
+    0%, 62%, 69%, 100% { transform: rotate(-17deg) scaleY(1) rotate(17deg); opacity: 1; }
+    64% { transform: rotate(-17deg) scaleY(.18) rotate(17deg); opacity: .72; }
+    64.8%, 65.7% { transform: rotate(-17deg) scaleY(.035) rotate(17deg); opacity: 0; }
+    67% { transform: rotate(-17deg) scaleY(.68) rotate(17deg); opacity: 1; }
+  }
+
+  /* The source cinder pass also contains part of the throne. Mask that
+     area out before moving it so its silhouette stays solid. */
+  .cosmetic-bg-stack > .fx-background-firelands-1 {
+    --cinder-mask: linear-gradient(90deg, #000 36%, transparent 44% 72%, #000 80%);
+    -webkit-mask-image: var(--cinder-mask);
+    mask-image: var(--cinder-mask);
+    animation: bg-firelands-cinders 8.2s linear infinite;
+  }
+  @keyframes bg-firelands-cinders {
+    0% { transform: translate(-1.25%, 7%); opacity: 0; }
+    24%, 53% { opacity: .63; }
+    61% { transform: translate(.4%, -17%); }
+    100% { transform: translate(2%, -37%); opacity: 0; }
+  }
+
+  /* One slide and settle; no synthetic star glints over the coin pile. */
+  .cosmetic-bg-stack > .fx-background-goblinvault-1 { animation: bg-vault-spill 10.7s ease-in infinite; }
+  @keyframes bg-vault-spill {
+    0%, 34% { transform: translate(-1%, -12%) rotate(-9deg); opacity: 0; }
+    46% { transform: translate(.2%, -3%) rotate(-2deg); opacity: .86; }
+    57% { transform: translate(1.6%, 4%) rotate(8deg); opacity: .92; }
+    66% { transform: translate(3%, 10%) rotate(13deg); opacity: .62; }
+    77%, 100% { transform: translate(4.5%, 13%) rotate(16deg); opacity: 0; }
+  }
+  .cosmetic-bg-stack > .fx-background-sulfuras-2 { animation: bg-forge-sparks 5.4s linear infinite; }
+  @keyframes bg-forge-sparks {
+    0% { transform: translate(-.6%, 12%); opacity: 0; }
+    13%, 28% { opacity: .88; }
+    59% { transform: translate(.4%, -21%); opacity: .62; }
+    100% { transform: translate(2.9%, -49%); opacity: 0; }
+  }
+
+  .cosmetic-bg-stack > .fx-background-eclipse-2 { animation: bg-eclipse-debris 12s ease-in-out infinite; }
+  @keyframes bg-eclipse-debris {
+    0%, 100% { transform: translate(-.52%, 2%) rotate(-3deg); }
+    43% { transform: translate(.74%, -5%) rotate(3deg); }
+    64% { transform: translate(.91%, -3%) rotate(5deg); }
+  }
+
+  /* The wisps lean from the actual opening; they never float off it. */
+  .cosmetic-bg-stack > .fx-background-feltomb-2 {
+    animation: bg-tomb-draft 9.3s ease-in-out infinite;
+    transform-origin: 57.5% 67%;
+    mix-blend-mode: lighten;
+  }
+  @keyframes bg-tomb-draft {
+    0%, 100% { transform: skewX(-4deg) scaleY(.93); opacity: .43; }
+    30% { transform: skewX(8deg) scaleY(1.05); opacity: .67; }
+    49% { transform: skewX(3deg) scaleY(1); opacity: .54; }
+    75% { transform: skewX(-7deg) scaleY(1.09); opacity: .58; }
+  }
+  .cosmetic-bg-stack > .fx-background-sunwell-2 { animation: bg-sunwell-updraft 10.8s linear infinite; mix-blend-mode: screen; }
+  @keyframes bg-sunwell-updraft {
+    0% { transform: translate(-.4%, 10%); opacity: 0; }
+    32% { transform: translate(.25%, -9%); opacity: .70; }
+    64% { transform: translate(-.12%, -26%); opacity: .62; }
+    100% { transform: translate(.38%, -48%); opacity: 0; }
+  }
+
+  /* One weather event, not a repeating multi-flash. Rain and bolt are independent. */
+  .cosmetic-bg-stack > .fx-background-thunderisle-1 { animation: bg-thunder-bolt 12s ease-out infinite; }
+  @keyframes bg-thunder-bolt {
+    0%, 46%, 59%, 100% { opacity: .04; }
+    47.5% { opacity: .80; }
+    50% { opacity: .40; }
+    54% { opacity: .14; }
+  }
+  .cosmetic-bg-stack > .fx-background-thunderisle-2 { animation: bg-thunder-rain 5.6s linear infinite; }
+  @keyframes bg-thunder-rain {
+    0% { transform: translate(3.4%, -43%); opacity: 0; }
+    18%, 75% { opacity: .46; }
+    100% { transform: translate(-5%, 49%); opacity: 0; }
+  }
+
+  /* Constrain rotation to the rotating core, not neighboring ships or waves. */
+  .cosmetic-bg-stack > .fx-background-maelstrom-1 {
+    --vortex-mask: radial-gradient(circle closest-side at 56.875% 57%, #000 20%, transparent 98%);
+    -webkit-mask-image: var(--vortex-mask);
+    mask-image: var(--vortex-mask);
+    animation: bg-maelstrom-turn 12s linear infinite;
+    opacity: .9;
+  }
+  @keyframes bg-maelstrom-turn { to { transform: rotate(-1turn); } }
+  .cosmetic-bg-stack > .fx-background-maelstrom-2 { animation: bg-maelstrom-spindrift 7.4s linear infinite; }
+  @keyframes bg-maelstrom-spindrift {
+    0% { transform: rotate(8deg) scale(.97); opacity: 0; }
+    19%, 53% { opacity: .56; }
+    100% { transform: rotate(-20deg) scale(1.14); opacity: 0; }
+  }
+
+  /* Hold each look before the eye checks a different part of the room. */
+  .cosmetic-bg-stack > .fx-background-nyalotha-2 { animation: bg-nyalotha-look 11.7s cubic-bezier(.22,.61,.36,1) infinite; }
+  @keyframes bg-nyalotha-look {
+    0%, 24%, 94%, 100% { transform: translate(0, 0); }
+    33%, 53% { transform: translate(1.13%, -.55%); }
+    63%, 81% { transform: translate(-.96%, .38%); }
+  }
+
+  /* A true closed, shallow orbit in the open palm; surrounding stars stay put. */
+  .cosmetic-bg-stack > .fx-background-celestial-2 { animation: bg-pocket-orbit 11.4s linear infinite; }
+  @keyframes bg-pocket-orbit {
+    0%, 100% { transform: translate(.93%, -3%) rotate(1.5deg); }
+    12.5% { transform: translate(.66%, -5.8%) rotate(2.7deg); }
+    25% { transform: translate(0, -7%) rotate(3.5deg); }
+    37.5% { transform: translate(-.66%, -5.8%) rotate(2.7deg); }
+    50% { transform: translate(-.93%, -3%) rotate(1.5deg); }
+    62.5% { transform: translate(-.66%, -.2%) rotate(.3deg); }
+    75% { transform: translate(0, 1%) rotate(-.5deg); }
+    87.5% { transform: translate(.66%, -.2%) rotate(.3deg); }
+  }
+
+  /* A hanging lantern can sway; the market, legs and rock stay put. */
+  .cosmetic-bg-stack > .fx-background-brutosaur-2 {
+    animation: bg-market-lanterns 7.8s ease-in-out infinite;
+    mix-blend-mode: screen;
+    transform-origin: 58% 54%;
+  }
+  @keyframes bg-market-lanterns {
+    0%, 100% { transform: rotate(-1.6deg); opacity: .76; }
+    29% { transform: rotate(1.4deg); opacity: .76; }
+    51% { transform: rotate(-1deg); opacity: .76; }
+    69% { transform: rotate(.58deg); opacity: .76; }
+    83% { transform: rotate(-.45deg); opacity: .76; }
+  }
+
+  /* Suspended shards drift fractionally apart; the planet doesn't zoom. */
+  .cosmetic-bg-stack > .fx-background-argus-1 { animation: bg-argus-plates 12s ease-in-out infinite; }
+  @keyframes bg-argus-plates {
+    0%, 100% { transform: translate(0, 0); }
+    41%, 61% { transform: translate(.38%, -5%) rotate(1.1deg); }
+    79% { transform: translate(.14%, -2%) rotate(.45deg); }
+  }
+}

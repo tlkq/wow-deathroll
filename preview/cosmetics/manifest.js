@@ -3,7 +3,7 @@ window.DR_COSMETIC_MANIFEST = {
   "backgrounds": [
     {
       "id": "goldshire",
-      "name": "Goldshire Hearth",
+      "name": "Tavern Oak",
       "tier": "common",
       "base": "backgrounds/goldshire/base.webp",
       "layers": []
@@ -212,7 +212,7 @@ window.DR_COSMETIC_MANIFEST = {
     },
     {
       "id": "ironforge",
-      "name": "Ironforge Anvil",
+      "name": "Ironforge Plate",
       "tier": "common",
       "base": "backgrounds/ironforge/base.webp",
       "layers": []
@@ -226,21 +226,21 @@ window.DR_COSMETIC_MANIFEST = {
     },
     {
       "id": "crossroads",
-      "name": "Barrens Dusk",
+      "name": "Barrens Red Clay",
       "tier": "common",
       "base": "backgrounds/crossroads/base.webp",
       "layers": []
     },
     {
       "id": "stormwind",
-      "name": "Stormwind Keep",
+      "name": "Stormwind Stonework",
       "tier": "common",
       "base": "backgrounds/stormwind/base.webp",
       "layers": []
     },
     {
       "id": "orgrimmar",
-      "name": "Orgrimmar Gates",
+      "name": "Orgrimmar Hide",
       "tier": "common",
       "base": "backgrounds/orgrimmar/base.webp",
       "layers": []
@@ -268,28 +268,28 @@ window.DR_COSMETIC_MANIFEST = {
     },
     {
       "id": "bootybay",
-      "name": "Booty Bay Harbor",
+      "name": "Booty Bay Mooring",
       "tier": "uncommon",
       "base": "backgrounds/bootybay/base.webp",
       "layers": []
     },
     {
       "id": "stranglethorn",
-      "name": "Stranglethorn Mist",
+      "name": "Stranglethorn Idol",
       "tier": "uncommon",
       "base": "backgrounds/stranglethorn/base.webp",
       "layers": []
     },
     {
       "id": "lights_hope",
-      "name": "Light's Hope Chapel",
+      "name": "Light's Hope Sunburst",
       "tier": "uncommon",
       "base": "backgrounds/lights_hope/base.webp",
       "layers": []
     },
     {
       "id": "undermine",
-      "name": "Undermine Cartel",
+      "name": "Undermine Gauge",
       "tier": "uncommon",
       "base": "backgrounds/undermine/base.webp",
       "layers": []
@@ -332,7 +332,7 @@ window.DR_COSMETIC_MANIFEST = {
     },
     {
       "id": "zulgurub",
-      "name": "Zul'Gurub Totem",
+      "name": "Zul'Gurub Serpent Altar",
       "tier": "rare",
       "base": "backgrounds/zulgurub/base.webp",
       "layers": []
@@ -530,7 +530,7 @@ window.DR_COSMETIC_MANIFEST = {
     },
     {
       "id": "ahnqiraj",
-      "name": "Ahn'Qiraj Obelisk",
+      "name": "Ahn'Qiraj Gate",
       "tier": "epic",
       "base": "backgrounds/ahnqiraj/base.webp",
       "layers": [
@@ -588,7 +588,7 @@ window.DR_COSMETIC_MANIFEST = {
     },
     {
       "id": "brutosaur",
-      "name": "Gilded Brutosaur Vault",
+      "name": "Brutosaur Night Market",
       "tier": "mythic",
       "base": "backgrounds/brutosaur/base.webp",
       "layers": [
@@ -605,7 +605,7 @@ window.DR_COSMETIC_MANIFEST = {
     },
     {
       "id": "argus",
-      "name": "Antorus, Burning Throne",
+      "name": "Shattered Argus",
       "tier": "mythic",
       "base": "backgrounds/argus/base.webp",
       "layers": [
@@ -706,14 +706,14 @@ window.DR_COSMETIC_MANIFEST = {
     },
     {
       "id": "m_blizzard",
-      "name": "Northrend Storm",
+      "name": "Northrend Icefist",
       "tier": "rare",
       "base": "emblems/m_blizzard/base.webp",
       "layers": []
     },
     {
       "id": "m_rejuv",
-      "name": "Cenarius Bloom",
+      "name": "Cenarius Seedpod",
       "tier": "rare",
       "base": "emblems/m_rejuv/base.webp",
       "layers": []
@@ -825,7 +825,7 @@ window.DR_COSMETIC_MANIFEST = {
     },
     {
       "id": "wolf",
-      "name": "Frostwolf Fang",
+      "name": "Frostwolf Howl",
       "tier": "uncommon",
       "base": "emblems/wolf/base.webp",
       "layers": []
@@ -1655,7 +1655,7 @@ window.DR_COSMETIC_MANIFEST = {
     },
     {
       "id": "epic",
-      "name": "Azeroth Epic",
+      "name": "Amethyst Talon",
       "tier": "epic",
       "edge": {
         "src": "borders/epic/edge.webp",

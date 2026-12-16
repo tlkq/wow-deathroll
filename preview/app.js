@@ -47,6 +47,9 @@
 
   const STARTER_EMBLEMS = Object.keys(EMBLEMS).filter((k) => EMBLEMS[k].starter);
   const STARTER_CARDS = Object.keys(CALLING_CARDS).filter((k) => CALLING_CARDS[k].starter);
+  const STARTER_FRAMES = FRAMES.filter((f) => f.starter).map((f) => f.id);
+  // New Preview rewards attached to achievements already present in older saves.
+  const PREVIEW_BORDER_BACKFILLS = { cutpurse: 'rope', openers_edge: 'antler' };
 
   // --- Zero-Dependency MQTT 3.1.1 over WebSocket ---
   class MiniMqtt {
@@ -221,8 +224,12 @@
     a.unlockedCards = Array.from(new Set([...STARTER_CARDS, ...(a.unlockedCards || []).filter((id) => Boolean(CALLING_CARDS[id]))]));
     a.unlockedEmblems = Array.from(new Set([...STARTER_EMBLEMS, ...(a.unlockedEmblems || []).filter((id) => Boolean(EMBLEMS[id]))]));
     a.unlockedTitles = Array.from(new Set(['none', ...(a.unlockedTitles || []).filter((id) => TITLES.some((t) => t.id === id))]));
-    a.unlockedFrames = Array.from(new Set(['common', ...(a.unlockedFrames || []).filter((id) => FRAMES.some((f) => f.id === id))]));
+    a.unlockedFrames = Array.from(new Set([...STARTER_FRAMES, ...(a.unlockedFrames || []).filter((id) => FRAMES.some((f) => f.id === id))]));
     a.achievements = Array.from(new Set((a.achievements || []).filter((id) => ACHIEVEMENTS.some((x) => x.id === id))));
+    // Add only these new borders, without re-awarding any other rewards or evaluating old stats.
+    for (const [achievement, frame] of Object.entries(PREVIEW_BORDER_BACKFILLS)) {
+      if (a.achievements.includes(achievement)) grantUnlocks(a, { frames: [frame] });
+    }
     a.seenPerks = Array.from(new Set((a.seenPerks || []).filter((id) => Boolean(PERKS[id]))));
     a.perksCast = a.perksCast || 0;
     a.playtester = a.playtester === true;
@@ -299,7 +306,7 @@
       unlockedTitles: ['none'],
       unlockedEmblems: [...STARTER_EMBLEMS],
       unlockedCards: [...STARTER_CARDS],
-      unlockedFrames: ['common'],
+      unlockedFrames: [...STARTER_FRAMES],
       purchased: { cards: [], emblems: [], titles: [], frames: [] },
       achievements: [],
       seenPerks: [],
