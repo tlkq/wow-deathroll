@@ -795,9 +795,11 @@
   const dayParts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' });
   function gameDay() {
     const part = {}; dayParts.formatToParts(new Date()).forEach((x) => { part[x.type] = x.value; });
-    return `${part.year}-${part.month}-${part.day}`;
+    const day = `${part.year}-${part.month}-${part.day}`;
+    // The 16th's Daily was already out the evening before, when days still flipped at midnight UTC. Deal a fresh one.
+    return day === '2026-12-16' ? `${day}.2` : day;
   }
-  const dayShift = (day, n) => new Date(Date.parse(`${day}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+  const dayShift = (day, n) => new Date(Date.parse(`${day.slice(0, 10)}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
   const dayBefore = (day) => dayShift(day, -1);
   const BOUNTY_POOL = [
     { id: 'win_rounds',        title: 'Win 3 rounds',                           target: 3, gold: 1200, xp: 150, event: 'win' },
@@ -819,7 +821,7 @@
     const today = gameDay();
     // Days used to flip at midnight UTC, so an evening save can be dated tomorrow. It still counts.
     const ahead = dayShift(today, 1);
-    if (acct.lastBountyClearDate && ![dayBefore(today), today, ahead].includes(acct.lastBountyClearDate)) {
+    if (acct.lastBountyClearDate && ![dayBefore(today), today.slice(0, 10), ahead].includes(acct.lastBountyClearDate.slice(0, 10))) {
       acct.bountyStreak = 0;
     }
     if (!acct.bounties || ![today, ahead].includes(acct.bounties.date) || !Array.isArray(acct.bounties.items) || acct.bounties.items.length !== 3) {
@@ -865,7 +867,8 @@
     if (changed && !b.bonusClaimed && b.items.every((x) => x.done)) {
       b.bonusClaimed = true;
       const today = b.date;
-      acct.bountyStreak = acct.lastBountyClearDate === dayBefore(today) ? (acct.bountyStreak || 0) + 1 : 1;
+      const last = (acct.lastBountyClearDate || '').slice(0, 10);
+      if (last !== today.slice(0, 10)) acct.bountyStreak = last === dayBefore(today) ? (acct.bountyStreak || 0) + 1 : 1;
       acct.lastBountyClearDate = today;
       const streakBonus = Math.min(5000, acct.bountyStreak * 500);
       const totalGold = 2500 + streakBonus;
@@ -890,7 +893,7 @@
       ? `Cleared! (${run.deaths || 0} death${run.deaths === 1 ? '' : 's'})`
       : `Fell at Boss ${stageIdx + 1}/${total}`;
     return [
-      `Deathroll Daily · ${run.date}`,
+      `Deathroll Daily · ${run.date.slice(0, 10)}`,
       `Modifier: ${run.mod.name}`,
       `${cells} ${status}`,
       names.length ? `Build: ${names.join(', ')}` : 'Build: Purist (0 perks)'
@@ -902,13 +905,19 @@
     try { await navigator.clipboard.writeText(text); } catch {
       const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
     }
-    showToast('Daily Run Copied!', `Deathroll Daily · ${label}`, 'Paste into Discord or group chat to compare!');
+    showToast('Daily Run Copied!', `Deathroll Daily · ${label.slice(0, 10)}`, 'Paste into Discord or group chat to compare!');
   }
+
+  // A lobby left open past midnight picks up the new day on its own.
+  let boardDay = '';
+  const checkNewDay = () => { if (boardDay && !el.viewLobby.hidden && boardDay !== gameDay()) renderDailyBoard(); };
+  setInterval(checkNewDay, 30000);
+  document.addEventListener('visibilitychange', checkNewDay);
 
   function renderDailyBoard() {
     const acct = activeAccount();
     if (!acct || !el.dailyGauntletSlot || !el.dailyBountiesSlot) return;
-    const today = gameDay();
+    const today = boardDay = gameDay();
     const daily = ENGINE.rollDailyGauntlet(today);
     const runRec = (acct.dailyRuns && acct.dailyRuns[today]) || { attempts: 0, cleared: false, bestStage: 0 };
     const freeRun = runRec.attempts === 0;
@@ -944,7 +953,7 @@
           <div class="muted-xs">${saved ? escapeHtml(resumeLabel(saved)) + ' · ' : ''}Same 7 bosses and perk drafts for everyone · No wagers · First clear: <strong class="gold-text">+${formatGold(daily.chest)} &amp; 400 XP</strong></div>
         </div>
         <div class="daily-g-actions">
-          <button id="btn-start-daily" type="button" class="cta-sm-btn daily-play-btn" ${saved || canAfford ? '' : 'disabled'}>${saved ? `Continue${saved.run.date === today ? '' : ' Yesterday\'s'}` : runRec.cleared ? `Replay · ${formatGold(fee)}` : freeRun ? 'Play Free' : canAfford ? `Retry · ${formatGold(fee)}` : `Need ${formatGold(fee)}`}</button>
+          <button id="btn-start-daily" type="button" class="cta-sm-btn daily-play-btn" ${saved || canAfford ? '' : 'disabled'}>${saved ? `Continue${saved.run.date === today ? '' : ' Last Run'}` : runRec.cleared ? `Replay · ${formatGold(fee)}` : freeRun ? 'Play Free' : canAfford ? `Retry · ${formatGold(fee)}` : `Need ${formatGold(fee)}`}</button>
           ${saved ? '<button id="btn-end-daily" type="button" class="ghost-btn daily-share-btn">End This Run</button>' : ''}
           ${runRec.shareText && !saved ? '<button id="btn-lobby-share-daily" type="button" class="ghost-btn daily-share-btn">Share Result</button>' : ''}
         </div>
@@ -2037,7 +2046,7 @@
   function logRecentRun(acct, entry) {
     if (!acct) return;
     if (!Array.isArray(acct.recentRuns)) acct.recentRuns = [];
-    acct.recentRuns.unshift({ date: gameDay(), ...entry });
+    acct.recentRuns.unshift({ date: gameDay().slice(0, 10), ...entry });
     if (acct.recentRuns.length > 15) acct.recentRuns = acct.recentRuns.slice(0, 15);
   }
 

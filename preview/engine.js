@@ -296,10 +296,19 @@
     { id: 'iron_gauntlet',   name: 'Iron Gauntlet',   desc: 'Zero second chances, but bosses have 1 fewer Titanforged perk.' }
   ];
 
+  // Every modifier comes up once every six days, and never twice in a row.
+  function dailyMod(dateStr) {
+    const day = Math.floor(Date.parse(`${String(dateStr).slice(0, 10)}T12:00:00Z`) / 86400000);
+    const deck = (n) => shuffled(DAILY_MODS, seededRand('deck:' + n));
+    const block = Math.floor(day / 6), mods = deck(block);
+    if (mods[0] === deck(block - 1)[5]) [mods[0], mods[1]] = [mods[1], mods[0]];
+    return mods[day % 6];
+  }
+
   function rollDailyGauntlet(dateStr) {
     const rand = seededRand('daily-gauntlet:' + dateStr);
     const pick = (list) => list[Math.floor(rand() * list.length)];
-    const mod = pick(DAILY_MODS);
+    const mod = dailyMod(dateStr);
     const baseForged = [0, 0, 0, 1, 1, 2, 2];
     const stages = STAGES.slice(0, 7).map((stage, i) => {
       const { builds, ...who } = pick(stage.bosses);
