@@ -64,7 +64,7 @@
           .pref-row switch and range
    surfaces: .panel-card, .recovery-panel, .mode-panel, .stage, .summary-bar,
              .wager-drawer, .log-card, .lobby-quick-start, .motion-notice
-             (base wood + rim only; areas refine them)
+             (base material + rim only; areas refine them)
    modals: .modal, ::backdrop, .modal-card, .modal-head, .modal-foot,
            .modal-tabs/.modal-tab, .ptab-sections/.ptab-sec, close buttons
    misc: .muted-xs, .mode-desc, .divider, .form-error, .preferences h3,
@@ -174,8 +174,8 @@
   --tv-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --tv-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --tv-press-y: 2px;
-  /* Materials beyond oak, so each kind of surface reads as its own thing.
-     All stay dark and muted; none uses a texture tile. */
+  /* Tones beyond oak, so each kind of surface reads as its own thing.
+     All stay dark and muted and smooth: no texture, only colour and value. */
   /* Slate: cool blackened steel for bars, docks, strips and secondary buttons */
   --tv-slate-950: #0e1013;
   --tv-slate-900: #15181c;
@@ -194,7 +194,7 @@
   --tv-leather-600: #4a231c;
   --tv-leather-500: #613026;
   --tv-leather-400: #7d4234;
-  --tv-stitch: rgba(214, 170, 120, 0.28);
+  --tv-stitch: rgba(214, 170, 120, 0.18);
   /* Felt: muted bottle green for the play surface */
   --tv-felt-950: #08120d;
   --tv-felt-900: #0d1a13;
@@ -230,21 +230,15 @@
     var(--tv-corner-tr) right top / 22px 22px no-repeat,
     var(--tv-corner-bl) left bottom / 22px 22px no-repeat,
     var(--tv-corner-br) right bottom / 22px 22px no-repeat;
-  --tv-slate-surface:
-    linear-gradient(180deg, rgba(200, 215, 230, 0.07), transparent 30%, rgba(0, 0, 0, 0.28)),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.015) 0 1px, transparent 1px 100%) 0 0 / 3px 100%,
-    var(--tv-slate-800);
-  --tv-leather-surface:
-    radial-gradient(120% 90% at 30% 0%, rgba(255, 170, 120, 0.07), transparent 60%),
-    linear-gradient(180deg, transparent 50%, rgba(0, 0, 0, 0.3)),
-    var(--tv-leather-800);
+  /* Every smooth material shares one light: a faint warm top edge and a darker foot.
+     Only oak keeps a grain; the rest differ by tone alone, so the whole stays one look. */
+  --tv-light: linear-gradient(180deg, rgba(255, 228, 196, 0.06), transparent 40%, rgba(0, 0, 0, 0.26));
+  --tv-slate-surface: var(--tv-light), var(--tv-slate-800);
+  --tv-leather-surface: var(--tv-light), var(--tv-leather-800);
   --tv-felt-surface:
-    radial-gradient(90% 75% at 50% 42%, rgba(120, 190, 140, 0.10), transparent 70%),
-    linear-gradient(180deg, rgba(0, 0, 0, 0.05), rgba(0, 0, 0, 0.35)),
-    var(--tv-felt-800);
-  --tv-stone-surface:
-    linear-gradient(180deg, rgba(255, 235, 210, 0.04), transparent 45%, rgba(0, 0, 0, 0.22)),
-    var(--tv-stone-800);
+    radial-gradient(90% 75% at 50% 42%, rgba(120, 190, 140, 0.08), transparent 70%),
+    var(--tv-light), var(--tv-felt-800);
+  --tv-stone-surface: var(--tv-light), var(--tv-stone-800);
   --tv-wood-surface:
     linear-gradient(180deg, rgba(255, 196, 130, 0.05), transparent 38%, rgba(0, 0, 0, 0.22)),
     var(--tv-grain-wood) 0 0 / 192px 96px,
@@ -305,7 +299,7 @@
 body.motion-off { --tv-dur-press: 0ms; --tv-dur-hover: 0ms; --tv-dur-base: 0ms; --tv-press-y: 0px; }
 
 /* ---------- Page ---------- */
-:root { background: var(--tv-bg); scrollbar-color: var(--tv-wood-400) var(--tv-wood-900); }
+:root { background: var(--tv-bg); scrollbar-color: var(--tv-slate-400) var(--tv-slate-950); }
 body {
   background: transparent;
   color: var(--tv-text);
@@ -373,10 +367,9 @@ input, textarea { caret-color: var(--tv-gold-300); }
 .tv-grain { background-image: var(--tv-grain-wood); background-size: 192px 96px; }
 
 /* ---------- Panels ---------- */
-/* .tv-panel: dark oiled wood with an iron rim and inner shadow */
+/* .tv-panel: dark oiled wood with an iron rim and inner shadow (the hero material: lobby and mode panels) */
 .tv-panel,
-.panel-card, .recovery-panel, .mode-panel, .stage, .summary-bar, .wager-drawer, .log-card,
-.lobby-quick-start, .motion-notice {
+.panel-card, .recovery-panel, .mode-panel {
   background: var(--tv-wood-surface);
   border: 1px solid var(--tv-iron-500);
   box-shadow: var(--tv-rim), var(--tv-shadow-drop);
@@ -384,7 +377,24 @@ input, textarea { caret-color: var(--tv-gold-300); }
 /* Existing surfaces keep their 1px border so layouts do not shift; the outer rim comes from box-shadow */
 .tv-panel { border-width: 2px; border-color: var(--tv-iron-600); border-radius: var(--tv-radius-panel); color: var(--tv-text); }
 .panel-card, .recovery-panel, .mode-panel, .stage { border-radius: var(--tv-radius-panel); }
-.summary-bar, .wager-drawer, .log-card, .lobby-quick-start, .motion-notice { box-shadow: var(--tv-rim), 0 4px 12px rgba(0, 0, 0, 0.4); }
+/* Bars and docks at the table: cool slate steel */
+.summary-bar, .wager-drawer, .log-card {
+  background: var(--tv-slate-surface);
+  border: 1px solid var(--tv-slate-500);
+  box-shadow: 0 0 0 1px var(--tv-slate-950), inset 0 0 0 1px rgba(200, 215, 230, 0.06), inset 0 1px 0 rgba(220, 232, 244, 0.10), inset 0 -10px 26px rgba(0, 0, 0, 0.3), 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+/* Quiet notes inside the lobby: warm stone */
+.lobby-quick-start, .motion-notice {
+  background: var(--tv-stone-surface);
+  border: 1px solid var(--tv-stone-500);
+  box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 1px 0 rgba(255, 235, 210, 0.07), inset 0 -8px 20px rgba(0, 0, 0, 0.22), 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+/* The play surface: bottle-green felt (table.css refines it) */
+.stage {
+  background: var(--tv-felt-surface);
+  border: 1px solid var(--tv-iron-500);
+  box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 0 0 1px rgba(150, 210, 170, 0.06), inset 0 2px 10px rgba(0, 0, 0, 0.35), inset 0 -10px 26px rgba(0, 0, 0, 0.32), var(--tv-shadow-drop);
+}
 /* .tv-panel--plain: the same wood without a drop shadow, for panels inside panels */
 .tv-panel--plain { box-shadow: var(--tv-rim); }
 /* .tv-panel--parchment: aged paper inset for long reading; switches text tokens to ink */
@@ -422,28 +432,25 @@ input, textarea { caret-color: var(--tv-gold-300); }
 
 /* ---------- Top bar ---------- */
 .topbar {
-  background:
-    linear-gradient(180deg, rgba(255, 200, 140, 0.07), transparent 45%, rgba(0, 0, 0, 0.28)),
-    var(--tv-grain-wood) 0 0 / 192px 96px,
-    var(--tv-wood-600);
-  border: 1px solid var(--tv-iron-500);
+  background: var(--tv-slate-surface);
+  border: 1px solid var(--tv-slate-500);
   border-radius: var(--tv-radius-md);
-  box-shadow: var(--tv-rim), 0 4px 12px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 0 0 1px var(--tv-slate-950), inset 0 0 0 1px rgba(200, 215, 230, 0.06), inset 0 1px 0 rgba(220, 232, 244, 0.12), inset 0 -10px 26px rgba(0, 0, 0, 0.3), 0 4px 12px rgba(0, 0, 0, 0.45);
 }
 .room-pill {
-  background: var(--tv-field);
-  border: 1px solid var(--tv-iron-500);
+  background: linear-gradient(180deg, var(--tv-slate-950), var(--tv-slate-900));
+  border: 1px solid var(--tv-slate-500);
   border-radius: var(--tv-radius-sm);
-  box-shadow: var(--tv-inset);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(0, 0, 0, 0.35), 0 1px 0 rgba(210, 225, 240, 0.08);
   color: var(--tv-text);
 }
 .acct-chip {
-  background: linear-gradient(180deg, var(--tv-wood-500), var(--tv-wood-700));
+  background: linear-gradient(180deg, var(--tv-slate-500), var(--tv-slate-700));
   color: var(--tv-text);
 }
 
 /* ---------- Buttons ---------- */
-/* .tv-btn: secondary button, dark wood face, iron rim, gold small-caps label */
+/* .tv-btn: secondary button, slate steel face, dark rim, gold small-caps label */
 .tv-btn,
 .secondary-btn:not([class*="frame-"]) {
   position: relative;
@@ -453,19 +460,18 @@ input, textarea { caret-color: var(--tv-gold-300); }
   gap: 8px;
   min-height: 44px;
   padding: 8px 14px;
-  border: 1px solid var(--tv-iron-400);
+  border: 1px solid var(--tv-slate-400);
   border-radius: var(--tv-radius-sm);
   background:
-    linear-gradient(180deg, rgba(255, 210, 150, 0.10), transparent 50%, rgba(0, 0, 0, 0.25)),
-    var(--tv-grain-wood) 0 0 / 192px 96px,
-    var(--tv-wood-500);
+    linear-gradient(180deg, rgba(210, 225, 240, 0.12), transparent 50%, rgba(0, 0, 0, 0.25)),
+    var(--tv-slate-600);
   color: var(--tv-gold-300);
   font-family: var(--tv-font-ui);
   font-weight: 400;
   font-size-adjust: none;
   letter-spacing: 0.04em;
   text-shadow: var(--tv-text-shadow);
-  box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 1px 0 rgba(255, 224, 176, 0.16), inset 0 -2px 0 rgba(0, 0, 0, 0.3), 0 3px 0 var(--tv-iron-900), 0 5px 10px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 0 0 1px var(--tv-slate-950), inset 0 1px 0 rgba(220, 232, 244, 0.18), inset 0 -2px 0 rgba(0, 0, 0, 0.3), 0 3px 0 var(--tv-slate-950), 0 5px 10px rgba(0, 0, 0, 0.45);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition: transform var(--tv-dur-press) ease-out, box-shadow var(--tv-dur-press) ease-out, filter var(--tv-dur-hover) ease;
@@ -475,15 +481,14 @@ input, textarea { caret-color: var(--tv-gold-300); }
 .secondary-btn:not([class*="frame-"]):hover:not(:disabled) {
   border-color: var(--tv-gold-600);
   background:
-    linear-gradient(180deg, rgba(255, 210, 150, 0.14), transparent 50%, rgba(0, 0, 0, 0.2)),
-    var(--tv-grain-wood) 0 0 / 192px 96px,
-    var(--tv-wood-500);
-  filter: brightness(1.08);
+    linear-gradient(180deg, rgba(210, 225, 240, 0.16), transparent 50%, rgba(0, 0, 0, 0.2)),
+    var(--tv-slate-500);
+  filter: brightness(1.04);
 }
 .tv-btn:active:not(:disabled),
 .secondary-btn:not([class*="frame-"]):active:not(:disabled) {
   transform: translateY(var(--tv-press-y));
-  box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 2px 5px rgba(0, 0, 0, 0.55), 0 1px 0 var(--tv-iron-900), 0 2px 4px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 0 0 1px var(--tv-slate-950), inset 0 2px 5px rgba(0, 0, 0, 0.55), 0 1px 0 var(--tv-slate-950), 0 2px 4px rgba(0, 0, 0, 0.4);
   filter: brightness(0.95);
 }
 .tv-btn:disabled,
@@ -573,30 +578,30 @@ a.ghost-btn { display: inline-flex; align-items: center; justify-content: center
 /* .tv-btn--sm: compact size for rows and footers */
 .tv-btn--sm { min-height: 36px; padding: 6px 11px; font-size: 13.5px; }
 
-/* .tv-plate: small square iron plate for icon buttons */
+/* .tv-plate: small square slate plate for icon buttons */
 .tv-plate,
 .icon-btn {
   position: relative;
-  border: 1px solid var(--tv-iron-900);
+  border: 1px solid var(--tv-slate-950);
   border-radius: var(--tv-radius-sm);
-  background: linear-gradient(180deg, #5a5147 0%, #3a332c 48%, #26211c 100%);
+  background: linear-gradient(180deg, var(--tv-slate-500) 0%, var(--tv-slate-600) 48%, var(--tv-slate-800) 100%);
   color: #ecdfc4;
-  box-shadow: inset 0 1px 0 rgba(255, 238, 205, 0.28), inset 0 -2px 0 rgba(0, 0, 0, 0.35), 0 2px 0 var(--tv-iron-900), 0 3px 6px rgba(0, 0, 0, 0.4);
+  box-shadow: inset 0 1px 0 rgba(220, 232, 244, 0.26), inset 0 -2px 0 rgba(0, 0, 0, 0.35), 0 2px 0 var(--tv-slate-950), 0 3px 6px rgba(0, 0, 0, 0.4);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition: transform var(--tv-dur-press) ease-out, box-shadow var(--tv-dur-press) ease-out, filter var(--tv-dur-hover) ease;
 }
 .tv-plate { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; }
-.tv-plate:hover, .icon-btn:hover { color: var(--tv-gold-200); background: linear-gradient(180deg, #655b50 0%, #423a32 48%, #2b251f 100%); }
+.tv-plate:hover, .icon-btn:hover { color: var(--tv-gold-200); background: linear-gradient(180deg, var(--tv-slate-400) 0%, var(--tv-slate-500) 48%, var(--tv-slate-700) 100%); }
 .tv-plate:active, .icon-btn:active {
   transform: translateY(1px);
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.55), 0 1px 0 var(--tv-iron-900);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.55), 0 1px 0 var(--tv-slate-950);
 }
 .icon-btn[aria-pressed='false'] { color: var(--tv-text-dim); }
 /* Small plates get a taller touch target without overlapping their neighbours */
 .icon-btn::before, .tv-plate::before { content: ''; position: absolute; inset: -7px 0; }
 
-/* .tv-close: iron plate with a drawn X; hides any text glyph inside */
+/* .tv-close: slate plate with a drawn X; hides any text glyph inside */
 .tv-close,
 .modal-head > .icon-btn,
 #btn-motion-dismiss {
@@ -607,15 +612,15 @@ a.ghost-btn { display: inline-flex; align-items: center; justify-content: center
   text-shadow: none;
   background:
     var(--tv-icon-close) center / 15px 15px no-repeat,
-    linear-gradient(180deg, #5a5147 0%, #3a332c 48%, #26211c 100%);
+    linear-gradient(180deg, var(--tv-slate-500) 0%, var(--tv-slate-600) 48%, var(--tv-slate-800) 100%);
 }
 .tv-close:hover, .modal-head > .icon-btn:hover, #btn-motion-dismiss:hover {
   color: transparent;
   background:
     var(--tv-icon-close) center / 15px 15px no-repeat,
-    linear-gradient(180deg, #6a5f53 0%, #463d34 48%, #2d2620 100%);
+    linear-gradient(180deg, var(--tv-slate-400) 0%, var(--tv-slate-500) 48%, var(--tv-slate-700) 100%);
 }
-.tv-close { position: relative; display: inline-flex; border: 1px solid var(--tv-iron-900); border-radius: var(--tv-radius-sm); box-shadow: inset 0 1px 0 rgba(255, 238, 205, 0.28), 0 2px 0 var(--tv-iron-900); cursor: pointer; }
+.tv-close { position: relative; display: inline-flex; border: 1px solid var(--tv-slate-950); border-radius: var(--tv-radius-sm); box-shadow: inset 0 1px 0 rgba(220, 232, 244, 0.26), 0 2px 0 var(--tv-slate-950); cursor: pointer; }
 
 /* Text-only and help buttons */
 .text-link-btn { color: var(--tv-text-gold); font-family: var(--tv-font-body); font-size: 13.5px; text-underline-offset: 3px; }
@@ -637,20 +642,20 @@ a.ghost-btn { display: inline-flex; align-items: center; justify-content: center
 }
 
 /* ---------- Chips ---------- */
-/* .tv-chip: small wooden token for presets, toggles and quick actions */
+/* .tv-chip: small slate token for presets, toggles and quick actions; the chosen one turns gold */
 .tv-chip,
 .chip {
   position: relative;
-  border: 1px solid var(--tv-iron-500);
+  border: 1px solid var(--tv-slate-400);
   border-radius: var(--tv-radius-pill);
-  background: linear-gradient(180deg, var(--tv-wood-500), var(--tv-wood-700));
+  background: linear-gradient(180deg, var(--tv-slate-500), var(--tv-slate-700));
   color: var(--tv-text);
   font-family: var(--tv-font-body);
   font-weight: 700;
   font-variant-numeric: tabular-nums lining-nums;
   text-decoration: none;
   text-shadow: 0 1px 0 rgba(0, 0, 0, 0.7);
-  box-shadow: 0 0 0 1px rgba(11, 8, 6, 0.8), inset 0 1px 0 rgba(255, 224, 176, 0.14), 0 2px 0 var(--tv-iron-900);
+  box-shadow: 0 0 0 1px rgba(14, 16, 19, 0.85), inset 0 1px 0 rgba(220, 232, 244, 0.16), 0 2px 0 var(--tv-slate-950);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition: transform var(--tv-dur-press) ease-out, box-shadow var(--tv-dur-press) ease-out, border-color var(--tv-dur-hover) ease;
@@ -659,7 +664,7 @@ a.ghost-btn { display: inline-flex; align-items: center; justify-content: center
 .chip { font-size: 12.5px; }
 a.chip { display: inline-flex; align-items: center; }
 .tv-chip:hover:not(:disabled), .chip:hover:not(:disabled) { border-color: var(--tv-gold-600); }
-.tv-chip:active:not(:disabled), .chip:active:not(:disabled) { transform: translateY(1px); box-shadow: 0 0 0 1px rgba(11, 8, 6, 0.8), inset 0 2px 3px rgba(0, 0, 0, 0.5); }
+.tv-chip:active:not(:disabled), .chip:active:not(:disabled) { transform: translateY(1px); box-shadow: 0 0 0 1px rgba(14, 16, 19, 0.85), inset 0 2px 3px rgba(0, 0, 0, 0.5); }
 .tv-chip.is-active, .chip.is-active {
   border-color: var(--tv-gold-900);
   background: linear-gradient(180deg, #f5d88c, #dca843 55%, #b07a22);
@@ -670,11 +675,11 @@ a.chip { display: inline-flex; align-items: center; }
 .tv-chip:disabled, .chip:disabled { opacity: 0.6; cursor: default; }
 
 /* ---------- Segmented groups ---------- */
-/* .tv-seg: carved groove that holds .tv-seg-btn options; the chosen one is a raised gold plate */
+/* .tv-seg: carved slate groove that holds .tv-seg-btn options; the chosen one is a raised gold plate */
 .tv-seg,
 .auth-tabs, .ruleset-toggle, .filter-pills, .tier-picker {
-  background: var(--tv-groove);
-  border: 1px solid var(--tv-iron-900);
+  background: linear-gradient(180deg, var(--tv-slate-950), var(--tv-slate-900));
+  border: 1px solid var(--tv-slate-950);
   border-radius: var(--tv-radius-md);
   box-shadow: var(--tv-inset);
 }
@@ -698,7 +703,7 @@ a.chip { display: inline-flex; align-items: center; }
 .tv-seg-btn { min-height: 36px; padding: 6px 12px; font-size: 14px; }
 .seg-btn { font-size: 13.5px; }
 .mini-seg { font-size: 12.5px; }
-.tv-seg-btn:hover:not(.is-active):not(:disabled), .seg-btn:hover:not(.is-active):not(:disabled), .mini-seg:hover:not(.is-active) { color: var(--tv-text); background: rgba(255, 200, 130, 0.06); }
+.tv-seg-btn:hover:not(.is-active):not(:disabled), .seg-btn:hover:not(.is-active):not(:disabled), .mini-seg:hover:not(.is-active) { color: var(--tv-text); background: rgba(200, 215, 230, 0.07); }
 .tv-seg-btn:active:not(:disabled), .seg-btn:active:not(:disabled), .mini-seg:active { transform: translateY(1px); }
 .tv-seg-btn.is-active, .seg-btn.is-active, .mini-seg.is-active {
   border-color: var(--tv-gold-900);
@@ -709,31 +714,33 @@ a.chip { display: inline-flex; align-items: center; }
 }
 
 /* ---------- Tabs ---------- */
-/* .tv-tabs: row of wooden bookmark tabs over an iron rule; .tv-tab.is-active joins the panel below */
+/* .tv-tabs: slate strip of bookmark tabs over a steel rule; .tv-tab.is-active is leather and joins the body below */
 .tv-tabs,
 .modal-tabs {
   display: flex;
   gap: 2px;
   padding: 6px 8px 0;
   border-bottom: 0;
-  background: linear-gradient(to top, var(--tv-iron-600) 0 1px, transparent 1px), rgba(0, 0, 0, 0.22);
+  background:
+    linear-gradient(to top, var(--tv-slate-500) 0 1px, transparent 1px),
+    linear-gradient(180deg, var(--tv-slate-900), var(--tv-slate-800));
 }
 .ptab-nav .ptab-groups { padding: 6px 6px 0; border-bottom: 0; }
-/* .tv-tab: one tab; inactive tabs sit back, dark and quiet */
+/* .tv-tab: one tab; inactive tabs are dark slate and sit back */
 .tv-tab,
 .modal-tab {
   position: relative;
-  border: 1px solid var(--tv-iron-700);
+  border: 1px solid var(--tv-slate-600);
   border-bottom: 0;
   border-radius: var(--tv-radius-sm) var(--tv-radius-sm) 0 0;
-  background: linear-gradient(180deg, var(--tv-wood-700), var(--tv-wood-800));
+  background: linear-gradient(180deg, var(--tv-slate-700), var(--tv-slate-800));
   color: var(--tv-text-muted);
   font-family: var(--tv-font-ui);
   font-weight: 400;
   font-size-adjust: none;
   letter-spacing: 0.03em;
   text-shadow: 0 1px 0 rgba(0, 0, 0, 0.8);
-  box-shadow: inset 0 1px 0 rgba(255, 224, 176, 0.08);
+  box-shadow: inset 0 1px 0 rgba(220, 232, 244, 0.08);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition: color var(--tv-dur-hover) ease, background-color var(--tv-dur-hover) ease;
@@ -742,29 +749,26 @@ a.chip { display: inline-flex; align-items: center; }
 .modal-tab { font-size: 13px; }
 .tv-tab:hover:not(.is-active), .modal-tab:hover:not(.is-active) { color: var(--tv-text); }
 .tv-tab.is-active, .modal-tab.is-active {
-  border-color: var(--tv-iron-500);
+  border-color: var(--tv-leather-400);
   background:
-    linear-gradient(180deg, rgba(255, 210, 150, 0.12), transparent 70%),
-    var(--tv-grain-wood) 0 0 / 192px 96px,
-    var(--tv-wood-600);
+    linear-gradient(180deg, rgba(255, 190, 140, 0.10), transparent 70%),
+    var(--tv-leather-700);
   color: var(--tv-gold-300);
-  box-shadow: inset 0 1px 0 rgba(255, 224, 176, 0.18), inset 0 2px 0 var(--tv-gold-600);
+  box-shadow: inset 0 1px 0 rgba(255, 210, 170, 0.16), inset 0 2px 0 var(--tv-gold-600);
 }
 .ptab-gear svg { color: currentColor; }
-/* Section row under the Collection tabs: same wood as the active tab, small tokens */
+/* Section row under the Collection tabs: the same leather as the active tab, small slate tokens */
 .ptab-sections {
   border-top: 0;
-  background:
-    var(--tv-grain-wood) 0 0 / 192px 96px,
-    var(--tv-wood-600);
-  box-shadow: inset 0 -1px 0 var(--tv-iron-700);
+  background: var(--tv-leather-700);
+  box-shadow: inset 0 -1px 0 var(--tv-leather-950);
 }
 .ptab-sec {
-  border: 1px solid var(--tv-iron-500);
-  background: linear-gradient(180deg, var(--tv-wood-700), var(--tv-wood-800));
+  border: 1px solid var(--tv-slate-500);
+  background: linear-gradient(180deg, var(--tv-slate-700), var(--tv-slate-800));
   color: var(--tv-text-muted);
   font-size: 12.5px;
-  box-shadow: 0 1px 0 var(--tv-iron-900);
+  box-shadow: 0 1px 0 var(--tv-slate-950);
 }
 .ptab-sec:hover:not(.is-active) { color: var(--tv-text); }
 .ptab-sec.is-active {
@@ -927,42 +931,39 @@ select option { background: var(--tv-wood-800); color: var(--tv-text); }
 .acct-section + .acct-section { border-top: 0; background: linear-gradient(180deg, var(--tv-iron-900) 0 1px, rgba(255, 222, 170, 0.07) 1px 2px, transparent 2px) top / 100% 2px no-repeat; }
 
 /* ---------- Tooltips ---------- */
-/* .tv-tooltip: dark iron plate with a thin gold edge, for floating details */
+/* .tv-tooltip: dark slate plate with a thin gold edge, for floating details */
 .tv-tooltip {
   padding: 9px 11px;
   border: 1px solid var(--tv-gold-700);
   border-radius: var(--tv-radius-sm);
-  background: linear-gradient(180deg, #221a13, #120c08);
+  background: linear-gradient(180deg, var(--tv-slate-800), var(--tv-slate-950));
   color: var(--tv-text);
   font-size: 14px;
   line-height: 1.4;
-  box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 1px 0 rgba(255, 224, 176, 0.1), var(--tv-shadow-drop);
+  box-shadow: 0 0 0 1px var(--tv-slate-950), inset 0 1px 0 rgba(220, 232, 244, 0.1), var(--tv-shadow-drop);
 }
 
 /* ---------- Modals ---------- */
 .modal { color: var(--tv-text); }
 .modal::backdrop { background: radial-gradient(ellipse at 50% 60%, rgba(20, 10, 4, 0.62), rgba(6, 3, 1, 0.84)); }
+/* Pop-ups: bound leather body with a slate steel header strip and a darker leather foot */
 .modal-card {
-  background: var(--tv-wood-surface);
+  background: var(--tv-leather-surface);
   border: 1px solid var(--tv-iron-500);
   border-radius: var(--tv-radius-lg);
-  box-shadow: var(--tv-rim), 0 18px 48px rgba(0, 0, 0, 0.7), 0 0 0 1px var(--tv-iron-900);
+  box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 0 0 1px var(--tv-stitch), inset 0 1px 0 rgba(255, 210, 170, 0.10), inset 0 -10px 26px rgba(0, 0, 0, 0.32), 0 18px 48px rgba(0, 0, 0, 0.7), 0 0 0 1px var(--tv-iron-900);
 }
 .modal-head {
-  background:
-    linear-gradient(180deg, rgba(255, 210, 150, 0.09), transparent 70%),
-    var(--tv-grain-wood) 0 0 / 192px 96px,
-    var(--tv-wood-600);
+  background: var(--tv-slate-surface);
   border-bottom: 0;
-  box-shadow: inset 0 -1px 0 var(--tv-iron-900), 0 1px 0 rgba(255, 222, 170, 0.07);
+  box-shadow: inset 0 1px 0 rgba(220, 232, 244, 0.10), inset 0 -1px 0 var(--tv-slate-950), 0 1px 0 rgba(255, 222, 170, 0.07);
 }
 .modal-foot {
   background:
     linear-gradient(180deg, rgba(0, 0, 0, 0.25), transparent 60%),
-    var(--tv-grain-wood) 0 0 / 192px 96px,
-    var(--tv-wood-800);
+    var(--tv-leather-900);
   border-top: 0;
-  box-shadow: inset 0 1px 0 var(--tv-iron-900), inset 0 2px 0 rgba(255, 222, 170, 0.06);
+  box-shadow: inset 0 1px 0 var(--tv-leather-950), inset 0 2px 0 rgba(255, 210, 170, 0.06);
 }
 .profile-preview-bar { background: rgba(0, 0, 0, 0.18); border-bottom-color: var(--tv-iron-700); }
 .ptab-nav { border-bottom-color: var(--tv-iron-700); }
@@ -1008,14 +1009,16 @@ body.tv-help { font-size: 17px; line-height: 1.6; }
 .tv-help a { color: var(--tv-gold-300); }
 .tv-help a:hover { color: var(--tv-gold-200); }
 .tv-help .muted, .tv-help footer { color: var(--tv-text-muted); }
-.tv-help .skip { background: var(--tv-wood-700); }
-.tv-help .top, .tv-help section, .tv-help footer { border-color: var(--tv-iron-600); }
+.tv-help .skip { background: var(--tv-slate-700); }
+.tv-help .top, .tv-help footer { border-color: var(--tv-iron-600); }
+.tv-help section { border-color: var(--tv-leather-500); }
+/* The rules read like a bound leather book */
 .tv-help main {
   padding: clamp(14px, 3vw, 24px);
-  background: var(--tv-wood-surface);
+  background: var(--tv-leather-surface);
   border: 2px solid var(--tv-iron-600);
   border-radius: var(--tv-radius-panel);
-  box-shadow: var(--tv-rim), var(--tv-shadow-drop);
+  box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 0 0 1px var(--tv-stitch), inset 0 1px 0 rgba(255, 210, 170, 0.10), inset 0 -10px 26px rgba(0, 0, 0, 0.32), var(--tv-shadow-drop);
   position: relative;
 }
 .tv-help main::after { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; background: var(--tv-corners); }

@@ -1,8 +1,28 @@
-/* Deathroll tavern theme: the Collection / profile dialog (#modal-profile).
-   Loaded after theme/tavern.css and brand/brand.css. Everything here is scoped to
-   #modal-profile so the other dialogs and screens keep the foundation look.
+/* Deathroll tavern theme: dialogs and pop-ups.
+   Loaded after theme/tavern.css, brand/brand.css, home.css and table.css.
+   Tones: every dialog body is smooth dark leather with a slate header strip and
+   footer. Rows, tiles and lists inside are stone; section plaques, tab strips,
+   tags and price buttons are slate. Gold faces and close plates keep the foundation look.
    Cosmetics themselves (backgrounds, emblem art, border art, title lettering) are
    drawn by cosmetics/render.js and its CSS; this file only frames them. */
+
+/* ---------- Every dialog: leather body, slate head and foot ---------- */
+.modal .modal-card {
+  border-color: var(--tv-iron-500);
+  background:
+    var(--tv-leather-surface);
+  box-shadow: var(--tv-rim), inset 0 0 0 1px rgba(0, 0, 0, 0.35), 0 18px 48px rgba(0, 0, 0, 0.7), 0 0 0 1px var(--tv-iron-900);
+}
+.modal .modal-head {
+  background: var(--tv-slate-surface);
+  box-shadow: inset 0 1px 0 rgba(196, 202, 208, 0.10), inset 0 -1px 0 var(--tv-iron-900), 0 1px 0 rgba(214, 170, 120, 0.10), 0 3px 6px -2px rgba(0, 0, 0, 0.5);
+}
+.modal .modal-foot {
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.24), transparent 55%),
+    var(--tv-slate-900);
+  box-shadow: inset 0 1px 0 var(--tv-iron-900), inset 0 2px 0 rgba(196, 202, 208, 0.07);
+}
 
 #modal-profile {
   /* Small drawn marks (inline SVG, no text glyphs) */
@@ -13,17 +33,17 @@
   --dlg-gem: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23fbe7b5'/%3E%3Cstop offset='.5' stop-color='%23d4a03a'/%3E%3Cstop offset='1' stop-color='%236e4a14'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M8 1.2 14.4 8 8 14.8 1.6 8z' fill='url%28%23g%29' stroke='%232a1606' stroke-width='1'/%3E%3Cpath d='M8 3.4 12.2 8 8 12.6 3.8 8z' fill='none' stroke='%23fff8e6' stroke-opacity='.45' stroke-width='.7'/%3E%3C/svg%3E");
   --dlg-shield-iron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 32' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%233e372f'/%3E%3Cstop offset='1' stop-color='%231a1612'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M2 2h36v17c0 6-9 10.5-18 11-9-.5-18-5-18-11z' fill='url%28%23g%29' stroke='%230b0806' stroke-width='1.6'/%3E%3Cpath d='M3.6 3.4h32.8' stroke='%23d6c7aa' stroke-opacity='.25' stroke-width='1'/%3E%3C/svg%3E");
   --dlg-shield-gold: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 32' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23f7dc92'/%3E%3Cstop offset='.5' stop-color='%23d4a03a'/%3E%3Cstop offset='1' stop-color='%238f5f18'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M2 2h36v17c0 6-9 10.5-18 11-9-.5-18-5-18-11z' fill='url%28%23g%29' stroke='%233a240a' stroke-width='1.6'/%3E%3Cpath d='M3.6 3.4h32.8' stroke='%23fff8e6' stroke-opacity='.6' stroke-width='1'/%3E%3C/svg%3E");
-  /* Quiet recessed board, used for rows and tiles */
+  /* Flagstone, used for rows and tiles: cool against the leather, so the art stands out */
   --dlg-board:
-    linear-gradient(180deg, rgba(255, 214, 160, 0.05), transparent 42%, rgba(0, 0, 0, 0.2)),
-    var(--tv-grain-wood) 0 0 / 192px 96px,
-    var(--tv-wood-800);
-  --dlg-board-edge: inset 0 1px 0 rgba(255, 224, 176, 0.07), 0 1px 0 rgba(0, 0, 0, 0.55);
-  /* Raised plaque, used for section headers */
+    linear-gradient(180deg, rgba(255, 235, 210, 0.045), transparent 42%, rgba(0, 0, 0, 0.2)),
+    var(--tv-stone-700);
+  --dlg-board-edge: inset 0 1px 0 rgba(255, 235, 210, 0.07), 0 1px 0 rgba(0, 0, 0, 0.55);
+  /* Raised slate plaque, used for section headers */
   --dlg-plaque:
-    linear-gradient(180deg, rgba(255, 210, 150, 0.10), transparent 55%, rgba(0, 0, 0, 0.22)),
-    var(--tv-grain-wood) 0 0 / 192px 96px,
-    var(--tv-wood-600);
+    linear-gradient(180deg, rgba(200, 215, 230, 0.09), transparent 55%, rgba(0, 0, 0, 0.24)),
+    var(--tv-slate-700);
+  /* Dark well behind emblem and border art */
+  --dlg-well: linear-gradient(180deg, var(--tv-stone-900), var(--tv-iron-900));
 }
 
 /* Rarity hook for tiles, rows and shop items (class added in app.js) */
@@ -89,8 +109,20 @@
   color: var(--tv-text-muted);
 }
 
-/* ---------- Group row: wooden bookmark tabs ---------- */
+/* ---------- Group row: slate bookmark tabs ---------- */
 #modal-profile .ptab-nav { border-bottom: 0; }
+#modal-profile .ptab-groups .modal-tab {
+  border-color: var(--tv-slate-600);
+  background: linear-gradient(180deg, var(--tv-slate-700), var(--tv-slate-800));
+  box-shadow: inset 0 1px 0 rgba(196, 202, 208, 0.08);
+}
+#modal-profile .ptab-groups .modal-tab.is-active {
+  border-color: var(--tv-slate-400);
+  background:
+    linear-gradient(180deg, rgba(200, 215, 230, 0.10), transparent 70%),
+    var(--tv-slate-600);
+  box-shadow: inset 0 1px 0 rgba(196, 202, 208, 0.16), inset 0 2px 0 var(--tv-gold-600);
+}
 #modal-profile .ptab-groups { padding-top: 7px; }
 #modal-profile .ptab-groups .modal-tab { min-height: 40px; font-size: 13px; letter-spacing: 0.02em; }
 #modal-profile .ptab-groups .modal-tab.is-active { color: var(--tv-gold-200); }
@@ -100,14 +132,19 @@
 #modal-profile .ptab-gear { min-width: 40px; }
 #modal-profile .ptab-gear svg { width: 18px; height: 18px; }
 
-/* ---------- Section row: small wooden tokens on the active tab's board ---------- */
-#modal-profile .ptab-sections { gap: 5px; padding: 7px 8px 8px; }
+/* ---------- Section row: small slate tokens on the active tab's board ---------- */
+#modal-profile .ptab-sections {
+  gap: 5px;
+  padding: 7px 8px 8px;
+  background: linear-gradient(180deg, transparent 40%, rgba(0, 0, 0, 0.18)), var(--tv-slate-600);
+  box-shadow: inset 0 -1px 0 var(--tv-iron-900);
+}
 #modal-profile .ptab-sec {
   min-height: 34px;
   padding: 4px 9px;
-  border-color: var(--tv-iron-600);
+  border-color: var(--tv-slate-950);
   border-radius: var(--tv-radius-sm);
-  background: linear-gradient(180deg, var(--tv-wood-700), var(--tv-wood-900));
+  background: linear-gradient(180deg, var(--tv-slate-700), var(--tv-slate-900));
   color: var(--tv-text-muted);
   font-family: var(--tv-font-ui);
   font-weight: 400;
@@ -115,14 +152,14 @@
   font-size-adjust: none;
   letter-spacing: 0.02em;
   text-shadow: 0 1px 0 rgba(0, 0, 0, 0.8);
-  box-shadow: inset 0 1px 0 rgba(255, 224, 176, 0.08), 0 2px 0 var(--tv-iron-900);
+  box-shadow: inset 0 1px 0 rgba(196, 202, 208, 0.10), 0 2px 0 var(--tv-iron-900);
   -webkit-tap-highlight-color: transparent;
   transition: transform var(--tv-dur-press) ease-out, box-shadow var(--tv-dur-press) ease-out, color var(--tv-dur-hover) ease;
 }
 @media (max-width: 429px) { #modal-profile .ptab-sec { padding-inline: 7px; } }
 @media (max-width: 389px) { #modal-profile .ptab-sections { gap: 4px; } #modal-profile .ptab-sec { padding-inline: 6px; } }
 #modal-profile .ptab-sec:active { transform: translateY(calc(var(--tv-press-y) / 2)); box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.5), 0 1px 0 var(--tv-iron-900); }
-#modal-profile .ptab-sec:hover:not(.is-active) { color: var(--tv-text); border-color: var(--tv-iron-500); }
+#modal-profile .ptab-sec:hover:not(.is-active) { color: var(--tv-text); border-color: var(--tv-slate-400); }
 #modal-profile .ptab-sec.is-active {
   border-color: var(--tv-gold-900);
   background: linear-gradient(180deg, #f3d488, #d9a440 55%, #a8721f);
@@ -197,7 +234,7 @@
   padding: 6px 12px 6px 17px;
   border-radius: inherit;
   background: var(--dlg-plaque);
-  box-shadow: inset 0 1px 0 rgba(255, 224, 176, 0.12), inset 0 0 0 1px rgba(163, 149, 130, 0.12);
+  box-shadow: inset 0 1px 0 rgba(196, 202, 208, 0.12), inset 0 0 0 1px rgba(138, 145, 153, 0.12);
   -webkit-tap-highlight-color: transparent;
   transition: filter var(--tv-dur-hover) ease;
   user-select: none;
@@ -206,7 +243,7 @@
 #modal-profile .coll-sec > summary:hover { filter: brightness(1.07); }
 #modal-profile .coll-sec[open] > summary {
   border-radius: var(--tv-radius-sm) var(--tv-radius-sm) 0 0;
-  box-shadow: inset 0 1px 0 rgba(255, 224, 176, 0.12), inset 0 0 0 1px rgba(163, 149, 130, 0.12), 0 1px 0 var(--tv-iron-900), 0 2px 0 rgba(255, 222, 170, 0.05);
+  box-shadow: inset 0 1px 0 rgba(196, 202, 208, 0.12), inset 0 0 0 1px rgba(138, 145, 153, 0.12), 0 1px 0 var(--tv-iron-900), 0 2px 0 rgba(214, 170, 120, 0.06);
 }
 /* Rarity edge: a coloured enamel strip down the left of the plaque */
 #modal-profile .coll-sec > summary::before {
@@ -304,7 +341,7 @@
 #modal-profile .grid-card.coll-tile {
   gap: 4px;
   padding: 7px 4px 7px;
-  border: 1px solid var(--tv-iron-700);
+  border: 1px solid var(--tv-stone-500);
   border-radius: var(--tv-radius-sm);
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--rar, var(--tv-iron-500)) 9%, transparent), transparent 60%),
@@ -317,7 +354,7 @@
 #modal-profile .coll-tile .grid-emb {
   border: 1px solid color-mix(in srgb, var(--rar, var(--tv-iron-400)) 75%, black);
   border-radius: var(--tv-radius-sm);
-  background: radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--rar, var(--tv-gold-500)) 14%, transparent), transparent 72%), linear-gradient(180deg, var(--tv-wood-950), var(--tv-field));
+  background: radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--rar, var(--tv-gold-500)) 14%, transparent), transparent 72%), var(--dlg-well);
   box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 0 0 1px rgba(0, 0, 0, 0.6), inset 0 0 10px color-mix(in srgb, var(--rar, var(--tv-iron-400)) 22%, transparent);
 }
 #modal-profile .coll-tile .coll-name { font-weight: 700; font-size: 12.5px; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.85); }
@@ -333,7 +370,7 @@
 #modal-profile .coll-tile.equip-frame { padding-top: 9px; }
 #modal-profile .coll-tile.equip-frame .frame-swatch { margin-bottom: 3px; }
 /* Locked: art goes to a dark silhouette, the name and how to earn it stay readable */
-#modal-profile .coll-tile:disabled { background: var(--dlg-board); box-shadow: var(--dlg-board-edge); border-color: var(--tv-iron-800); }
+#modal-profile .coll-tile:disabled { background: linear-gradient(rgba(0, 0, 0, 0.24), rgba(0, 0, 0, 0.24)), var(--dlg-board); box-shadow: var(--dlg-board-edge); border-color: var(--tv-stone-600); }
 #modal-profile .coll-tile:disabled :is(.grid-emb > *, .frame-swatch) { filter: grayscale(1) brightness(0.36) contrast(1.15); }
 #modal-profile .coll-tile:disabled .grid-emb { border-color: var(--tv-iron-700); box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 2px 6px rgba(0, 0, 0, 0.7); }
 #modal-profile .coll-tile:disabled .coll-name { opacity: 0.86; }
@@ -362,7 +399,7 @@
   gap: 10px;
   min-height: 52px;
   padding: 8px 10px 8px 13px;
-  border: 1px solid var(--tv-iron-800);
+  border: 1px solid var(--tv-stone-600);
   border-radius: var(--tv-radius-sm);
   background: var(--dlg-board);
   box-shadow: var(--dlg-board-edge), inset 3px 0 0 var(--rar, var(--tv-iron-600));
@@ -481,7 +518,7 @@
 #modal-profile .stat-tile {
   gap: 3px;
   padding: 9px 11px 10px;
-  border: 1px solid var(--tv-iron-800);
+  border: 1px solid var(--tv-stone-600);
   border-radius: var(--tv-radius-sm);
   background: var(--dlg-board);
   box-shadow: var(--dlg-board-edge), inset 0 2px 0 rgba(212, 160, 58, 0.35);
@@ -510,7 +547,7 @@
 #modal-profile .ms-chip {
   gap: 3px;
   padding: 8px 10px;
-  border: 1px solid var(--tv-iron-800);
+  border: 1px solid var(--tv-stone-600);
   border-radius: var(--tv-radius-sm);
   background: var(--dlg-board);
   box-shadow: var(--dlg-board-edge);
@@ -530,7 +567,7 @@
   color: var(--tv-gold-300);
 }
 #modal-profile .ms-reward { font-size: 13px; line-height: 1.35; color: var(--tv-text-muted); }
-#modal-profile .ms-chip.is-done { border-color: var(--tv-iron-600); box-shadow: var(--dlg-board-edge), inset 3px 0 0 var(--tv-success); }
+#modal-profile .ms-chip.is-done { border-color: var(--tv-stone-500); box-shadow: var(--dlg-board-edge), inset 3px 0 0 var(--tv-success); }
 #modal-profile .ms-chip.is-done .ms-lv { color: var(--tv-success); }
 #modal-profile .ms-chip.is-done .ms-lv::before {
   content: '';
@@ -546,7 +583,7 @@
   box-shadow: var(--dlg-board-edge), inset 3px 0 0 var(--tv-gold-400), 0 0 10px rgba(255, 170, 60, 0.14);
 }
 #modal-profile .ms-chip.is-paragon {
-  border-color: color-mix(in srgb, var(--tv-rarity-epic) 45%, var(--tv-iron-700));
+  border-color: color-mix(in srgb, var(--tv-rarity-epic) 45%, var(--tv-stone-600));
   background: linear-gradient(110deg, color-mix(in srgb, var(--tv-rarity-epic) 14%, transparent), transparent 70%), var(--dlg-board);
   box-shadow: var(--dlg-board-edge), inset 3px 0 0 var(--tv-rarity-epic);
 }
@@ -557,7 +594,7 @@
 #modal-profile :is(.tier-stat-row, .top-perk-row, .run-log-item) {
   min-height: 44px;
   padding: 7px 10px 7px 12px;
-  border: 1px solid var(--tv-iron-800);
+  border: 1px solid var(--tv-stone-600);
   border-radius: var(--tv-radius-xs);
   background: var(--dlg-board);
   box-shadow: var(--dlg-board-edge);
@@ -565,8 +602,8 @@
   font-variant-numeric: tabular-nums lining-nums;
 }
 #modal-profile .tier-stat-row > span:first-child { font-family: var(--tv-font-ui); font-size: 14px; font-size-adjust: none; letter-spacing: 0.02em; color: var(--tv-text); }
-#modal-profile .run-log-item.is-win { border-left: 1px solid var(--tv-iron-800); box-shadow: var(--dlg-board-edge), inset 3px 0 0 var(--tv-success); }
-#modal-profile .run-log-item.is-loss { border-left: 1px solid var(--tv-iron-800); box-shadow: var(--dlg-board-edge), inset 3px 0 0 var(--tv-danger); }
+#modal-profile .run-log-item.is-win { border-left: 1px solid var(--tv-stone-600); box-shadow: var(--dlg-board-edge), inset 3px 0 0 var(--tv-success); }
+#modal-profile .run-log-item.is-loss { border-left: 1px solid var(--tv-stone-600); box-shadow: var(--dlg-board-edge), inset 3px 0 0 var(--tv-danger); }
 #modal-profile .run-log-main strong { font-size: 14.5px; }
 #modal-profile .run-log-net { font-family: var(--tv-font-body); font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums lining-nums; }
 #modal-profile .run-log-net.gold-text { color: var(--tv-text-gold); }
@@ -583,7 +620,7 @@
   background:
     radial-gradient(ellipse 80% 140% at 0% 0%, rgba(255, 190, 100, 0.12), transparent 60%),
     var(--dlg-plaque);
-  box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 1px 0 rgba(255, 236, 190, 0.18), 0 3px 8px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 1px 0 rgba(196, 202, 208, 0.16), 0 3px 8px rgba(0, 0, 0, 0.4);
 }
 #modal-profile .shop-banner strong {
   font-family: var(--tv-font-display);
@@ -638,12 +675,12 @@
   gap: 11px;
   min-height: 62px;
   padding: 8px 10px 8px 8px;
-  border: 1px solid var(--tv-iron-800);
+  border: 1px solid var(--tv-stone-600);
   border-radius: var(--tv-radius-sm);
   background: var(--dlg-board);
   box-shadow: var(--dlg-board-edge);
 }
-#modal-profile .shop-card.is-vendor { border-color: color-mix(in srgb, var(--tv-rarity-epic) 35%, var(--tv-iron-800)); }
+#modal-profile .shop-card.is-vendor { border-color: color-mix(in srgb, var(--tv-rarity-epic) 35%, var(--tv-stone-600)); }
 #modal-profile .shop-card.is-owned {
   border-color: var(--tv-gold-900);
   background: linear-gradient(90deg, rgba(232, 189, 90, 0.09), transparent 60%), var(--dlg-board);
@@ -652,9 +689,9 @@
   border-radius: var(--tv-radius-sm);
   box-shadow: 0 0 0 1px var(--tv-iron-900), 0 0 0 2px color-mix(in srgb, var(--rar, var(--tv-iron-500)) 55%, transparent);
 }
-#modal-profile .shop-preview-emb, #modal-profile .shop-preview-frame { background: radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--rar, var(--tv-gold-500)) 14%, transparent), transparent 72%), linear-gradient(180deg, var(--tv-wood-950), var(--tv-field)); }
+#modal-profile .shop-preview-emb, #modal-profile .shop-preview-frame { background: radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--rar, var(--tv-gold-500)) 14%, transparent), transparent 72%), var(--dlg-well); }
 #modal-profile .shop-preview-emb .grid-emb { border-color: transparent; background: transparent; }
-#modal-profile .shop-preview-title { border-color: var(--tv-iron-700); background: linear-gradient(180deg, var(--tv-wood-950), var(--tv-field)); }
+#modal-profile .shop-preview-title { border-color: var(--tv-iron-700); background: var(--dlg-well); }
 #modal-profile .shop-info { gap: 4px; }
 #modal-profile .shop-name-row { gap: 2px 7px; font-size: 15px; }
 #modal-profile .shop-name-row strong { color: var(--tv-text); }
@@ -663,10 +700,10 @@
 #modal-profile .shop-req-pill,
 #modal-profile .perk-tag {
   padding: 1px 7px;
-  border: 1px solid var(--tv-iron-600);
+  border: 1px solid var(--tv-slate-500);
   border-radius: var(--tv-radius-xs);
-  background: linear-gradient(180deg, var(--tv-iron-700), var(--tv-iron-800));
-  box-shadow: inset 0 1px 0 rgba(255, 238, 205, 0.12), 0 1px 0 rgba(0, 0, 0, 0.5);
+  background: linear-gradient(180deg, var(--tv-slate-600), var(--tv-slate-800));
+  box-shadow: inset 0 1px 0 rgba(196, 202, 208, 0.12), 0 1px 0 rgba(0, 0, 0, 0.5);
   font-family: var(--tv-font-ui);
   font-weight: 400;
   font-size: 12px;
@@ -677,35 +714,34 @@
   color: var(--tv-text-muted);
   text-shadow: 0 1px 0 rgba(0, 0, 0, 0.7);
 }
-#modal-profile .shop-req-pill { border-color: color-mix(in srgb, var(--tv-danger) 50%, var(--tv-iron-700)); color: color-mix(in srgb, var(--tv-danger) 55%, var(--tv-text)); }
-#modal-profile .shop-req-pill.is-met { border-color: color-mix(in srgb, var(--tv-success) 50%, var(--tv-iron-700)); color: var(--tv-success); }
-/* Price buttons: wood with a gold coin; red price when the purse is short */
+#modal-profile .shop-req-pill { border-color: color-mix(in srgb, var(--tv-danger) 50%, var(--tv-slate-600)); color: color-mix(in srgb, var(--tv-danger) 55%, var(--tv-text)); }
+#modal-profile .shop-req-pill.is-met { border-color: color-mix(in srgb, var(--tv-success) 50%, var(--tv-slate-600)); color: var(--tv-success); }
+/* Price buttons: slate with a gold coin; red price when the purse is short */
 #modal-profile .shop-price-btn {
   min-height: 40px;
   padding: 6px 12px 6px 9px;
-  border: 1px solid var(--tv-iron-500);
+  border: 1px solid var(--tv-slate-500);
   border-radius: var(--tv-radius-sm);
-  background: linear-gradient(180deg, var(--tv-wood-700), var(--tv-wood-900));
+  background: linear-gradient(180deg, var(--tv-slate-700), var(--tv-slate-900));
   color: var(--tv-text-muted);
   font-family: var(--tv-font-body);
   font-size: 14px;
   font-weight: 800;
   font-variant-numeric: tabular-nums lining-nums;
   text-shadow: 0 1px 0 rgba(0, 0, 0, 0.8);
-  box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 1px 0 rgba(255, 224, 176, 0.1), 0 2px 0 var(--tv-iron-900);
+  box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 1px 0 rgba(196, 202, 208, 0.1), 0 2px 0 var(--tv-iron-900);
   -webkit-tap-highlight-color: transparent;
   transition: transform var(--tv-dur-press) ease-out, box-shadow var(--tv-dur-press) ease-out, filter var(--tv-dur-hover) ease;
 }
 #modal-profile .shop-price-btn.can-buy {
   border-color: var(--tv-gold-600);
   background:
-    linear-gradient(180deg, rgba(255, 210, 150, 0.14), transparent 50%, rgba(0, 0, 0, 0.25)),
-    var(--tv-grain-wood) 0 0 / 192px 96px,
-    var(--tv-wood-500);
+    linear-gradient(180deg, rgba(200, 215, 230, 0.13), transparent 50%, rgba(0, 0, 0, 0.25)),
+    var(--tv-slate-600);
   color: var(--tv-gold-200);
-  box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 1px 0 rgba(255, 224, 176, 0.18), inset 0 -2px 0 rgba(0, 0, 0, 0.3), 0 3px 0 var(--tv-iron-900), 0 4px 8px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 1px 0 rgba(196, 202, 208, 0.2), inset 0 -2px 0 rgba(0, 0, 0, 0.3), 0 3px 0 var(--tv-iron-900), 0 4px 8px rgba(0, 0, 0, 0.4);
 }
-#modal-profile .shop-price-btn.can-buy:hover { background: linear-gradient(180deg, rgba(255, 210, 150, 0.18), transparent 50%, rgba(0, 0, 0, 0.2)), var(--tv-grain-wood) 0 0 / 192px 96px, var(--tv-wood-500); filter: brightness(1.08); }
+#modal-profile .shop-price-btn.can-buy:hover { background: linear-gradient(180deg, rgba(200, 215, 230, 0.17), transparent 50%, rgba(0, 0, 0, 0.2)), var(--tv-slate-600); filter: brightness(1.08); }
 #modal-profile .shop-price-btn.can-buy:active {
   transform: translateY(var(--tv-press-y));
   box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 2px 5px rgba(0, 0, 0, 0.55), 0 1px 0 var(--tv-iron-900);
@@ -723,8 +759,8 @@
 #modal-profile .perk-index-card {
   gap: 5px;
   padding: 10px 11px 10px 13px;
-  border: 1px solid var(--tv-iron-800);
-  border-left: 1px solid var(--tv-iron-800);
+  border: 1px solid var(--tv-stone-600);
+  border-left: 1px solid var(--tv-stone-600);
   border-radius: var(--tv-radius-sm);
   background: var(--dlg-board);
   box-shadow: var(--dlg-board-edge), inset 3px 0 0 var(--school, var(--tv-gold-500));
@@ -753,12 +789,13 @@
   -webkit-mask: var(--dlg-tick) center / contain no-repeat;
   mask: var(--dlg-tick) center / contain no-repeat;
 }
+/* Set bonus rules: a stone row like the others, school colour down the left edge */
 #modal-profile .school-card {
   padding: 10px 12px 10px 14px;
   border: 1px solid var(--tv-iron-700);
   border-radius: var(--tv-radius-sm);
-  background: linear-gradient(90deg, color-mix(in srgb, var(--school) 13%, transparent), transparent 80%), var(--dlg-board);
-  box-shadow: var(--dlg-board-edge), inset 3px 0 0 var(--school);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--school) 13%, transparent), transparent 80%), var(--tv-stone-surface);
+  box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 1px 0 rgba(255, 235, 210, 0.06), inset 3px 0 0 var(--school);
   font-size: 14px;
   line-height: 1.5;
 }
@@ -799,7 +836,7 @@
   padding: 7px 12px 7px 14px;
   list-style: none;
   background: var(--dlg-plaque);
-  box-shadow: inset 0 1px 0 rgba(255, 224, 176, 0.12), inset 0 0 0 1px rgba(163, 149, 130, 0.12);
+  box-shadow: inset 0 1px 0 rgba(196, 202, 208, 0.12), inset 0 0 0 1px rgba(138, 145, 153, 0.12);
   font-size: 15px;
   -webkit-tap-highlight-color: transparent;
 }
@@ -830,11 +867,11 @@
   transition: transform var(--tv-dur-base) var(--tv-ease-out);
 }
 #modal-profile .rival-entry[open] summary::after { transform: none; }
-#modal-profile .rival-entry[open] summary { box-shadow: inset 0 1px 0 rgba(255, 224, 176, 0.12), inset 0 0 0 1px rgba(163, 149, 130, 0.12), 0 1px 0 var(--tv-iron-900); }
+#modal-profile .rival-entry[open] summary { box-shadow: inset 0 1px 0 rgba(196, 202, 208, 0.12), inset 0 0 0 1px rgba(138, 145, 153, 0.12), 0 1px 0 var(--tv-iron-900); }
 #modal-profile .rival-entry summary:focus-visible { outline: 2px solid var(--tv-gold-300); outline-offset: -2px; }
 /* The numbers: a ledger of carved cells */
 #modal-profile .rival-entry dl { gap: 1px; margin: 9px 9px 2px; border: 1px solid var(--tv-iron-900); border-radius: var(--tv-radius-xs); overflow: hidden; background: var(--tv-iron-900); }
-#modal-profile .rival-entry dl div { padding: 9px 4px; background: var(--tv-wood-800); box-shadow: inset 0 1px 0 rgba(255, 224, 176, 0.05); }
+#modal-profile .rival-entry dl div { padding: 9px 4px; background: var(--tv-stone-700); box-shadow: inset 0 1px 0 rgba(255, 235, 210, 0.05); }
 #modal-profile .rival-entry dt { font-family: var(--tv-font-ui); font-size: 12.5px; font-size-adjust: none; letter-spacing: 0.02em; color: var(--tv-label); }
 #modal-profile .rival-entry dd { font-family: var(--tv-font-body); font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums lining-nums; color: var(--tv-text); }
 #modal-profile .rival-entry p { padding: 8px 12px 0; }
@@ -918,9 +955,8 @@
   top: 0;
   z-index: 4;
   background:
-    linear-gradient(180deg, rgba(255, 210, 150, 0.06), transparent 60%),
-    var(--tv-grain-wood) 0 0 / 192px 96px,
-    var(--tv-wood-700);
+    linear-gradient(180deg, rgba(200, 215, 230, 0.05), transparent 60%),
+    var(--tv-slate-900);
   box-shadow: inset 0 -1px 0 var(--tv-iron-900), 0 6px 10px -4px rgba(0, 0, 0, 0.6);
 }
 /* Phones: the sheet rises to just under the top of the screen */
@@ -928,3 +964,56 @@
   #modal-profile { max-height: 100dvh; }
   #modal-profile .modal-card { max-height: calc(100dvh - max(14px, env(safe-area-inset-top, 0px))); }
 }
+
+/* ---------- Perk draft (#modal-draft): each choice is a stone tile on the leather ---------- */
+#modal-draft .draft-card {
+  border-color: var(--tv-stone-500);
+  border-left-color: var(--school, var(--tv-stone-500));
+  background:
+    linear-gradient(180deg, rgba(255, 235, 210, 0.06), transparent 40%, rgba(0, 0, 0, 0.24)),
+    var(--tv-stone-700);
+  box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 1px 0 rgba(255, 235, 210, 0.09), 0 3px 0 var(--tv-iron-900), 0 5px 10px rgba(0, 0, 0, 0.4);
+}
+@media (hover: hover) {
+  #modal-draft .draft-card:hover {
+    border-color: var(--tv-gold-600);
+    border-left-color: var(--school, var(--tv-gold-600));
+    background:
+      linear-gradient(180deg, rgba(255, 214, 140, 0.10), transparent 45%, rgba(0, 0, 0, 0.2)),
+      var(--tv-stone-700);
+  }
+}
+#modal-draft .draft-card:active { box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 2px 5px rgba(0, 0, 0, 0.5), 0 1px 0 var(--tv-iron-900); }
+#modal-draft .draft-card.is-forged {
+  border-color: var(--tv-gold-500);
+  border-left-color: var(--school, var(--tv-gold-500));
+  background:
+    linear-gradient(180deg, rgba(255, 214, 140, 0.13), transparent 50%, rgba(0, 0, 0, 0.2)),
+    var(--tv-stone-600);
+  box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 0 0 1px rgba(243, 210, 126, 0.25), 0 3px 0 var(--tv-iron-900), 0 5px 10px rgba(0, 0, 0, 0.4), 0 0 14px rgba(255, 180, 70, 0.22);
+}
+#modal-draft #draft-scroll-cue {
+  background: linear-gradient(180deg, var(--tv-slate-600), var(--tv-slate-800));
+}
+
+/* ---------- Die choice (#modal-loaded): two stone tiles ---------- */
+#modal-loaded .loaded-btn {
+  border-color: var(--tv-stone-400);
+  background:
+    linear-gradient(180deg, rgba(255, 235, 210, 0.07), transparent 50%, rgba(0, 0, 0, 0.26)),
+    var(--tv-stone-700);
+  box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 1px 0 rgba(255, 235, 210, 0.12), inset 0 -2px 0 rgba(0, 0, 0, 0.3), 0 3px 0 var(--tv-iron-900), 0 5px 10px rgba(0, 0, 0, 0.45);
+}
+#modal-loaded .loaded-btn:hover { border-color: var(--tv-gold-600); }
+#modal-loaded .loaded-btn:active { box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 2px 5px rgba(0, 0, 0, 0.55), 0 1px 0 var(--tv-iron-900), 0 2px 4px rgba(0, 0, 0, 0.4); }
+
+/* ---------- Achievement toast: a small leather pop-up, iron rivets, gold edge ---------- */
+.toast-stack .ach-toast {
+  background:
+    var(--tv-rivet) left 3px top 3px / 6px 6px no-repeat,
+    var(--tv-rivet) right 3px top 3px / 6px 6px no-repeat,
+    var(--tv-rivet) left 3px bottom 3px / 6px 6px no-repeat,
+    var(--tv-rivet) right 3px bottom 3px / 6px 6px no-repeat,
+    var(--tv-leather-surface);
+}
+.toast-stack .ach-toast-icon { background: radial-gradient(circle at 50% 38%, rgba(255, 190, 90, 0.22), transparent 70%), var(--tv-slate-900); }
