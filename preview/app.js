@@ -534,6 +534,10 @@
     animating: false, lastRollSeq: 0,
     activeProfileTab: 'cards',
     collectionFilter: 'all', // 'all' | 'unlocked'
+    collectionGroup: 'rarity', // 'rarity' | 'source'
+    collectionQuery: {}, // search text per collection tab
+    openSections: {}, // 'tab:mode:key' -> true when that collapsible section is open
+    profileGroupLast: { collection: 'cards', progress: 'achievements', shop: 'shop' }, // last section seen in each menu group
     shopFilter: 'all', // 'all' | 'frames' | 'cards' | 'emblems' | 'titles' | 'vendor'
     perkFilter: 'all', // 'all' | 'table' | 'combos' | a school id
     perkQuery: '',
@@ -635,7 +639,7 @@
     chatLog: $('chat-log'), chatForm: $('chat-form'), chatInput: $('chat-input'),
     modalProfile: $('modal-profile'), profileLevelLine: $('profile-level-line'), modalCallingCard: $('modal-calling-card'),
     profileXpFill: $('profile-xp-fill'), profileStatsMini: $('profile-stats-mini'), profileTabBody: $('profile-tab-body'),
-    profileTabs: document.querySelectorAll('.modal-tab'), btnCloseProfile: $('btn-close-profile'), btnDoneProfile: $('btn-done-profile'), btnSignout: $('btn-signout'),
+    profileTabs: document.querySelectorAll('#modal-profile [data-ptab]'), profileGroups: document.querySelectorAll('#modal-profile [data-pgroup]'), profileSections: $('profile-sections'), btnCloseProfile: $('btn-close-profile'), btnDoneProfile: $('btn-done-profile'), btnSignout: $('btn-signout'),
     modalDraft: $('modal-draft'), draftTitle: $('draft-title'), draftSub: $('draft-sub'), draftChoices: $('draft-choices'),
     btnCloseDraft: $('btn-close-draft'), btnDraftBack: $('btn-draft-back'), btnSkipDraft: $('btn-skip-draft'), btnRerollDraft: $('btn-reroll-draft'),
     modalLoaded: $('modal-loaded'), loadedTitle: $('loaded-title'), loadedDesc: $('loaded-desc'), loadedOptions: $('loaded-options'),
@@ -3683,26 +3687,170 @@
     renderControlsOnly();
   }
 
-  // --- Profile Bottom Sheet Modal (with All / Unlocked Filter) ---
-  function filterBarHtml(label, unlockedCount, totalCount) {
+  // --- Profile Bottom Sheet Modal ---
+  // The menu is two short rows: a group row (Collection, Progress, Shop & Perks, Account, Settings)
+  // and, for groups with more than one section, a row of that group's sections. Every section keeps
+  // its data-ptab id so openProfile('rivals'), openProfile('settings') and the rest still land on it.
+  const PROFILE_GROUPS = {
+    collection: ['cards', 'emblems', 'borders', 'titles', 'finishes'],
+    progress: ['achievements', 'stats', 'rivals'],
+    shop: ['shop', 'perks']
+  };
+  const profileGroupOf = (tab) => Object.keys(PROFILE_GROUPS).find((g) => PROFILE_GROUPS[g].includes(tab)) || null;
+
+  // Scroll a tab row sideways just enough to show its active button. Leaves the page scroll alone.
+  function revealTab(btn) {
+    const row = btn && btn.parentElement;
+    if (!row || btn.hidden || row.scrollWidth <= row.clientWidth + 1) return;
+    const r = btn.getBoundingClientRect(), box = row.getBoundingClientRect();
+    if (r.left < box.left) row.scrollLeft -= box.left - r.left + 12;
+    else if (r.right > box.right) row.scrollLeft += r.right - box.right + 12;
+  }
+  function revealProfileTabs() {
+    el.modalProfile.querySelectorAll('[data-ptab].is-active, [data-pgroup].is-active').forEach(revealTab);
+  }
+
+  function syncProfileNav() {
+    const tab = ui.activeProfileTab;
+    const group = profileGroupOf(tab);
+    if (group) ui.profileGroupLast[group] = tab;
+    el.profileGroups.forEach((b) => {
+      const on = b.dataset.pgroup === group;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-selected', String(on));
+    });
+    el.profileTabs.forEach((t) => {
+      const on = t.dataset.ptab === tab;
+      t.classList.toggle('is-active', on);
+      t.setAttribute('aria-selected', String(on));
+      if (t.dataset.in) t.hidden = t.dataset.in !== group;
+    });
+    el.profileSections.hidden = !group;
+  }
+
+  // --- Big cosmetic lists: All / Unlocked, grouped by rarity or source, collapsible sections ---
+  const RARITY_SECTIONS = [['common', 'Common'], ['uncommon', 'Uncommon'], ['rare', 'Rare'], ['epic', 'Epic'], ['legendary', 'Legendary'], ['mythic', 'Mythic']];
+  const RARITY_LABEL = Object.fromEntries(RARITY_SECTIONS);
+  const SOURCE_SECTIONS = [['starter', 'Starter'], ['achievement', 'Achievement Rewards'], ['shop', 'Gold Shop & Vendor'], ['exclusive', 'Exclusive']];
+  function cosmeticSource(item) {
+    if (item.exclusive) return 'exclusive';
+    if (item.starter) return 'starter';
+    if (item.price || item.reqAch || /^(Gold Shop|Vendor)/.test(item.hint || '')) return 'shop';
+    return 'achievement';
+  }
+  // Achievements carry no category field; the catalog lists them in runs, so each run starts at one id.
+  const ACH_CATEGORY_STARTS = {
+    first_blood: 'Victories', tavern_regular: 'Rounds Played', hat_trick: 'Win Streaks', roguelike_victor: 'Perks',
+    dancing_death: 'Survival & Skill', pvp_10: 'PvP', high_roller: 'Gold', bosses_15: 'Gauntlet',
+    school_holy: 'School Mastery', collector: 'Collection'
+  };
+  let achCategories = null;
+  function achievementCategories() {
+    if (achCategories) return achCategories;
+    const byId = {}, order = [];
+    let current = 'Victories';
+    ACHIEVEMENTS.forEach((a) => {
+      current = ACH_CATEGORY_STARTS[a.id] || current;
+      if (!order.includes(current)) order.push(current);
+      byId[a.id] = current;
+    });
+    achCategories = { byId, order: order.map((c) => [c, c]) };
+    return achCategories;
+  }
+
+  function collectionToolsHtml(label, owned, total, grouping) {
+    const seg = (attr, value, text, on) => `<button type="button" class="mini-seg ${on ? 'is-active' : ''}" data-${attr}="${value}" aria-pressed="${on}">${text}</button>`;
     return `
-      <div class="filter-row">
-        <span class="field-label">${escapeHtml(label)} (${unlockedCount}/${totalCount})</span>
-        <div class="filter-pills">
-          <button type="button" class="mini-seg ${ui.collectionFilter === 'all' ? 'is-active' : ''}" data-cfilter="all">All</button>
-          <button type="button" class="mini-seg ${ui.collectionFilter === 'unlocked' ? 'is-active' : ''}" data-cfilter="unlocked">Unlocked</button>
+      <div class="coll-tools">
+        <span class="field-label">${escapeHtml(label)} <span class="mono-num gold-text">${owned}/${total}</span></span>
+        <div class="coll-tool-pills">
+          <div class="filter-pills" role="group" aria-label="Show">
+            ${seg('cfilter', 'all', 'All', ui.collectionFilter !== 'unlocked')}${seg('cfilter', 'unlocked', 'Unlocked', ui.collectionFilter === 'unlocked')}
+          </div>
+          ${grouping ? `<div class="filter-pills" role="group" aria-label="Group by">
+            ${seg('cgroup', 'rarity', 'Rarity', ui.collectionGroup !== 'source')}${seg('cgroup', 'source', 'Source', ui.collectionGroup === 'source')}
+          </div>` : ''}
         </div>
       </div>`;
   }
 
-  function wireFilterButtons() {
-    el.profileTabBody.querySelectorAll('[data-cfilter]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        ui.collectionFilter = btn.dataset.cfilter;
-        renderProfileModal();
-      });
+  // cfg.items: [{ id, owned, equipped, text (lowercase, for search), rarity, source, order }]
+  // cfg.renderItem(item) returns one tile; cfg.onEquip(id) runs for a tap on [data-equip].
+  // Closed sections hold no tiles, so their art is never built or animated until opened.
+  function renderCollection(tab, cfg) {
+    const onlyOwned = ui.collectionFilter === 'unlocked';
+    const custom = cfg.sectionsBy || null;
+    const mode = custom ? 'cat' : ui.collectionGroup === 'source' ? 'source' : 'rarity';
+    const order = custom ? custom.order : mode === 'source' ? SOURCE_SECTIONS : RARITY_SECTIONS;
+    const keyOf = custom ? custom.key : (it) => (mode === 'source' ? it.source : it.rarity);
+    const owned = cfg.items.filter((it) => it.owned).length;
+    const pinned = cfg.items.filter((it) => it.equipped);
+    const bodies = new Map();
+    const queryOf = () => (cfg.search ? (ui.collectionQuery[tab] || '').trim().toLowerCase() : '');
+
+    const sectionsHtml = () => {
+      const q = queryOf();
+      bodies.clear();
+      const rows = order.map(([key, name]) => {
+        const all = cfg.items.filter((it) => keyOf(it) === key);
+        if (!all.length) return null;
+        const have = all.filter((it) => it.owned).length;
+        const shown = all.filter((it) => !it.equipped && (!onlyOwned || it.owned) && (!q || it.text.includes(q)));
+        if ((q && !shown.length) || (onlyOwned && !have)) return null;
+        if (cfg.ownedFirst !== false) shown.sort((a, b) => (b.owned - a.owned) || (a.order - b.order));
+        return { key, name, all, have, shown, id: `${tab}:${mode}:${key}` };
+      }).filter(Boolean);
+      if (!rows.length) return `<div class="perk-index-empty">${q ? `Nothing matches "${escapeHtml(q)}".` : `No unlocked ${escapeHtml(cfg.noun)} yet.`}</div>`;
+      return rows.map((s) => {
+        const open = Boolean(q) || rows.length === 1 || Boolean(ui.openSections[s.id]);
+        bodies.set(s.id, s.shown);
+        const tint = mode === 'rarity' ? `var(--rarity-${s.key})` : 'var(--gold)';
+        const pct = Math.round((s.have / s.all.length) * 100);
+        return `
+          <details class="coll-sec" data-sec="${s.id}" style="--sec:${tint}"${open ? ' open' : ''}>
+            <summary>
+              <span class="coll-sec-name">${escapeHtml(s.name)}</span>
+              <span class="coll-sec-bar" aria-hidden="true"><i style="width:${pct}%"></i></span>
+              <span class="coll-sec-count mono-num">${s.have}/${s.all.length}</span>
+            </summary>
+            <div class="coll-sec-body ${cfg.wrapClass}">${open ? tilesHtml(s.shown) : ''}</div>
+          </details>`;
+      }).join('');
+    };
+    const tilesHtml = (list) => list.map(cfg.renderItem).join('') || `<p class="muted-xs coll-empty">${pinned.length ? 'Only your equipped one, shown above.' : 'Nothing here.'}</p>`;
+
+    el.profileTabBody.innerHTML = `
+      <div class="coll-view">
+        ${collectionToolsHtml(cfg.label, owned, cfg.items.length, !custom)}
+        ${cfg.search ? `<input class="perk-search coll-search" type="search" value="${escapeHtml(ui.collectionQuery[tab] || '')}" placeholder="${escapeHtml(cfg.searchHint)}" aria-label="Search ${escapeHtml(cfg.noun)}" />` : ''}
+        ${cfg.topHtml || ''}
+        ${pinned.length ? `<div class="coll-pinned"><div class="coll-pinned-label">Equipped</div><div class="${cfg.wrapClass}">${pinned.map(cfg.renderItem).join('')}</div></div>` : ''}
+        <div class="coll-sections">${sectionsHtml()}</div>
+      </div>`;
+
+    const view = el.profileTabBody.querySelector('.coll-view');
+    const list = view.querySelector('.coll-sections');
+    view.querySelectorAll('[data-cfilter]').forEach((b) => b.addEventListener('click', () => { ui.collectionFilter = b.dataset.cfilter; renderProfileModal(); }));
+    view.querySelectorAll('[data-cgroup]').forEach((b) => b.addEventListener('click', () => { ui.collectionGroup = b.dataset.cgroup; renderProfileModal(); }));
+    view.querySelector('.coll-search')?.addEventListener('input', (e) => {
+      ui.collectionQuery[tab] = e.target.value;
+      list.innerHTML = sectionsHtml();
+    });
+    // toggle does not bubble, so listen in the capture phase.
+    list.addEventListener('toggle', (e) => {
+      const sec = e.target;
+      if (!sec.matches || !sec.matches('details.coll-sec')) return;
+      if (!queryOf()) ui.openSections[sec.dataset.sec] = sec.open;
+      const body = sec.querySelector('.coll-sec-body');
+      if (sec.open && body && !body.childElementCount) body.innerHTML = tilesHtml(bodies.get(sec.dataset.sec) || []);
+    }, true);
+    if (cfg.onEquip) view.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-equip]');
+      if (b && !b.disabled && view.contains(b)) cfg.onEquip(b.dataset.equip);
     });
   }
+
+  const lockedText = (item) => (item.price ? formatGold(item.price) : (item.hint || 'Locked'));
 
   let closeFittings;
   function clearFittings(){closeFittings?.();closeFittings=null;}
@@ -3722,14 +3870,9 @@
       : `Level ${acct.level} · ${formatNum(acct.xp)} / ${formatNum(xpNeeded)} XP`;
     el.profileXpFill.style.width = `${Math.min(100, (acct.xp / xpNeeded) * 100)}%`;
     el.profileStatsMini.textContent = `${acct.wins}W–${acct.losses}L · ${achievementPoints(acct)} pts`;
-    el.profileTabs.forEach((t) => {
-      const selected = t.dataset.ptab === ui.activeProfileTab;
-      t.classList.toggle('is-active', selected);
-      t.setAttribute('aria-selected', String(selected));
-    });
+    syncProfileNav();
 
     const tab = ui.activeProfileTab;
-    const onlyUnlocked = ui.collectionFilter === 'unlocked';
 
     if (tab === 'finishes') {
       closeFittings=DR_TABLE.mount(el.profileTabBody,acct,()=>{
@@ -3841,89 +3984,87 @@
     } else if (tab === 'shop') {
       renderShopTab(acct);
     } else if (tab === 'cards') {
-      const visibleCards = Object.values(CALLING_CARDS).filter((c) => !c.exclusive || acct.unlockedCards.includes(c.id));
-      const shown = onlyUnlocked ? visibleCards.filter((c) => acct.unlockedCards.includes(c.id)) : visibleCards;
-      const ownedCards = visibleCards.filter((c) => acct.unlockedCards.includes(c.id)).length;
-      el.profileTabBody.innerHTML = `
-        ${filterBarHtml('Backgrounds', ownedCards, visibleCards.length)}
-        <div class="cc-picker-list">${shown.map((c) => {
-          const unlocked = acct.unlockedCards.includes(c.id);
-          const eq = acct.equippedCard === c.id;
+      const visible = Object.values(CALLING_CARDS).filter((c) => !c.exclusive || acct.unlockedCards.includes(c.id));
+      renderCollection('cards', {
+        label: 'Backgrounds', noun: 'backgrounds', wrapClass: 'coll-bg-grid',
+        items: visible.map((c, i) => ({
+          id: c.id, raw: c, order: i, rarity: c.rarity, source: cosmeticSource(c),
+          owned: acct.unlockedCards.includes(c.id), equipped: acct.equippedCard === c.id,
+          text: `${c.name} ${c.hint || ''}`.toLowerCase()
+        })),
+        renderItem: (it) => {
+          const c = it.raw;
           return `
-            <button type="button" class="cc-picker-item frame-${c.rarity} ${eq ? 'is-equipped' : ''}" data-card="${c.id}" ${!unlocked ? 'disabled' : ''}>
+            <button type="button" class="cc-picker-item coll-bg frame-${c.rarity} ${it.equipped ? 'is-equipped' : ''}" data-equip="${c.id}" ${!it.owned ? 'disabled' : ''} aria-pressed="${it.equipped}" title="${escapeHtml(it.owned ? c.name : (c.hint || c.name))}">
               <div class="cc-bg" aria-hidden="true">${cardBgHtml(c)}</div>
               <div class="cc-scrim" aria-hidden="true"></div>
               <div class="cc-picker-meta">
-                <strong>${escapeHtml(c.name)}</strong>
-                <span>${unlocked ? c.rarity.toUpperCase() : escapeHtml(c.hint)}</span>
+                <strong class="coll-name" style="color:var(--rarity-${c.rarity})">${escapeHtml(c.name)}</strong>
+                <span class="coll-status">${it.equipped ? 'Equipped' : it.owned ? RARITY_LABEL[c.rarity] : escapeHtml(lockedText(c))}</span>
               </div>
-              <span class="cc-pill">${eq ? 'Equipped' : unlocked ? 'Equip' : (c.price ? formatGold(c.price) : 'Locked')}</span>
             </button>`;
-        }).join('')}</div>`;
-      wireFilterButtons();
-      el.profileTabBody.querySelectorAll('.cc-picker-item').forEach((b) => b.addEventListener('click', () => {
-        acct.equippedCard = b.dataset.card; saveAccounts(); syncProfileToRoom(); renderProfileModal(); renderTopbarAccount();
-      }));
+        },
+        onEquip: (id) => { acct.equippedCard = id; saveAccounts(); syncProfileToRoom(); renderProfileModal(); renderTopbarAccount(); }
+      });
     } else if (tab === 'emblems') {
-      const visibleEmblems = Object.entries(EMBLEMS).filter(([id, e]) => !e.exclusive || acct.unlockedEmblems.includes(id));
-      const shownEmblems = onlyUnlocked ? visibleEmblems.filter(([id]) => acct.unlockedEmblems.includes(id)) : visibleEmblems;
-      const ownedEmblems = visibleEmblems.filter(([id]) => acct.unlockedEmblems.includes(id)).length;
-      const visibleFrames = FRAMES.filter((f) => !f.exclusive || acct.unlockedFrames.includes(f.id));
-      const shownFrames = onlyUnlocked ? visibleFrames.filter((f) => acct.unlockedFrames.includes(f.id)) : visibleFrames;
-      el.profileTabBody.innerHTML = `
-        ${filterBarHtml('Emblems', ownedEmblems, visibleEmblems.length)}
-        <div class="cosmetic-grid">${shownEmblems.map(([id, e]) => {
-          const unlocked = acct.unlockedEmblems.includes(id);
-          const eq = acct.equippedEmblem === id;
-          return `<button type="button" class="grid-card equip-emblem ${eq ? 'is-equipped' : ''}" data-id="${id}" ${!unlocked ? 'disabled' : ''} title="${escapeHtml(e.hint || e.name)}">
-            <span class="grid-emb">${emblemHtml(e, id)}</span>
-            <span>${escapeHtml(e.name)}</span>
-            <span class="muted-xs">${eq ? 'Equipped' : unlocked ? 'Equip' : (e.price ? formatGold(e.price) : 'Locked')}</span>
-          </button>`;
-        }).join('')}</div>
-        <div class="field-label" style="margin-top:6px">Borders (${acct.unlockedFrames.length}/${visibleFrames.length})</div>
-        <div class="cosmetic-grid">${shownFrames.map((f) => {
-          const unlocked = acct.unlockedFrames.includes(f.id);
-          const eq = acct.equippedFrame === f.id;
-          return `<button type="button" class="grid-card ${ART?.borderClasses(f.id) ? '' : `frame-${f.id}`} equip-frame ${eq ? 'is-equipped' : ''}" data-id="${f.id}" ${!unlocked ? 'disabled' : ''} title="${escapeHtml(f.hint)}">
-            ${frameSwatch(f.id)}
-            <strong style="color:var(--rarity-${f.rarity})">${escapeHtml(f.rarity)}</strong>
-            <span>${escapeHtml(f.name)}</span>
-            <span class="muted-xs">${eq ? 'Equipped' : unlocked ? 'Equip' : (f.price ? formatGold(f.price) : 'Locked')}</span>
-          </button>`;
-        }).join('')}</div>`;
-      wireFilterButtons();
-      el.profileTabBody.querySelectorAll('.equip-emblem').forEach((b) => b.addEventListener('click', () => {
-        acct.equippedEmblem = b.dataset.id; saveAccounts(); syncProfileToRoom(); renderProfileModal(); renderTopbarAccount();
-      }));
-      el.profileTabBody.querySelectorAll('.equip-frame').forEach((b) => b.addEventListener('click', () => {
-        acct.equippedFrame = b.dataset.id; saveAccounts(); syncProfileToRoom(); renderProfileModal(); renderTopbarAccount();
-      }));
+      const visible = Object.entries(EMBLEMS).filter(([id, e]) => !e.exclusive || acct.unlockedEmblems.includes(id));
+      renderCollection('emblems', {
+        label: 'Emblems', noun: 'emblems', wrapClass: 'coll-grid',
+        items: visible.map(([id, e], i) => ({
+          id, raw: e, order: i, rarity: e.rarity, source: cosmeticSource(e),
+          owned: acct.unlockedEmblems.includes(id), equipped: acct.equippedEmblem === id,
+          text: `${e.name} ${e.hint || ''}`.toLowerCase()
+        })),
+        renderItem: (it) => `
+          <button type="button" class="grid-card coll-tile ${it.equipped ? 'is-equipped' : ''}" data-equip="${it.id}" ${!it.owned ? 'disabled' : ''} aria-pressed="${it.equipped}" title="${escapeHtml(it.raw.hint || it.raw.name)}">
+            <span class="grid-emb">${emblemHtml(it.raw, it.id)}</span>
+            <span class="coll-name" style="color:var(--rarity-${it.rarity})">${escapeHtml(it.raw.name)}</span>
+            <span class="coll-status muted-xs">${it.equipped ? 'Equipped' : it.owned ? 'Equip' : escapeHtml(lockedText(it.raw))}</span>
+          </button>`,
+        onEquip: (id) => { acct.equippedEmblem = id; saveAccounts(); syncProfileToRoom(); renderProfileModal(); renderTopbarAccount(); }
+      });
+    } else if (tab === 'borders') {
+      const visible = FRAMES.filter((f) => !f.exclusive || acct.unlockedFrames.includes(f.id));
+      renderCollection('borders', {
+        label: 'Borders', noun: 'borders', wrapClass: 'coll-grid coll-grid-wide',
+        items: visible.map((f, i) => ({
+          id: f.id, raw: f, order: i, rarity: f.rarity, source: cosmeticSource(f),
+          owned: acct.unlockedFrames.includes(f.id), equipped: acct.equippedFrame === f.id,
+          text: `${f.name} ${f.hint || ''}`.toLowerCase()
+        })),
+        renderItem: (it) => `
+          <button type="button" class="grid-card coll-tile ${ART?.borderClasses(it.id) ? '' : `frame-${it.id}`} equip-frame ${it.equipped ? 'is-equipped' : ''}" data-equip="${it.id}" ${!it.owned ? 'disabled' : ''} aria-pressed="${it.equipped}" title="${escapeHtml(it.raw.hint || it.raw.name)}">
+            ${frameSwatch(it.id)}
+            <span class="coll-name" style="color:var(--rarity-${it.rarity})">${escapeHtml(it.raw.name)}</span>
+            <span class="coll-status muted-xs">${it.equipped ? 'Equipped' : it.owned ? 'Equip' : escapeHtml(lockedText(it.raw))}</span>
+          </button>`,
+        onEquip: (id) => { acct.equippedFrame = id; saveAccounts(); syncProfileToRoom(); renderProfileModal(); renderTopbarAccount(); }
+      });
     } else if (tab === 'titles') {
-      const visibleTitles = TITLES.filter((t) => !t.exclusive || acct.unlockedTitles.includes(t.id));
-      const shownTitles = onlyUnlocked ? visibleTitles.filter((t) => acct.unlockedTitles.includes(t.id)) : visibleTitles;
-      const ownedTitles = visibleTitles.filter((t) => acct.unlockedTitles.includes(t.id)).length;
-      el.profileTabBody.innerHTML = `
-        ${filterBarHtml('Titles', ownedTitles, visibleTitles.length)}
-        <div class="cosmetic-list">${shownTitles.map((t) => {
-          const unlocked = acct.unlockedTitles.includes(t.id);
-          const eq = acct.equippedTitle === t.id;
+      const visible = TITLES.filter((t) => !t.exclusive || acct.unlockedTitles.includes(t.id));
+      renderCollection('titles', {
+        label: 'Titles', noun: 'titles', wrapClass: 'cosmetic-list', search: true, searchHint: 'Search titles or how to earn them',
+        items: visible.map((t, i) => ({
+          id: t.id, raw: t, order: i, rarity: t.rarity, source: cosmeticSource(t),
+          owned: acct.unlockedTitles.includes(t.id), equipped: acct.equippedTitle === t.id,
+          text: `${t.format(acct.name)} ${t.label || ''} ${t.hint || ''}`.toLowerCase()
+        })),
+        renderItem: (it) => {
+          const t = it.raw;
           return `
-            <div class="cosmetic-item ${eq ? 'is-equipped' : ''} ${!unlocked ? 'is-locked' : ''}">
+            <div class="cosmetic-item coll-title ${it.equipped ? 'is-equipped' : ''} ${!it.owned ? 'is-locked' : ''}">
               <div>
                 <strong ${!ART || t.exclusive || t.id === 'none' ? (t.id === 'creator' ? 'class="gm-title"' : '') : titleAttributes(t, 'cosmetic-title-sample')}>${escapeHtml(t.format(acct.name))}</strong>
                 <span class="title-rarity-pill" style="color:var(--rarity-${t.rarity})">${t.rarity}</span>
                 <div class="muted-xs">${escapeHtml(t.hint)}</div>
               </div>
-              ${unlocked ? `<button type="button" class="${eq ? 'chip is-active' : 'ghost-btn'} equip-title" data-id="${t.id}">${eq ? 'Equipped' : 'Equip'}</button>` : `<span class="muted-xs">${t.price ? formatGold(t.price) : 'Locked'}</span>`}
+              ${it.owned ? `<button type="button" class="${it.equipped ? 'chip is-active' : 'ghost-btn'} equip-title" data-equip="${t.id}" aria-pressed="${it.equipped}">${it.equipped ? 'Equipped' : 'Equip'}</button>` : `<span class="muted-xs">${t.price ? formatGold(t.price) : 'Locked'}</span>`}
             </div>`;
-        }).join('')}</div>`;
-      wireFilterButtons();
-      el.profileTabBody.querySelectorAll('.equip-title').forEach((b) => b.addEventListener('click', () => {
-        acct.equippedTitle = b.dataset.id; saveAccounts(); syncProfileToRoom(); renderProfileModal(); renderTopbarAccount();
-      }));
+        },
+        onEquip: (id) => { acct.equippedTitle = id; saveAccounts(); syncProfileToRoom(); renderProfileModal(); renderTopbarAccount(); }
+      });
     } else if (tab === 'achievements') {
-      renderAchievementsTab(acct, onlyUnlocked);
+      renderAchievementsTab(acct);
     } else if (tab === 'stats') {
       renderStatsTab(acct);
     } else if (tab === 'rivals') {
@@ -4004,8 +4145,8 @@
     return { cur, max, pct, label: `${fmt(cur)} / ${fmt(max)}` };
   }
 
-  function renderAchievementsTab(acct, onlyUnlocked) {
-    const shownAch = onlyUnlocked ? ACHIEVEMENTS.filter((a) => acct.achievements.includes(a.id)) : ACHIEVEMENTS;
+  function renderAchievementsTab(acct) {
+    const onlyUnlocked = ui.collectionFilter === 'unlocked';
     const closest = !onlyUnlocked
       ? ACHIEVEMENTS
           .filter((a) => !acct.achievements.includes(a.id))
@@ -4032,11 +4173,17 @@
           </div>`).join('')}</div>
       </div>` : '';
 
-    el.profileTabBody.innerHTML = `
-      ${filterBarHtml('Achievements', acct.achievements.length, ACHIEVEMENTS.length)}
-      ${closestHtml}
-      <div class="cosmetic-list">${shownAch.map((a) => {
-        const done = acct.achievements.includes(a.id);
+    const cats = achievementCategories();
+    renderCollection('achievements', {
+      label: 'Achievements', noun: 'achievements', wrapClass: 'cosmetic-list', search: true,
+      searchHint: 'Search achievements or rewards', ownedFirst: false, topHtml: closestHtml,
+      sectionsBy: { order: cats.order, key: (it) => cats.byId[it.id] },
+      items: ACHIEVEMENTS.map((a, i) => ({
+        id: a.id, raw: a, order: i, owned: acct.achievements.includes(a.id), equipped: false,
+        text: `${a.name} ${a.desc} ${a.reward}`.toLowerCase()
+      })),
+      renderItem: (it) => {
+        const a = it.raw, done = it.owned;
         const prog = !done ? achievementProgress(acct, a.id) : null;
         return `
           <div class="ach-item ${done ? 'is-unlocked' : ''}">
@@ -4048,8 +4195,8 @@
             </div>
             <span class="ach-pts">${done ? '✓ ' : ''}${a.pts}</span>
           </div>`;
-      }).join('')}</div>`;
-    wireFilterButtons();
+      }
+    });
   }
 
   function renderStatsTab(acct) {
@@ -5139,7 +5286,7 @@
     renderProfileModal();
     el.modalProfile.showModal();
     el.profileTabBody.scrollTop = 0;
-    el.modalProfile.querySelector('[data-ptab].is-active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    revealProfileTabs();
   }
   $('btn-settings').addEventListener('click', () => openProfile('settings'));
   el.btnAccount.addEventListener('click', () => openProfile());
@@ -5160,7 +5307,17 @@
   el.btnCloseProfile.addEventListener('click', () => el.modalProfile.close());
   el.btnDoneProfile.addEventListener('click', () => el.modalProfile.close());
   el.btnSignout.addEventListener('click', () => { el.modalProfile.close(); setActiveAccount(null); showAuthView(); });
-  el.profileTabs.forEach((t) => t.addEventListener('click', () => { ui.rivalFocus = null; ui.activeProfileTab = t.dataset.ptab; renderProfileModal(); }));
+  function showProfileTab(tab) {
+    ui.rivalFocus = null;
+    const changed = tab !== ui.activeProfileTab;
+    ui.activeProfileTab = tab;
+    renderProfileModal();
+    if (changed) el.profileTabBody.scrollTop = 0;
+    revealProfileTabs();
+  }
+  el.profileTabs.forEach((t) => t.addEventListener('click', () => showProfileTab(t.dataset.ptab)));
+  // A group opens on the section last seen in it.
+  el.profileGroups.forEach((g) => g.addEventListener('click', () => showProfileTab(ui.profileGroupLast[g.dataset.pgroup] || PROFILE_GROUPS[g.dataset.pgroup][0])));
 
   el.btnSound.addEventListener('click', () => { prefs.soundOn = !prefs.soundOn; savePrefs(); renderSound(); syncAudio(); if (prefs.soundOn) playTick(520); });
   el.btnTheme.addEventListener('click', () => {

@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="finishes.css?v=1" />
-  <link rel="stylesheet" href="styles.css?v=turn-halo1" />
+  <link rel="stylesheet" href="styles.css?v=coll1" />
   <link rel="stylesheet" href="compact.css?v=3" />
   <link rel="stylesheet" href="lobby.css?v=settings-01" />
   <link rel="stylesheet" href="cosmetics/effects.css?v=storm-charge-jump2" />
@@ -366,7 +366,7 @@
     </div>
   </div>
 
-  <!-- BOTTOM-SHEET MODAL: COLLECTION, PERK INDEX, CALLING CARDS, EMBLEMS, TITLES & ACHIEVEMENTS -->
+  <!-- BOTTOM-SHEET MODAL: COLLECTION (grouped: Collection, Progress, Shop & Perks, Account, Settings) -->
   <dialog id="modal-profile" class="modal sheet-modal" aria-labelledby="profile-modal-title">
     <div class="modal-card">
       <div class="modal-head">
@@ -386,19 +386,32 @@
       </div>
       <div class="local-save-notice local-save-notice-in-profile" data-local-save-notice hidden></div>
 
-      <div class="modal-tabs" role="tablist">
-        <button type="button" role="tab" class="modal-tab" data-ptab="shop">Gold Shop</button>
-        <button type="button" role="tab" class="modal-tab" data-ptab="perks">Perks</button>
-        <button type="button" role="tab" class="modal-tab is-active" data-ptab="cards">Backgrounds</button>
-        <button type="button" role="tab" class="modal-tab" data-ptab="finishes">Dice &amp; Tables</button>
-        <button type="button" role="tab" class="modal-tab" data-ptab="emblems">Emblems &amp; Borders</button>
-        <button type="button" role="tab" class="modal-tab" data-ptab="titles">Titles</button>
-        <button type="button" role="tab" class="modal-tab" data-ptab="achievements">Achievements</button>
-        <button type="button" role="tab" class="modal-tab" data-ptab="stats">Stats</button>
-        <button type="button" role="tab" class="modal-tab" data-ptab="rivals">Rivals</button>
-        <button type="button" role="tab" class="modal-tab" data-ptab="account">Account</button>
-        <button type="button" role="tab" class="modal-tab" data-ptab="settings">Settings</button>
-      </div>
+      <nav class="ptab-nav" aria-label="Collection menu">
+        <div class="modal-tabs ptab-groups" role="tablist" aria-label="Menu">
+          <button type="button" role="tab" class="modal-tab is-active" data-pgroup="collection">Collection</button>
+          <button type="button" role="tab" class="modal-tab" data-pgroup="progress">Progress</button>
+          <button type="button" role="tab" class="modal-tab" data-pgroup="shop">Shop &amp; Perks</button>
+          <button type="button" role="tab" class="modal-tab" data-ptab="account">Account</button>
+          <button type="button" role="tab" class="modal-tab ptab-gear" data-ptab="settings" aria-label="Settings" title="Settings">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10 2h4l.6 2.8 2 .9 2.5-1.5 2.7 3-1.6 2.4.7 2.2 2.1.8-.7 3.8-2.9.2-1.4 1.8.5 2.5-3.6 1.5-1.7-2.2h-2.4l-1.7 2.2-3.6-1.5.5-2.5-1.4-1.8-2.9-.2-.7-3.8 2.1-.8.7-2.2-1.6-2.4 2.7-3 2.5 1.5 2-.9Z"/>
+              <circle cx="12" cy="12" r="3.5"/>
+            </svg><span class="ptab-text">Settings</span>
+          </button>
+        </div>
+        <div id="profile-sections" class="ptab-sections" role="tablist" aria-label="Sections">
+          <button type="button" role="tab" class="ptab-sec is-active" data-in="collection" data-ptab="cards">Backgrounds</button>
+          <button type="button" role="tab" class="ptab-sec" data-in="collection" data-ptab="emblems">Emblems</button>
+          <button type="button" role="tab" class="ptab-sec" data-in="collection" data-ptab="borders">Borders</button>
+          <button type="button" role="tab" class="ptab-sec" data-in="collection" data-ptab="titles">Titles</button>
+          <button type="button" role="tab" class="ptab-sec" data-in="collection" data-ptab="finishes" aria-label="Dice &amp; Tables">Dice<span class="sec-long"> &amp; Tables</span></button>
+          <button type="button" role="tab" class="ptab-sec" data-in="progress" data-ptab="achievements" hidden>Achievements</button>
+          <button type="button" role="tab" class="ptab-sec" data-in="progress" data-ptab="stats" hidden>Stats</button>
+          <button type="button" role="tab" class="ptab-sec" data-in="progress" data-ptab="rivals" hidden>Rivals</button>
+          <button type="button" role="tab" class="ptab-sec" data-in="shop" data-ptab="shop" hidden>Gold Shop</button>
+          <button type="button" role="tab" class="ptab-sec" data-in="shop" data-ptab="perks" hidden>Perks</button>
+        </div>
+      </nav>
 
       <div id="profile-tab-body" class="modal-body"></div>
 
@@ -470,7 +483,7 @@
   <script src="cosmetics/manifest.js?v=cels2" defer></script>
   <script src="cosmetics/render.js?v=cels2" defer></script>
   <script src="rivals.js?v=2" defer></script>
-  <script src="app.js?v=small1" defer></script>
+  <script src="app.js?v=coll1" defer></script>
   <script src="compact.js?v=2" defer></script>
 </body>
 </html>
