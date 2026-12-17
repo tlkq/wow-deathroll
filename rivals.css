@@ -1,0 +1,23 @@
+.rival-book { display: grid; gap: 12px; min-width: 0; }
+.rival-info, .rival-empty { margin: 0; font-size: 12px; line-height: 1.5; color: var(--text-muted); }
+.rival-empty { padding: 16px; text-align: center; border: 1px dashed var(--border-strong); border-radius: 8px; }
+.rival-entry { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.rival-entry summary { padding: 13px 12px; cursor: pointer; background: var(--gold-soft); font-size: 14px; }
+.rival-entry summary b { float: right; font-family: var(--font-mono); color: var(--gold); }
+.rival-entry strong { overflow-wrap: anywhere; }
+.rival-entry dl { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 1px; margin: 0; background: var(--border); }
+.rival-entry dl div { padding: 10px 4px; text-align: center; background: var(--surface); }
+.rival-entry dt { color: var(--text-muted); font-size: 11px; }
+.rival-entry dd { margin: 4px 0 0; font: 600 13px var(--font-mono); overflow-wrap: anywhere; }
+.rival-entry p { padding: 8px 12px 0; }
+.rival-entry h3 { font-size: 13px; color: var(--gold); margin: 14px 12px 6px; }
+.rival-entry .rival-honor { font: 700 14px Cinzel, Georgia, serif; text-align: center; margin: 10px; }
+.rival-entry ul { list-style: none; padding: 0 12px 10px; margin: 0; }
+.rival-entry li { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-top: 1px solid var(--border); padding: 8px 0; font-size: 12px; }
+.rival-entry li span { text-align: right; color: var(--text-muted); }
+.rival-entry li.earned strong { color: var(--gold); }
+.seat[data-rival] { cursor: pointer; }
+.seat[data-rival]:focus-visible { outline: 2px solid var(--gold); }
+.song-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.song-row a { color: var(--gold); }
+.song-row button { flex-shrink: 0; }

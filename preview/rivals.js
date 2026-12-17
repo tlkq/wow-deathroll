@@ -51,6 +51,13 @@ window.DR_RIVALS = (() => {
       }
       badges.forEach(([, , test], i) => { if (test(r)) r.earned |= 1 << i; });
     }
+    // Keep saves small: hold the 50 rivals you've played most, plus this table.
+    if (acct.rivals?.length > 50) {
+      const here = new Set(players.map(p => p.rivalId));
+      acct.rivals = acct.rivals.map((r, i) => [r, i])
+        .sort((a, b) => here.has(b[0].id) - here.has(a[0].id) || b[0].games - a[0].games || a[1] - b[1])
+        .slice(0, 50).map(([r]) => r);
+    }
   }
   function render(box, acct, focus, escape, gold) {
     const rows = [...(acct.rivals || [])].sort((a,b) => b.games - a.games);
