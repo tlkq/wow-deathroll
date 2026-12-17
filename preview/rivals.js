@@ -74,7 +74,7 @@ window.DR_RIVALS = (() => {
       const crown = badges.filter((_, j) => r.earned & (1 << j)).at(-1);
       const marks = badges.map(([label, hint], j) => {
         const earned = !!(r.earned & (1 << j));
-        return `<li class="${earned ? 'earned' : ''}"><strong>${earned ? '★ ' : ''}${label}</strong><span>${hint}</span></li>`;
+        return `<li class="${earned ? 'earned' : ''}"><strong>${label}</strong><span>${hint}</span></li>`;
       }).join('');
       return `<details class="rival-entry" ${i === 0 && !empty ? 'open' : ''}>
         <summary><strong>${escape(r.name)}</strong><b>${r.w}W · ${r.l}L</b></summary>

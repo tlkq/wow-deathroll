@@ -3943,7 +3943,7 @@
                 <span class="perk-tag ${p.kind === 'active' ? 'perk-tag-active' : 'perk-tag-passive'}">${kindText(p.id, false)}</span>
                 ${isEq ? `<span class="perk-tag perk-tag-equipped">Equipped</span>` : ''}
                 ${owners.length ? `<span class="perk-tag perk-tag-table">On ${escapeHtml(owners.join(', '))}</span>` : ''}
-                ${!isEq && seen ? `<span class="perk-tag perk-tag-seen">✓ Drafted</span>` : ''}
+                ${!isEq && seen ? `<span class="perk-tag perk-tag-seen">Drafted</span>` : ''}
               </div>
               <div class="perk-index-desc">${escapeHtml(ENGINE.describe(p.id))}</div>
               <div class="perk-index-forged">${forgedTag} ${p.kind === 'active' ? `${p.n[1]} uses a round.` : escapeHtml(ENGINE.describe(p.id, true))}</div>
@@ -3995,7 +3995,7 @@
         renderItem: (it) => {
           const c = it.raw;
           return `
-            <button type="button" class="cc-picker-item coll-bg frame-${c.rarity} ${it.equipped ? 'is-equipped' : ''}" data-equip="${c.id}" ${!it.owned ? 'disabled' : ''} aria-pressed="${it.equipped}" title="${escapeHtml(it.owned ? c.name : (c.hint || c.name))}">
+            <button type="button" class="cc-picker-item coll-bg frame-${c.rarity} rar-${c.rarity} ${it.equipped ? 'is-equipped' : ''}" data-equip="${c.id}" ${!it.owned ? 'disabled' : ''} aria-pressed="${it.equipped}" title="${escapeHtml(it.owned ? c.name : (c.hint || c.name))}">
               <div class="cc-bg" aria-hidden="true">${cardBgHtml(c)}</div>
               <div class="cc-scrim" aria-hidden="true"></div>
               <div class="cc-picker-meta">
@@ -4016,7 +4016,7 @@
           text: `${e.name} ${e.hint || ''}`.toLowerCase()
         })),
         renderItem: (it) => `
-          <button type="button" class="grid-card coll-tile ${it.equipped ? 'is-equipped' : ''}" data-equip="${it.id}" ${!it.owned ? 'disabled' : ''} aria-pressed="${it.equipped}" title="${escapeHtml(it.raw.hint || it.raw.name)}">
+          <button type="button" class="grid-card coll-tile rar-${it.rarity} ${it.equipped ? 'is-equipped' : ''}" data-equip="${it.id}" ${!it.owned ? 'disabled' : ''} aria-pressed="${it.equipped}" title="${escapeHtml(it.raw.hint || it.raw.name)}">
             <span class="grid-emb">${emblemHtml(it.raw, it.id)}</span>
             <span class="coll-name" style="color:var(--rarity-${it.rarity})">${escapeHtml(it.raw.name)}</span>
             <span class="coll-status muted-xs">${it.equipped ? 'Equipped' : it.owned ? 'Equip' : escapeHtml(lockedText(it.raw))}</span>
@@ -4033,7 +4033,7 @@
           text: `${f.name} ${f.hint || ''}`.toLowerCase()
         })),
         renderItem: (it) => `
-          <button type="button" class="grid-card coll-tile ${ART?.borderClasses(it.id) ? '' : `frame-${it.id}`} equip-frame ${it.equipped ? 'is-equipped' : ''}" data-equip="${it.id}" ${!it.owned ? 'disabled' : ''} aria-pressed="${it.equipped}" title="${escapeHtml(it.raw.hint || it.raw.name)}">
+          <button type="button" class="grid-card coll-tile rar-${it.rarity} ${ART?.borderClasses(it.id) ? '' : `frame-${it.id}`} equip-frame ${it.equipped ? 'is-equipped' : ''}" data-equip="${it.id}" ${!it.owned ? 'disabled' : ''} aria-pressed="${it.equipped}" title="${escapeHtml(it.raw.hint || it.raw.name)}">
             ${frameSwatch(it.id)}
             <span class="coll-name" style="color:var(--rarity-${it.rarity})">${escapeHtml(it.raw.name)}</span>
             <span class="coll-status muted-xs">${it.equipped ? 'Equipped' : it.owned ? 'Equip' : escapeHtml(lockedText(it.raw))}</span>
@@ -4052,7 +4052,7 @@
         renderItem: (it) => {
           const t = it.raw;
           return `
-            <div class="cosmetic-item coll-title ${it.equipped ? 'is-equipped' : ''} ${!it.owned ? 'is-locked' : ''}">
+            <div class="cosmetic-item coll-title rar-${t.rarity} ${it.equipped ? 'is-equipped' : ''} ${!it.owned ? 'is-locked' : ''}">
               <div>
                 <strong ${!ART || t.exclusive || t.id === 'none' ? (t.id === 'creator' ? 'class="gm-title"' : '') : titleAttributes(t, 'cosmetic-title-sample')}>${escapeHtml(t.format(acct.name))}</strong>
                 <span class="title-rarity-pill" style="color:var(--rarity-${t.rarity})">${t.rarity}</span>
@@ -4193,7 +4193,7 @@
               <div class="muted-xs gold-text">${escapeHtml(a.reward)}</div>
               ${prog ? `<div class="ach-prog"><div class="ach-prog-bar"><div class="ach-prog-fill" style="width:${prog.pct}%"></div></div><span class="ach-prog-text mono-num">${prog.label}</span></div>` : ''}
             </div>
-            <span class="ach-pts">${done ? '✓ ' : ''}${a.pts}</span>
+            <span class="ach-pts">${a.pts}</span>
           </div>`;
       }
     });
@@ -4222,7 +4222,7 @@
       const next = !done && LEVEL_MILESTONES.find((x) => acct.level < x.lv)?.lv === m.lv;
       return `
         <div class="ms-chip ${done ? 'is-done' : next ? 'is-next' : ''}">
-          <div class="ms-lv mono-num">${done ? '✓ ' : ''}Lv ${m.lv}</div>
+          <div class="ms-lv mono-num">Lv ${m.lv}</div>
           <div class="ms-reward">${escapeHtml(m.label)}</div>
         </div>`;
     }).join('');
@@ -4373,7 +4373,7 @@
         else actionHtml = `<button type="button" class="shop-price-btn ${canBuy ? 'can-buy' : 'is-poor'}" data-buy-kind="${item.kind}" data-buy-id="${item.id}" ${canBuy ? '' : 'disabled'}>${canBuy ? 'Buy · ' : ''}${formatGold(item.price)}</button>`;
 
         return `
-          <div class="shop-card ${owned ? 'is-owned' : ''} ${item.reqAch ? 'is-vendor' : ''}">
+          <div class="shop-card rar-${item.rarity} ${owned ? 'is-owned' : ''} ${item.reqAch ? 'is-vendor' : ''}">
             ${previewHtml(item)}
             <div class="shop-info">
               <div class="shop-name-row">
