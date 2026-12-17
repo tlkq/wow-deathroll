@@ -654,6 +654,8 @@
   const escapeHtml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const formatGold = (n) => `${n < 0 ? '-' : ''}${Math.abs(Math.round(n)).toLocaleString()}g`;
   const formatNum = (n) => Number(n).toLocaleString();
+  // Gold is the main resource, so it sits on your own name plate.
+  const goldPlateHtml = (gold) => `<span class="coin-count" title="Gold"><span class="coin-ico" aria-hidden="true"></span>${formatNum(Math.round(gold || 0))}</span>`;
   const styledName = (p) => `<strong style="color:${classColor(p.cls, true)}">${escapeHtml(p.name)}</strong>`;
   const levelBadgeText = (level, paragon) => (paragon > 0 ? `P${paragon}` : `Lv ${level || 1}`);
 
@@ -743,7 +745,7 @@
           </div>
           ${hasTitle ? `<div ${titleAttributes(titleObj)}>${escapeHtml(titleObj.label)}</div>` : ''}
           <div class="cc-sub-row">
-            <div class="cc-sub mono-num">${escapeHtml(opts.subtitle || '')}</div>
+            <div class="cc-sub mono-num">${opts.subHtml || escapeHtml(opts.subtitle || '')}</div>
             ${opts.notesHtml || ''}
           </div>
         </div>
@@ -1179,6 +1181,32 @@
   setInterval(checkNewDay, 30000);
   document.addEventListener('visibilitychange', checkNewDay);
 
+  // Time left until the next midnight Eastern, when the Daily and contracts reset.
+  const easternClock = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hourCycle: 'h23', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  function msToDailyReset(now = Date.now()) {
+    const part = {}; easternClock.formatToParts(new Date(now)).forEach((x) => { part[x.type] = x.value; });
+    let left = 86400000 - (((+part.hour % 24) * 3600 + (+part.minute) * 60 + (+part.second)) * 1000 + (now % 1000));
+    // A day with a clock change runs 23 or 25 hours.
+    const dayOf = (t) => dayParts.format(new Date(t)), today = dayOf(now);
+    if (dayOf(now + left) === today) left += 3600000;
+    else if (dayOf(now + left - 3600000) !== today) left -= 3600000;
+    return Math.max(0, left);
+  }
+  const resetLeftText = (ms) => {
+    const t = Math.ceil(ms / 1000), h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), sec = t % 60;
+    return h ? `${h}h ${String(m).padStart(2, '0')}m` : `${m}m ${String(sec).padStart(2, '0')}s`;
+  };
+  const resetTimerHtml = () => `<span id="daily-reset" class="reset-timer" role="timer" title="Resets at midnight Eastern"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg><span class="reset-left mono-num">${resetLeftText(msToDailyReset())}</span></span>`;
+  function tickResetTimer() {
+    const box = $('daily-reset');
+    if (!box || el.viewLobby.hidden || document.hidden) return;
+    const left = msToDailyReset(), text = resetLeftText(left);
+    const out = box.querySelector('.reset-left');
+    if (out.textContent !== text) { out.textContent = text; box.setAttribute('aria-label', `New Daily in ${text}`); }
+    if (left < 1500) setTimeout(checkNewDay, 1600);
+  }
+  setInterval(tickResetTimer, 1000);
+
   function renderDailyBoard() {
     const acct = activeAccount();
     if (!acct || !el.dailyGauntletSlot || !el.dailyBountiesSlot) return;
@@ -1197,7 +1225,7 @@
     const best = runRec.cleared ? 'Cleared' : runRec.attempts ? `${runRec.bestStage || 0} of ${daily.stages.length} bosses beaten` : 'Not played';
     el.dailyGauntletSlot.innerHTML = `
       <header class="mode-scene" style="--scene:url('${new URL(CALLING_CARDS.darkmoon.img, location.href)}')">
-        <h2>Daily <button type="button" class="tip-btn" aria-label="How the Daily works" aria-expanded="${!tip('tip-daily')}" aria-controls="tip-daily">?</button></h2>
+        <h2>Daily <button type="button" class="tip-btn" aria-label="How the Daily works" aria-expanded="${!tip('tip-daily')}" aria-controls="tip-daily">?</button>${resetTimerHtml()}</h2>
         <p><strong>${escapeHtml(shownMod.name)}</strong> ${escapeHtml(shownMod.desc)}</p>
       </header>
       <p id="tip-daily" class="tip-text" ${tip('tip-daily')}>Everyone gets the same 7 bosses and perk drafts. No wagers. The first try is free, and a new one starts at midnight Eastern. Clear the regular Normal Gauntlet to unlock Hard.</p>
@@ -1236,13 +1264,12 @@
     const acct = activeAccount();
     $('btn-settings').hidden = !acct;
     if (!acct) return;
-    $('lobby-gold').textContent = formatNum(Math.round(acct.gold));
     if (!el.viewLobby.hidden) {
       renderCallingCard(el.lobbyCallingCard, {
         name: acct.name, cls: acct.cls, title: acct.equippedTitle, emblem: acct.equippedEmblem,
         card: acct.equippedCard, frame: acct.equippedFrame, level: acct.level, paragon: acct.paragon,
         playtester: acct.playtester, creator: acct.creator,
-        subtitle: `${WOW_CLASSES[acct.cls].label} · ${achievementPoints(acct)} pts`
+        subHtml: goldPlateHtml(acct.gold)
       });
     }
   }
@@ -3323,7 +3350,7 @@
         <span class="seat-state"></span>
       </div>
       <div class="seat-line">
-        ${title ? `<span ${titleAttributes(title)}>${escapeHtml(title.label)}</span>` : `<span class="cc-sub">${escapeHtml(p.isBot ? p.botTitle : WOW_CLASSES[p.cls].label)}</span>`}
+        ${title ? `<span ${titleAttributes(title)}>${escapeHtml(title.label)}</span>` : `<span class="cc-sub">${p.isBot ? escapeHtml(p.botTitle) : ''}</span>`}
         ${p.creator ? '<span class="cc-dev" title="Deathroll developer">&lt;DEV&gt;</span>' : ''}
         ${p.playtester ? `<span class="cc-playtester" title="1-of-1 Playtester badge">${p.creator ? 'PT' : 'Playtester'}</span>` : ''}
         <span class="seat-net mono-num"></span>
@@ -3864,9 +3891,8 @@
       name: acct.name, cls: acct.cls, title: acct.equippedTitle, emblem: acct.equippedEmblem,
       card: acct.equippedCard, frame: acct.equippedFrame, level: acct.level, paragon: acct.paragon,
       playtester: acct.playtester, creator: acct.creator,
-      subtitle: WOW_CLASSES[acct.cls].label
+      subHtml: goldPlateHtml(acct.gold)
     });
-    $('profile-gold').textContent = formatNum(Math.round(acct.gold));
     const xpNeeded = xpRequiredFor(acct);
     el.profileLevelLine.textContent = acct.level >= MAX_BASE_LEVEL
       ? `Level 50 · Paragon ${acct.paragon || 0} · ${formatNum(acct.xp)} / ${formatNum(xpNeeded)} XP`
@@ -4620,8 +4646,7 @@
       emblem: ui.selectedStarterEmblem,
       card: ui.selectedStarterCard,
       frame: 'common',
-      level: 1, paragon: 0,
-      subtitle: WOW_CLASSES[el.signupClass.value || 'shaman'].label
+      level: 1, paragon: 0
     });
   }
 
