@@ -30,7 +30,15 @@ const assert = require('node:assert/strict');
         await p.click('#btn-open-profile');
         await p.click('[data-ptab=settings]');
       };
-      await open();
+      await p.click('#btn-settings');
+      assert.ok(await p.locator('[data-ptab=settings]').evaluate(tab => {
+        const rect = tab.getBoundingClientRect(), strip = tab.parentElement.getBoundingClientRect();
+        return tab.matches(':last-child.is-active') && rect.left >= strip.left - 1 && rect.right <= strip.right + 1;
+      }));
+      for (const width of [355, 1280, 360]) {
+        await p.setViewportSize({ width, height: 780 });
+        assert.ok(await p.locator('.topbar').evaluate(bar => bar.scrollWidth <= bar.clientWidth + 1));
+      }
       assert.equal(await p.inputValue('[data-volume=ambience]'), '0');
       await p.selectOption('#settings-theme', 'dark');
       await p.selectOption('#preview-motion', 'off');

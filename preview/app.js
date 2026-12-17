@@ -1093,6 +1093,8 @@
   function renderTopbarAccount() {
     const acct = activeAccount();
     el.btnAccount.hidden = !acct;
+    el.btnTheme.hidden = Boolean(acct);
+    $('btn-settings').hidden = !acct;
     if (!acct) return;
     const emb = EMBLEMS[acct.equippedEmblem] || EMBLEMS.die;
     el.acctPillEmblem.innerHTML = emblemHtml(emb, acct.equippedEmblem);
@@ -4851,7 +4853,10 @@
     }
     renderProfileModal();
     el.modalProfile.showModal();
+    el.profileTabBody.scrollTop = 0;
+    el.modalProfile.querySelector('[data-ptab].is-active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
+  $('btn-settings').addEventListener('click', () => openProfile('settings'));
   el.btnAccount.addEventListener('click', () => openProfile());
   el.btnOpenProfile.addEventListener('click', () => openProfile('cards'));
   $('btn-motion-settings').addEventListener('click', () => {
