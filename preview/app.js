@@ -625,7 +625,7 @@
     btnCreateRoom: $('btn-create-room'), joinForm: $('join-form'), inputJoinCode: $('input-join-code'),
     btnStartGauntlet: $('btn-start-gauntlet'), btnEndRun: $('btn-end-run'), tierPicker: $('tier-picker'), tierBlurb: $('tier-blurb'),
     dailyBoard: $('daily-board'), dailyStreakPill: $('daily-streak-pill'), dailyGauntletSlot: $('daily-gauntlet-slot'), dailyBountiesSlot: $('daily-bounties-slot'),
-    btnPlayLocal: $('btn-play-local'), btnLobbyShop: $('btn-lobby-shop'), btnLobbyStats: $('btn-lobby-stats'), btnLobbyIndex: $('btn-lobby-index'), btnSwitchAccount: $('btn-switch-account'),
+    btnPlayLocal: $('btn-play-local'), btnLobbyShop: $('btn-lobby-shop'), btnLobbyStats: $('btn-lobby-stats'), btnLobbyIndex: $('btn-lobby-index'),
     summaryText: $('summary-text'), connLabel: $('conn-label'), btnTableIndex: $('btn-table-index'), btnToggleWager: $('btn-toggle-wager'),
     wagerDrawer: $('wager-drawer'), wagerControls: $('wager-controls'), wagerChips: document.querySelectorAll('.chip[data-wager]'),
     inputWager: $('input-wager'), btnRulesetToggle: $('btn-ruleset-toggle'), btnMult: $('btn-mult'), btnLocalSeats: $('btn-local-seats'),
@@ -5147,7 +5147,6 @@
   el.btnStartGauntlet.addEventListener('click', () => { if (!resumeRun('tier')) startGauntletRun(0); });
   el.btnPlayLocal.addEventListener('click', () => startLocalTable());
   $('btn-classic-practice').addEventListener('click', () => startLocalTable(true));
-  el.btnSwitchAccount.addEventListener('click', () => { setActiveAccount(null); showAuthView(); });
 
   el.roomPill.addEventListener('click', copyInviteLink);
   el.btnLeave.addEventListener('click', () => {

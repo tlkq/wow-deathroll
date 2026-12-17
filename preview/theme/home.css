@@ -460,7 +460,7 @@
 .contract.is-done .contract-count { color: var(--tv-success); }
 body.motion-off .contract::after { transition: none; }
 
-/* Character shelf under the boards: one plank, four inlaid buttons */
+/* Character shelf under the boards: one plank, three inlaid buttons */
 .lobby-nav {
   gap: 0;
   padding: 3px;
@@ -484,14 +484,21 @@ body.motion-off .contract::after { transition: none; }
   transition: transform var(--tv-dur-press) ease-out, background-color var(--tv-dur-hover) ease, color var(--tv-dur-hover) ease;
 }
 .lobby-nav button + button::before {
+  /* Iron strap between buttons, with a gilt stud at its middle */
   content: '';
   position: absolute;
-  left: 0;
-  top: 10px;
-  bottom: 10px;
-  width: 2px;
-  background: linear-gradient(90deg, var(--tv-iron-900) 0 1px, rgba(255, 222, 170, 0.08) 1px);
+  z-index: 1;
+  left: -6px;
+  top: 6px;
+  bottom: 6px;
+  width: 12px;
+  pointer-events: none;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23f3d27e'/%3E%3Cstop offset='.5' stop-color='%23b8862f'/%3E%3Cstop offset='1' stop-color='%235e3d10'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M6 .8 11.2 6 6 11.2.8 6z' fill='url(%23g)' stroke='%23140c05' stroke-width='1.1'/%3E%3Cpath d='M6 3.4 8.6 6 6 8.6 3.4 6z' fill='%23fff3cf' fill-opacity='.35'/%3E%3C/svg%3E") center / 12px 12px no-repeat,
+    linear-gradient(90deg, transparent 4px, #0d0905 4px 5px, #5b5045 5px 6px, #2b2620 6px 7px, #0d0905 7px 8px, transparent 8px) center / 12px 100% no-repeat;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6));
 }
+.lobby-nav { grid-template-columns: repeat(3, 1fr); }
 .lobby-nav button:hover { color: var(--tv-gold-200); background: rgba(255, 200, 130, 0.07); }
 .lobby-nav button:active { transform: translateY(1px); background: rgba(0, 0, 0, 0.3); box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5); }
 
