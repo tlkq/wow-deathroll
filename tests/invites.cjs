@@ -52,7 +52,7 @@ const assert = require('node:assert/strict');
     await guest.click('#btn-join-invite');
     await guest.waitForSelector('#view-table .seat .cc-name:text("Hostman")');
     await host.waitForSelector('#view-table .seat .cc-name:text("Guestman")');
-    assert.equal(new URL(guest.url()).searchParams.get('b'), '1');
+    // Every player stays on both relays, so the guest finds the host on whichever relay works.
     assert.equal(await host.locator('#view-table .seat').count(), 2);
     // A suspended host can still have an apparently open WebSocket.
     asleep = [...peers].find(([, info]) => info.name === 'Hostman')[0];

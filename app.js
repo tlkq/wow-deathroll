@@ -71,7 +71,7 @@
     checkConnection() {
       if (this.closed || this.pongDeadline) return;
       if (!this.connected || this.ws?.readyState !== 1) { this.restart(); return; }
-      this.pongDeadline = setTimeout(() => this.restart(), 2500);
+      this.pongDeadline = setTimeout(() => this.restart(), 6000);
       try { this.ws.send(new Uint8Array([0xc0, 0])); } catch { this.restart(); }
     }
     restart(idx = this.brokerIndex) {
@@ -97,7 +97,13 @@
       ws.onerror = () => {};
       ws.onclose = () => { clearTimeout(to); if (this.ws !== ws) return; clearTimeout(this.pongDeadline); this.pongDeadline = null; clearInterval(this.pingTimer); if (!this.closed) { this.connected = false; this._failover(); } };
     }
-    _failover() { if (this.closed) return; this.brokerIndex = (this.brokerIndex + 1) % this.urls.length; this.onStatus('reconnecting', this.brokerIndex); this.reconnectTimer = setTimeout(() => this._open(), 2200); }
+    _failover() {
+      if (this.closed) return;
+      this.brokerIndex = (this.brokerIndex + 1) % this.urls.length;
+      this.fails = (this.fails || 0) + 1;
+      this.onStatus('reconnecting', this.brokerIndex);
+      this.reconnectTimer = setTimeout(() => this._open(), Math.min(2200 * 2 ** Math.min(this.fails - 1, 4), 30000));
+    }
     _drain(to) {
       while (this.buf.length >= 2) {
         let m = 1, rl = 0, i = 1, ok = false;
@@ -111,7 +117,7 @@
         } else if (type === 9) {
           if (pkt.slice(i + 2).includes(0x80)) { this.ws.close(); return; }
           clearTimeout(to);
-          this.connected = true;
+          this.connected = true; this.fails = 0;
           this.pingTimer = setInterval(() => this.checkConnection(), 28000);
           this.onStatus('live', this.brokerIndex); this.onReady();
         } else if (type === 13) {
@@ -143,6 +149,44 @@
       return true;
     }
     close() { clearTimeout(this.pongDeadline); this.pongDeadline = null; this.closed = true; this.connected = false; clearTimeout(this.reconnectTimer); clearInterval(this.pingTimer); if (this.ws) { try { this.ws.close(); } catch {} this.ws = null; } }
+  }
+
+  // Every player stays connected to both relays and sends on both. A phone
+  // that drops reconnects to the same relays, so host and guests can never
+  // end up split across them. Duplicates are dropped by msgId on arrival.
+  class RelayPair {
+    constructor(urls, onReady, onMessage, onStatus) {
+      this.onStatus = onStatus; this.queue = []; this.closed = false;
+      this.clients = urls.map((url, i) => new MiniMqtt([url],
+        () => { this._flush(); onReady(i); },
+        onMessage,
+        () => this._status()));
+    }
+    get connected() { return this.clients.some((c) => c.connected); }
+    _status() {
+      if (this.closed) return;
+      const live = this.clients.findIndex((c) => c.connected);
+      this.onStatus(live >= 0 ? 'live' : 'reconnecting', Math.max(live, 0));
+    }
+    connect(topics) { this.closed = false; this.clients.forEach((c) => c.connect(topics, 0)); }
+    checkConnection() { this.clients.forEach((c) => c.checkConnection()); }
+    publish(topic, obj, retain = false) {
+      let sent = false;
+      this.clients.forEach((c) => { if (c.publish(topic, obj, retain)) sent = true; });
+      // Hold taps made while both relays are down and send them on reconnect.
+      // Full table state is re-sent on reconnect anyway, so it isn't queued.
+      if (!sent && !retain && obj && obj.kind !== 'presence') {
+        this.queue.push({ topic, obj, at: Date.now() });
+        if (this.queue.length > 30) this.queue.shift();
+      }
+      return sent;
+    }
+    _flush() {
+      const now = Date.now(), due = this.queue.filter((m) => now - m.at < 45000);
+      this.queue = [];
+      due.forEach((m) => this.clients.forEach((c) => c.publish(m.topic, m.obj, false)));
+    }
+    close() { this.closed = true; this.queue = []; this.clients.forEach((c) => c.close()); }
   }
 
   // --- Web Audio ---
@@ -1540,17 +1584,30 @@
   const eventTopic = (c) => `${TOPIC_PREFIX}/${c}/events`;
   const TURN_PACKETS = new Set(['perk_choice_req', 'perk_choice', 'perk_use', 'roll_req']);
   const ROUND_PACKETS = new Set([...TURN_PACKETS, 'perk_pick', 'draft_skip']);
-  const PRESENCE_INTERVAL = 8000, PRESENCE_TIMEOUT = 65000;
+  const PRESENCE_INTERVAL = 8000, PRESENCE_TIMEOUT = 120000;
   const peerSeen = new Map();
   let presenceTimer, relaySearchTimer;
+  // A sleeping host phone freezes the whole table, so keep the screen on
+  // while an online table is open. Browsers drop the lock when hidden.
+  let screenLock = null;
+  async function holdScreen() {
+    if (screenLock || document.hidden || ui.mode !== 'online' || !navigator.wakeLock) return;
+    try {
+      screenLock = await navigator.wakeLock.request('screen');
+      screenLock.addEventListener('release', () => { screenLock = null; });
+      if (ui.mode !== 'online') releaseScreen();
+    } catch { screenLock = null; }
+  }
+  function releaseScreen() { const lock = screenLock; screenLock = null; lock?.release().catch(() => {}); }
   function wakeTable() {
-    if (!document.hidden && ui.mode === 'online') mqtt?.checkConnection();
+    if (!document.hidden && ui.mode === 'online') { mqtt?.checkConnection(); holdScreen(); }
   }
   document.addEventListener('visibilitychange', wakeTable);
   window.addEventListener('pageshow', e => { if (e.persisted) wakeTable(); });
   window.addEventListener('online', wakeTable);
 
   function closeTransport() {
+    releaseScreen();
     clearTimeout(relaySearchTimer);
     clearInterval(joinRetryTimer); joinRetryTimer = null; clearTimeout(botTimer);
     clearInterval(presenceTimer); peerSeen.clear();
@@ -1620,31 +1677,19 @@
       bc.onmessage = (ev) => { if (ev.data && ev.data.msg) handleInbound(ev.data.topic, ev.data.msg, true); };
     }
 
-    mqtt = new MiniMqtt(
+    mqtt = new RelayPair(
       BROKERS,
       () => { if (ui.isHost && room) broadcastState(); else sendPacket('join', myPlayerDescriptor()); },
       (topic, text) => handleInbound(topic, text, false),
       (status, bIdx) => {
         clearTimeout(relaySearchTimer);
         ui.connState = status; ui.brokerIdx = bIdx;
-        if (status === 'live') {
-          syncUrl(code);
-          // A copied link can predate host failover. A healthy relay can
-          // still be the wrong one, so search while the host is silent.
-          if (!asHost && !room && joinAttempt) {
-            const client = mqtt;
-            relaySearchTimer = setTimeout(() => {
-              if (mqtt !== client || room || !joinAttempt || joinAttempt.timedOut) return;
-              joinAttempt.searching = true;
-              renderJoinAttempt();
-              client.restart((bIdx + 1) % BROKERS.length);
-            }, 3800);
-          }
-        }
+        if (status === 'live') syncUrl(code);
         renderTopbarRoom();
       }
     );
-    mqtt.connect([stateTopic(code), eventTopic(code)], preferredBroker);
+    mqtt.connect([stateTopic(code), eventTopic(code)]);
+    holdScreen();
 
     if (asHost) {
       setTimeout(() => { if (ui.mode === 'online' && room) broadcastState(); }, 150);
@@ -1654,9 +1699,11 @@
         if (ui.mode !== 'online' || ui.isHost) { clearInterval(joinRetryTimer); return; }
         const seated = room && room.players.some((p) => p.id === ui.myPeerId);
         const queued = room && room.waiting.some((p) => p.id === ui.myPeerId);
-        if (seated || queued || attempts >= 8) { clearInterval(joinRetryTimer); return; }
+        if (seated || queued) { clearInterval(joinRetryTimer); return; }
+        // Quick tries first, then every third tick, so a host who is still
+        // sending the invite from another app is answered when they return.
         attempts++;
-        sendPacket('join', myPlayerDescriptor());
+        if (attempts <= 8 || attempts % 3 === 0) sendPacket('join', myPlayerDescriptor());
       };
       const client = mqtt;
       setTimeout(() => { if (client === mqtt) tryJoin(); }, 150);
@@ -2001,7 +2048,10 @@
         return;
       }
       closeLateDraft();
-      if (!prev && !getMySeat() && !room.waiting.some((p) => p.id === ui.myPeerId)) sendPacket('join', myPlayerDescriptor());
+      if (!getMySeat() && !room.waiting.some((p) => p.id === ui.myPeerId)) {
+        const now = performance.now();
+        if (!prev || now - (ui.lastRejoinAt || 0) > 5000) { ui.lastRejoinAt = now; sendPacket('join', myPlayerDescriptor()); }
+      }
       if (!prev || prev.dice3d !== room.dice3d) syncDicePresentation();
       applyStateUpdate(room);
       offerRoundDraft();
@@ -3096,6 +3146,7 @@
     } else {
       el.roomCodeBadge.textContent = ui.roomCode || '—';
       el.copyTag.hidden = false;
+      if (!el.roomPill.classList.contains('is-copied')) el.copyTag.textContent = inviteTagLabel();
       el.connDot.className = 'status-dot' + (ui.connState === 'live' && room ? ' is-live' : '');
       const count = room ? room.players.length : 1;
       el.connLabel.textContent = ui.connState === 'live' ? `Online · ${count}/${MAX_PLAYERS}` : 'Connecting…';
@@ -4418,7 +4469,7 @@
     room = makeInitialRoom(code, myPlayerDescriptor(), ui.ruleset);
     room.dice3d = lobbyDice3d();
     showTableView();
-    appendLog('system', `Table ${code} created (${ui.ruleset === 'perks' ? 'Perks ON' : 'Classic'}). Tap code above to copy link.`);
+    appendLog('system', `Table ${code} created (${ui.ruleset === 'perks' ? 'Perks ON' : 'Classic'}). Tap the code above to ${canShareInvite() ? 'invite friends' : 'copy the invite link'}.`);
     connectOnline(code, true, 0); renderTable();
   }
 
@@ -4435,10 +4486,9 @@
     const timedOut = joinAttempt.timedOut;
     el.viewTable.classList.add('awaiting-join');
     el.joinRecovery.hidden = false;
-    const heading = timedOut ? 'Couldn’t join the table' : 'Joining table';
+    const heading = timedOut ? 'Still waiting for the host' : 'Joining table';
     const status = timedOut
-      ? 'No response yet. Ask the host to bring Deathroll back on screen, check the code, then retry.'
-      : joinAttempt.searching ? 'Checking the other relay. Keep the host’s table open.'
+      ? 'The host’s table isn’t answering yet. You’ll join as soon as they open Deathroll again. Check the code if this keeps going.'
       : 'Waiting for a response from the host.';
     if (el.joinRecoveryTitle.textContent !== heading) el.joinRecoveryTitle.textContent = heading;
     if (el.joinRecoveryStatus.textContent !== status) el.joinRecoveryStatus.textContent = status;
@@ -4458,11 +4508,9 @@
     joinDeadline = setTimeout(() => {
       if (joinAttempt !== attempt || ui.mode !== 'online' || ui.isHost || ui.roomCode !== clean) return;
       if (room) { clearJoinAttempt(); renderTable(); return; }
+      // Keep listening and asking: the host may still be in Messages
+      // sending the invite. Only the wording changes after the deadline.
       attempt.timedOut = true;
-      // A guest without a table response should not keep listening and retrying indefinitely.
-      closeTransport();
-      room = null;
-      ui.connState = 'idle';
       renderTable();
     }, JOIN_DEADLINE_MS);
     connectOnline(clean, false, brokerIdx); renderTable();
@@ -4631,14 +4679,34 @@
     }
   }
 
+  // Phones get the share sheet, which sends the invite without leaving the
+  // game. Leaving Safari freezes the host's table until they come back.
+  function canShareInvite() { return typeof navigator.share === 'function' && Boolean(window.matchMedia?.('(pointer: coarse)').matches); }
+  function inviteTagLabel() { return canShareInvite() ? 'Invite' : 'Copy'; }
+
   async function copyInviteLink() {
     if (ui.mode !== 'online' || !ui.roomCode) return;
     const url = shareUrl();
-    try { await navigator.clipboard.writeText(url); } catch {
-      const ta = document.createElement('textarea'); ta.value = url; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+    let done = 'Copied!';
+    if (canShareInvite()) {
+      try {
+        await navigator.share({ title: 'Deathroll', text: `Join my Deathroll table ${ui.roomCode}`, url });
+        done = 'Sent!';
+      } catch (err) {
+        // Closing the share sheet isn't an error; anything else falls back to copying.
+        if (err && err.name === 'AbortError') { mqtt?.checkConnection(); return; }
+        done = null;
+      }
+      mqtt?.checkConnection();
     }
-    el.copyTag.textContent = 'Copied!'; el.roomPill.classList.add('is-copied');
-    setTimeout(() => { el.copyTag.textContent = 'Copy'; el.roomPill.classList.remove('is-copied'); }, 1500);
+    if (done !== 'Sent!') {
+      try { await navigator.clipboard.writeText(url); } catch {
+        const ta = document.createElement('textarea'); ta.value = url; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+      }
+      done = 'Copied!';
+    }
+    el.copyTag.textContent = done; el.roomPill.classList.add('is-copied');
+    setTimeout(() => { el.copyTag.textContent = inviteTagLabel(); el.roomPill.classList.remove('is-copied'); }, 1500);
   }
 
   // --- Wire Events ---
@@ -4720,7 +4788,7 @@
   el.btnJoinInvite.addEventListener('click', () => joinOnlineRoom(ui.inviteCode, ui.inviteBroker));
   el.btnCancelInvite.addEventListener('click', () => { ui.inviteCode = null; showLobbyView(); });
   el.btnJoinRetry.addEventListener('click', () => {
-    if (joinAttempt?.timedOut) joinOnlineRoom(joinAttempt.code, joinAttempt.brokerIdx);
+    if (joinAttempt?.timedOut) joinOnlineRoom(joinAttempt.code, 0);
   });
   el.btnJoinCopy.addEventListener('click', async () => {
     const attempt = joinAttempt;
