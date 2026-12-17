@@ -58,7 +58,7 @@
       this.urls = urls; this.brokerIndex = 0;
       this.onReady = onReady; this.onMessage = onMessage; this.onStatus = onStatus;
       this.ws = null; this.closed = false; this.connected = false;
-      this.pingTimer = null; this.reconnectTimer = null;
+      this.pingTimer = null; this.reconnectTimer = null; this.pongDeadline = null;
       this.topics = []; this.buf = new Uint8Array(0);
       this.enc = new TextEncoder(); this.dec = new TextDecoder();
       this.clientId = 'dr3_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
@@ -67,6 +67,18 @@
     encodeStr(s) { const b = this.enc.encode(s), o = new Uint8Array(2 + b.length); o[0] = (b.length >> 8) & 255; o[1] = b.length & 255; o.set(b, 2); return o; }
     concat(...arrs) { const t = arrs.reduce((s, a) => s + a.length, 0), o = new Uint8Array(t); let i = 0; for (const a of arrs) { o.set(a, i); i += a.length; } return o; }
     connect(topics, idx = 0) { this.topics = topics; this.brokerIndex = idx % this.urls.length; this.closed = false; this._open(); }
+    // iOS may resume a tab with a dead socket that still reports OPEN.
+    checkConnection() {
+      if (this.closed || this.pongDeadline) return;
+      if (!this.connected || this.ws?.readyState !== 1) { this.restart(); return; }
+      this.pongDeadline = setTimeout(() => this.restart(), 2500);
+      try { this.ws.send(new Uint8Array([0xc0, 0])); } catch { this.restart(); }
+    }
+    restart(idx = this.brokerIndex) {
+      if (this.closed) return;
+      this.close();
+      this.connect(this.topics, idx);
+    }
     _open() {
       if (this.closed) return;
       clearTimeout(this.reconnectTimer); clearInterval(this.pingTimer);
@@ -74,15 +86,16 @@
       this.onStatus('connecting', this.brokerIndex);
       let ws; try { ws = new WebSocket(this.urls[this.brokerIndex], 'mqtt'); } catch { this._failover(); return; }
       ws.binaryType = 'arraybuffer'; this.ws = ws;
-      const to = setTimeout(() => { if (!this.connected && this.ws === ws) try { ws.close(); } catch {} }, 5000);
+      const to = setTimeout(() => { if (!this.connected && this.ws === ws) this.restart((this.brokerIndex + 1) % this.urls.length); }, 5000);
       ws.onopen = () => {
+        if (this.ws !== ws) return;
         const vh = this.concat(this.encodeStr('MQTT'), new Uint8Array([4, 2, 0, 60]));
         const pl = this.encodeStr(this.clientId);
         ws.send(this.concat(new Uint8Array([0x10, ...this.encodeVarLen(vh.length + pl.length)]), vh, pl));
       };
-      ws.onmessage = (e) => { if (e.data instanceof ArrayBuffer) { this.buf = this.concat(this.buf, new Uint8Array(e.data)); this._drain(to); } };
+      ws.onmessage = (e) => { if (this.ws === ws && e.data instanceof ArrayBuffer) { this.buf = this.concat(this.buf, new Uint8Array(e.data)); this._drain(to); } };
       ws.onerror = () => {};
-      ws.onclose = () => { clearTimeout(to); clearInterval(this.pingTimer); if (!this.closed) { this.connected = false; this._failover(); } };
+      ws.onclose = () => { clearTimeout(to); if (this.ws !== ws) return; clearTimeout(this.pongDeadline); this.pongDeadline = null; clearInterval(this.pingTimer); if (!this.closed) { this.connected = false; this._failover(); } };
     }
     _failover() { if (this.closed) return; this.brokerIndex = (this.brokerIndex + 1) % this.urls.length; this.onStatus('reconnecting', this.brokerIndex); this.reconnectTimer = setTimeout(() => this._open(), 2200); }
     _drain(to) {
@@ -93,13 +106,21 @@
         const pkt = this.buf.slice(0, i + rl); this.buf = this.buf.slice(i + rl);
         const type = pkt[0] >> 4;
         if (type === 2) {
+          if (pkt[3] === 0) this._sub();
+          else this.ws.close();
+        } else if (type === 9) {
+          if (pkt.slice(i + 2).includes(0x80)) { this.ws.close(); return; }
           clearTimeout(to);
-          if (pkt[3] === 0) {
-            this.connected = true; this._sub();
-            this.pingTimer = setInterval(() => { if (this.ws && this.ws.readyState === 1) this.ws.send(new Uint8Array([0xc0, 0])); }, 28000);
-          }
-        } else if (type === 9) { this.onStatus('live', this.brokerIndex); this.onReady(); }
+          this.connected = true;
+          this.pingTimer = setInterval(() => this.checkConnection(), 28000);
+          this.onStatus('live', this.brokerIndex); this.onReady();
+        } else if (type === 13) {
+          clearTimeout(this.pongDeadline); this.pongDeadline = null;
+        }
         else if (type === 3) {
+          // A cached room is not proof the host is still there. A live host
+          // answers each join with a fresh snapshot, including on reconnect.
+          if (pkt[0] & 1) continue;
           const qos = (pkt[0] >> 1) & 3; let p = i;
           const tl = (pkt[p] << 8) | pkt[p + 1]; p += 2;
           const topic = this.dec.decode(pkt.slice(p, p + tl)); p += tl;
@@ -121,7 +142,7 @@
       this.ws.send(this.concat(new Uint8Array([retain ? 0x31 : 0x30, ...this.encodeVarLen(tb.length + pb.length)]), tb, pb));
       return true;
     }
-    close() { this.closed = true; this.connected = false; clearTimeout(this.reconnectTimer); clearInterval(this.pingTimer); if (this.ws) { try { this.ws.close(); } catch {} this.ws = null; } }
+    close() { clearTimeout(this.pongDeadline); this.pongDeadline = null; this.closed = true; this.connected = false; clearTimeout(this.reconnectTimer); clearInterval(this.pingTimer); if (this.ws) { try { this.ws.close(); } catch {} this.ws = null; } }
   }
 
   // --- Web Audio ---
@@ -1524,9 +1545,16 @@
   const ROUND_PACKETS = new Set([...TURN_PACKETS, 'perk_pick', 'draft_skip']);
   const PRESENCE_INTERVAL = 8000, PRESENCE_TIMEOUT = 65000;
   const peerSeen = new Map();
-  let presenceTimer;
+  let presenceTimer, relaySearchTimer;
+  function wakeTable() {
+    if (!document.hidden && ui.mode === 'online') mqtt?.checkConnection();
+  }
+  document.addEventListener('visibilitychange', wakeTable);
+  window.addEventListener('pageshow', e => { if (e.persisted) wakeTable(); });
+  window.addEventListener('online', wakeTable);
 
   function closeTransport() {
+    clearTimeout(relaySearchTimer);
     clearInterval(joinRetryTimer); joinRetryTimer = null; clearTimeout(botTimer);
     clearInterval(presenceTimer); peerSeen.clear();
     pendingChoices = {};
@@ -1577,6 +1605,7 @@
 
   function connectOnline(code, asHost, preferredBroker = 0) {
     closeTransport();
+    if (!Number.isInteger(preferredBroker) || !BROKERS[preferredBroker]) preferredBroker = 0;
     ui.mode = 'online'; ui.roomCode = code; ui.isHost = asHost; ui.brokerIdx = preferredBroker; ui.connState = 'connecting';
     syncUrl(code);
 
@@ -1598,7 +1627,25 @@
       BROKERS,
       () => { if (ui.isHost && room) broadcastState(); else sendPacket('join', myPlayerDescriptor()); },
       (topic, text) => handleInbound(topic, text, false),
-      (status, bIdx) => { ui.connState = status; ui.brokerIdx = bIdx; if (status === 'live') syncUrl(code); renderTopbarRoom(); }
+      (status, bIdx) => {
+        clearTimeout(relaySearchTimer);
+        ui.connState = status; ui.brokerIdx = bIdx;
+        if (status === 'live') {
+          syncUrl(code);
+          // A copied link can predate host failover. A healthy relay can
+          // still be the wrong one, so search while the host is silent.
+          if (!asHost && !room && joinAttempt) {
+            const client = mqtt;
+            relaySearchTimer = setTimeout(() => {
+              if (mqtt !== client || room || !joinAttempt || joinAttempt.timedOut) return;
+              joinAttempt.searching = true;
+              renderJoinAttempt();
+              client.restart((bIdx + 1) % BROKERS.length);
+            }, 3800);
+          }
+        }
+        renderTopbarRoom();
+      }
     );
     mqtt.connect([stateTopic(code), eventTopic(code)], preferredBroker);
 
@@ -1614,7 +1661,8 @@
         attempts++;
         sendPacket('join', myPlayerDescriptor());
       };
-      setTimeout(tryJoin, 150);
+      const client = mqtt;
+      setTimeout(() => { if (client === mqtt) tryJoin(); }, 150);
       joinRetryTimer = setInterval(tryJoin, 2400);
     }
     watchOnlinePresence();
@@ -3051,7 +3099,7 @@
     } else {
       el.roomCodeBadge.textContent = ui.roomCode || '—';
       el.copyTag.hidden = false;
-      el.connDot.className = 'status-dot' + (ui.connState === 'live' ? ' is-live' : '');
+      el.connDot.className = 'status-dot' + (ui.connState === 'live' && room ? ' is-live' : '');
       const count = room ? room.players.length : 1;
       el.connLabel.textContent = ui.connState === 'live' ? `Online · ${count}/${MAX_PLAYERS}` : 'Connecting…';
     }
@@ -4378,6 +4426,7 @@
   }
 
   function clearJoinAttempt() {
+    clearTimeout(relaySearchTimer);
     clearTimeout(joinDeadline);
     joinDeadline = null;
     joinAttempt = null;
@@ -4391,7 +4440,8 @@
     el.joinRecovery.hidden = false;
     const heading = timedOut ? 'Couldn’t join the table' : 'Joining table';
     const status = timedOut
-      ? 'No response from the table. Check the code and ask the host if it’s still open, then retry.'
+      ? 'No response yet. Ask the host to bring Deathroll back on screen, check the code, then retry.'
+      : joinAttempt.searching ? 'Checking the other relay. Keep the host’s table open.'
       : 'Waiting for a response from the host.';
     if (el.joinRecoveryTitle.textContent !== heading) el.joinRecoveryTitle.textContent = heading;
     if (el.joinRecoveryStatus.textContent !== status) el.joinRecoveryStatus.textContent = status;
