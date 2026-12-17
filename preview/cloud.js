@@ -304,7 +304,7 @@ window.DeathrollCloud = (() => {
     setInterval(() => { if (!document.hidden && game.canRestore()) changed(game.active(), 0); }, 60000);
     changed(game.active(), 0);
     takeLink();
-    return { panel, changed, switched: () => { clearTimeout(timer); state = told = snoozed = ''; } };
+    return { panel, changed, isOn: (key) => Boolean(key && meta(key)), switched: () => { clearTimeout(timer); state = told = snoozed = ''; } };
   }
   return { init };
 })();

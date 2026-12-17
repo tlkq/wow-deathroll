@@ -1640,8 +1640,17 @@
         heroismIds: ids(o.heroismIds), draftedIds: ids(o.draftedIds), turnIndex: cleanInt(o.turnIndex, 0, players.length - 1, 0),
         rollSeq: cleanInt(o.rollSeq, 0, 1e9, 0), lastRoll: cleanLastRoll(o.lastRoll),
         loserId: cleanId(o.loserId), winnerIds: ids(o.winnerIds)
-      }
+      },
+      lastFinished: cleanFinished(r.lastFinished)
     };
+  }
+  // Only a settled, unvoided round can be paid out late.
+  function cleanFinished(f) {
+    if (!f || typeof f !== 'object') return null;
+    const done = cleanRoom({ ...f, lastFinished: null });
+    if (!done || !done.round.id || !done.round.finished || done.round.voided) return null;
+    delete done.lastFinished;
+    return done;
   }
 
   function makeInitialRoom(code, hostPlayer, ruleset) {
@@ -1921,6 +1930,10 @@
     // Changing the wager before anyone rolls is still the same round, so finished drafts and offers stay put.
     const fresh = room.round.active || room.round.finished;
     const keptDrafts = fresh ? [] : (room.round.draftedIds || []);
+    if (ui.mode === 'online' && room.round.finished && !room.round.voided) {
+      const { lastFinished, ...done } = room;
+      room.lastFinished = JSON.parse(JSON.stringify(done));
+    }
     if (fresh) $('roll-announcement').textContent = '';
     if (ui.mode === 'online' && fresh) fillNextOnlineSeats();
     ui.roundId = fresh ? newRoundId() : room.round.id;
@@ -2121,7 +2134,11 @@
       if (room && incoming.revision && incoming.revision <= room.revision) return;
       const prev = room; room = incoming;
       // Arriving mid-game: show the table as it stands instead of replaying a roll.
-      if (!prev) { ui.roundId = room.round.id; resetRoundFlags(); ui.lastRollSeq = room.round.rollSeq; }
+      if (!prev) {
+        ui.roundId = room.round.id; resetRoundFlags(); ui.lastRollSeq = room.round.rollSeq;
+        settleMissedRound(room.lastFinished);
+        settleMissedRound(room);
+      }
       if (prev && prev.round.id !== room.round.id) {
         clearRoundPrompts();
         if (room.round.voided) appendLog('system', 'Round voided. No wager was paid.');
@@ -2306,9 +2323,23 @@
     ui.settledSeq = lr.seq; saveRun();
   }
 
+  // A guest who reloaded, rejoined, or was away when the host started a
+  // rematch never watched the last roll land. Pay that round out now.
+  function settleMissedRound(done) {
+    if (!done || ui.mode !== 'online' || ui.isHost || !done.round.finished || done.round.voided) return;
+    const acct = activeAccount();
+    if (!acct || !done.players.some((p) => p.id === ui.myPeerId)) return;
+    const seen = [...(acct.settledRounds || []), ...(acct.onlineResults || [])];
+    if (acct.lastRoundId === done.round.id || seen.includes(done.round.id)) return;
+    recordMatchOutcome(done, ui.myPeerId);
+    appendLog('system', 'The last round’s result was added to your record.');
+    afterRoundSaved();
+  }
+
   function applyStateUpdate(snapshot) {
     if (snapshot.round.id && snapshot.round.id !== ui.roundId) {
       flushRoll(); // settle the previous round before its flags are cleared
+      settleMissedRound(snapshot.lastFinished);
       ui.roundId = snapshot.round.id;
       resetRoundFlags();
     }
@@ -2534,6 +2565,9 @@
   });
   // Finish any roll still animating right now, so its result is never dropped.
   function flushRoll() { if (pendingRoll) pendingRoll(); }
+  // iPhone freezes hidden tabs, and a closed tab never finishes its animation.
+  document.addEventListener('visibilitychange', () => { if (document.hidden) flushRoll(); });
+  window.addEventListener('pagehide', flushRoll);
 
   function rollDurationMs(max) {
     if (max <= 2) return 1850;
@@ -2631,10 +2665,28 @@
     rollFallback = setTimeout(finish, duration + 700); // animation frames pause in background tabs
   }
 
+  // --- Save safety ---
+  // Safari can clear a site's storage after about a week away. Ask it to keep
+  // ours, and once a character has some progress, suggest cloud save once.
+  const SAVE_NUDGE_KEY = IS_PREVIEW ? 'wow_deathroll_preview_save_nudge_v1' : 'wow_deathroll_save_nudge_v1';
+  function keepStorage() { try { navigator.storage?.persist?.().catch(() => {}); } catch {} }
+  function afterRoundSaved() {
+    keepStorage();
+    const acct = activeAccount(), key = ui.activeAcctKey;
+    let on = false; try { on = Boolean(cloud?.isOn?.(key)); } catch {}
+    if (!acct || !key || (acct.roundsPlayed || 0) < 3 || on) return;
+    let seen = {}; try { seen = JSON.parse(localStorage.getItem(SAVE_NUDGE_KEY) || '{}') || {}; } catch {}
+    if (seen[key]) return;
+    seen[key] = Date.now();
+    try { localStorage.setItem(SAVE_NUDGE_KEY, JSON.stringify(seen)); } catch {}
+    showToast('Keep your character safe', 'Turn on cloud save', 'Safari can clear saves after a week away. Profile › Account has cloud save and a backup file.');
+  }
+
   // --- Round results ---
   const mySeatId = () => (ui.mode === 'gauntlet' ? 'hero' : ui.mode === 'local' ? 'local_1' : ui.myPeerId);
   function endRound(snapshot) {
     recordMatchOutcome(snapshot, mySeatId());
+    afterRoundSaved();
     // Let the die that did it be seen first.
     const last = snapshot.round.lastRoll;
     if (!dice.on || !last || last.nonRoll) { showOutcome(snapshot); return; }
@@ -4370,7 +4422,7 @@
       }
       const fresh = createAccountRecord(acct.name, acct.cls, '', 'die', 'goldshire');
       fresh.id = acct.id;
-      fresh.pinHash = acct.pinHash; fresh.lastRoundId = acct.lastRoundId;
+      fresh.pinHash = acct.pinHash; fresh.lastRoundId = acct.lastRoundId; fresh.onlineResults = acct.onlineResults;
       Object.keys(CLAIM_REWARDS).forEach((k) => {
         if (acct[k]) {
           fresh[k] = true;
