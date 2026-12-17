@@ -24,291 +24,309 @@
 
 /* Molten Core */
 @supports (width: 1cqh) and (container-type: size) and selector(.cosmetic-bg-stack:has(> .fx-cel-rig)) { :where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-molten body:not(.motion-off)) .cosmetic-bg-stack > .fx-cel-rig-background-molten { display: block; visibility: visible; } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-molten body:not(.motion-off)) .fx-cel-background-molten-1 { animation: cel-background-molten-1 4.667s step-end 0s infinite; }
-@keyframes cel-background-molten-1 { 0% { transform: translateY(0); animation-timing-function: steps(27); } 96.428571%, 100% { transform: translateY(-1512px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-molten body:not(.motion-off)) .fx-cel-background-molten-1 { animation: cel-background-molten-1 3.2s step-end 0s infinite; }
+@keyframes cel-background-molten-1 { 0% { transform: translateY(0); animation-timing-function: steps(39); } 97.5%, 100% { transform: translateY(-3276px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-molten body:not(.motion-off)) .fx-cel-background-molten-2 { animation: cel-background-molten-2 3.2s step-end 0s infinite; }
+@keyframes cel-background-molten-2 { 0% { transform: translateY(0); animation-timing-function: steps(39); } 97.5%, 100% { transform: translateY(-3978px); } }
 /* The Frozen Throne */
 @supports (width: 1cqh) and (container-type: size) and selector(.cosmetic-bg-stack:has(> .fx-cel-rig)) { :where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-frozenthrone body:not(.motion-off)) .cosmetic-bg-stack > .fx-cel-rig-background-frozenthrone { display: block; visibility: visible; } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-frozenthrone body:not(.motion-off)) .fx-cel-background-frozenthrone-1 { animation: cel-background-frozenthrone-1 6.4s step-end 0s infinite; }
-@keyframes cel-background-frozenthrone-1 { 0% { transform: translateY(0); animation-timing-function: steps(31); } 96.875%, 100% { transform: translateY(-5208px); } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-frozenthrone body:not(.motion-off)) .fx-cel-background-frozenthrone-2 { animation: cel-background-frozenthrone-2 6s step-end 0s infinite; }
-@keyframes cel-background-frozenthrone-2 { 0% { transform: translateY(0); animation-timing-function: steps(15); } 93.75%, 100% { transform: translateY(-1260px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-frozenthrone body:not(.motion-off)) .fx-cel-background-frozenthrone-1 { animation: cel-background-frozenthrone-1 3.6s step-end 0s infinite; }
+@keyframes cel-background-frozenthrone-1 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-8742px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-frozenthrone body:not(.motion-off)) .fx-cel-background-frozenthrone-2 { animation: cel-background-frozenthrone-2 3.6s step-end 0s infinite; }
+@keyframes cel-background-frozenthrone-2 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-4324px); } }
 /* Suramar Nighthold */
 @supports (width: 1cqh) and (container-type: size) and selector(.cosmetic-bg-stack:has(> .fx-cel-rig)) { :where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-nighthold body:not(.motion-off)) .cosmetic-bg-stack > .fx-cel-rig-background-nighthold { display: block; visibility: visible; } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-nighthold body:not(.motion-off)) .fx-cel-background-nighthold-1 { animation: cel-background-nighthold-1 4.8s step-end 0s infinite; }
-@keyframes cel-background-nighthold-1 { 0% { transform: translateY(0); animation-timing-function: steps(35); } 97.222222%, 100% { transform: translateY(-1190px); } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-nighthold body:not(.motion-off)) .fx-cel-background-nighthold-2 { animation: cel-background-nighthold-2 10s step-end -2s infinite; }
-@keyframes cel-background-nighthold-2 { 0% { transform: translateY(0); animation-timing-function: steps(29); } 96.666667%, 100% { transform: translateY(-2842px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-nighthold body:not(.motion-off)) .fx-cel-background-nighthold-1 { animation: cel-background-nighthold-1 3.2s step-end 0s infinite; }
+@keyframes cel-background-nighthold-1 { 0% { transform: translateY(0); animation-timing-function: steps(39); } 97.5%, 100% { transform: translateY(-2418px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-nighthold body:not(.motion-off)) .fx-cel-background-nighthold-2 { animation: cel-background-nighthold-2 4s step-end 0s infinite; }
+@keyframes cel-background-nighthold-2 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-5170px); } }
 /* Emerald Nightmare */
 @supports (width: 1cqh) and (container-type: size) and selector(.cosmetic-bg-stack:has(> .fx-cel-rig)) { :where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-nightmare body:not(.motion-off)) .cosmetic-bg-stack > .fx-cel-rig-background-nightmare { display: block; visibility: visible; } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-nightmare body:not(.motion-off)) .fx-cel-background-nightmare-1 { animation: cel-background-nightmare-1 7.2s step-end 0s infinite; }
-@keyframes cel-background-nightmare-1 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-3290px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-nightmare body:not(.motion-off)) .fx-cel-background-nightmare-1 { animation: cel-background-nightmare-1 4s step-end 0s infinite; }
+@keyframes cel-background-nightmare-1 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-4606px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-nightmare body:not(.motion-off)) .fx-cel-background-nightmare-2 { animation: cel-background-nightmare-2 4s step-end 0s infinite; }
+@keyframes cel-background-nightmare-2 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-1880px); } }
 /* Sulfuron Firelands */
 @supports (width: 1cqh) and (container-type: size) and selector(.cosmetic-bg-stack:has(> .fx-cel-rig)) { :where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-firelands body:not(.motion-off)) .cosmetic-bg-stack > .fx-cel-rig-background-firelands { display: block; visibility: visible; } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-firelands body:not(.motion-off)) .fx-cel-background-firelands-1 { animation: cel-background-firelands-1 5.6s step-end 0s infinite; }
-@keyframes cel-background-firelands-1 { 0% { transform: translateY(0); animation-timing-function: steps(27); } 96.428571%, 100% { transform: translateY(-3132px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-firelands body:not(.motion-off)) .fx-cel-background-firelands-1 { animation: cel-background-firelands-1 3.2s step-end 0s infinite; }
+@keyframes cel-background-firelands-1 { 0% { transform: translateY(0); animation-timing-function: steps(39); } 97.5%, 100% { transform: translateY(-4992px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-firelands body:not(.motion-off)) .fx-cel-background-firelands-2 { animation: cel-background-firelands-2 3.2s step-end 0s infinite; }
+@keyframes cel-background-firelands-2 { 0% { transform: translateY(0); animation-timing-function: steps(39); } 97.5%, 100% { transform: translateY(-1560px); } }
 /* Nordrassil World Tree */
 @supports (width: 1cqh) and (container-type: size) and selector(.cosmetic-bg-stack:has(> .fx-cel-rig)) { :where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-nordrassil body:not(.motion-off)) .cosmetic-bg-stack > .fx-cel-rig-background-nordrassil { display: block; visibility: visible; } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-nordrassil body:not(.motion-off)) .fx-cel-background-nordrassil-1 { animation: cel-background-nordrassil-1 6s step-end 0s infinite; }
-@keyframes cel-background-nordrassil-1 { 0% { transform: translateY(0); animation-timing-function: steps(27); } 96.428571%, 100% { transform: translateY(-4374px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-nordrassil body:not(.motion-off)) .fx-cel-background-nordrassil-1 { animation: cel-background-nordrassil-1 3.2s step-end 0s infinite; }
+@keyframes cel-background-nordrassil-1 { 0% { transform: translateY(0); animation-timing-function: steps(39); } 97.5%, 100% { transform: translateY(-7098px); } }
 /* Icecrown Citadel */
 @supports (width: 1cqh) and (container-type: size) and selector(.cosmetic-bg-stack:has(> .fx-cel-rig)) { :where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-icecrown body:not(.motion-off)) .cosmetic-bg-stack > .fx-cel-rig-background-icecrown { display: block; visibility: visible; } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-icecrown body:not(.motion-off)) .fx-cel-background-icecrown-1 { animation: cel-background-icecrown-1 6.4s step-end 0s infinite; }
-@keyframes cel-background-icecrown-1 { 0% { transform: translateY(0); animation-timing-function: steps(23); } 95.833333%, 100% { transform: translateY(-2392px); } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-icecrown body:not(.motion-off)) .fx-cel-background-icecrown-2 { animation: cel-background-icecrown-2 9.6s step-end 0s infinite; }
-@keyframes cel-background-icecrown-2 { 0% { transform: translateY(0); animation-timing-function: steps(23); } 95.833333%, 100% { transform: translateY(-1656px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-icecrown body:not(.motion-off)) .fx-cel-background-icecrown-1 { animation: cel-background-icecrown-1 3.6s step-end 0s infinite; }
+@keyframes cel-background-icecrown-1 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-4794px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-icecrown body:not(.motion-off)) .fx-cel-background-icecrown-2 { animation: cel-background-icecrown-2 4s step-end 0s infinite; }
+@keyframes cel-background-icecrown-2 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-3196px); } }
 /* Goblin Vault */
 @supports (width: 1cqh) and (container-type: size) and selector(.cosmetic-bg-stack:has(> .fx-cel-rig)) { :where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-goblinvault body:not(.motion-off)) .cosmetic-bg-stack > .fx-cel-rig-background-goblinvault { display: block; visibility: visible; } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-goblinvault body:not(.motion-off)) .fx-cel-background-goblinvault-1 { animation: cel-background-goblinvault-1 7s step-end 0s infinite; }
-@keyframes cel-background-goblinvault-1 { 0% { transform: translateY(0); animation-timing-function: steps(19); } 95%, 100% { transform: translateY(-2850px); } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-goblinvault body:not(.motion-off)) .fx-cel-background-goblinvault-2 { animation: cel-background-goblinvault-2 4s step-end 0s infinite; }
-@keyframes cel-background-goblinvault-2 { 0% { transform: translateY(0); animation-timing-function: steps(15); } 93.75%, 100% { transform: translateY(-1230px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-goblinvault body:not(.motion-off)) .fx-cel-background-goblinvault-1 { animation: cel-background-goblinvault-1 3.2s step-end 0s infinite; }
+@keyframes cel-background-goblinvault-1 { 0% { transform: translateY(0); animation-timing-function: steps(39); } 97.5%, 100% { transform: translateY(-6864px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-goblinvault body:not(.motion-off)) .fx-cel-background-goblinvault-2 { animation: cel-background-goblinvault-2 3.2s step-end 0s infinite; }
+@keyframes cel-background-goblinvault-2 { 0% { transform: translateY(0); animation-timing-function: steps(39); } 97.5%, 100% { transform: translateY(-3198px); } }
 /* Sulfuras Forged */
 @supports (width: 1cqh) and (container-type: size) and selector(.cosmetic-bg-stack:has(> .fx-cel-rig)) { :where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-sulfuras body:not(.motion-off)) .cosmetic-bg-stack > .fx-cel-rig-background-sulfuras { display: block; visibility: visible; } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-sulfuras body:not(.motion-off)) .fx-cel-background-sulfuras-1 { animation: cel-background-sulfuras-1 6.4s step-end 0s infinite; }
-@keyframes cel-background-sulfuras-1 { 0% { transform: translateY(0); animation-timing-function: steps(15); } 93.75%, 100% { transform: translateY(-2640px); } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-sulfuras body:not(.motion-off)) .fx-cel-background-sulfuras-2 { animation: cel-background-sulfuras-2 4s step-end 0s infinite; }
-@keyframes cel-background-sulfuras-2 { 0% { transform: translateY(0); animation-timing-function: steps(23); } 95.833333%, 100% { transform: translateY(-3496px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-sulfuras body:not(.motion-off)) .fx-cel-background-sulfuras-1 { animation: cel-background-sulfuras-1 3.2s step-end 0s infinite; }
+@keyframes cel-background-sulfuras-1 { 0% { transform: translateY(0); animation-timing-function: steps(39); } 97.5%, 100% { transform: translateY(-6942px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-sulfuras body:not(.motion-off)) .fx-cel-background-sulfuras-2 { animation: cel-background-sulfuras-2 3.2s step-end 0s infinite; }
+@keyframes cel-background-sulfuras-2 { 0% { transform: translateY(0); animation-timing-function: steps(39); } 97.5%, 100% { transform: translateY(-6162px); } }
 /* Azeroth Eclipse */
 @supports (width: 1cqh) and (container-type: size) and selector(.cosmetic-bg-stack:has(> .fx-cel-rig)) { :where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-eclipse body:not(.motion-off)) .cosmetic-bg-stack > .fx-cel-rig-background-eclipse { display: block; visibility: visible; } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-eclipse body:not(.motion-off)) .fx-cel-background-eclipse-1 { animation: cel-background-eclipse-1 9.6s step-end 0s infinite; }
-@keyframes cel-background-eclipse-1 { 0% { transform: translateY(0); animation-timing-function: steps(23); } 95.833333%, 100% { transform: translateY(-3220px); } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-eclipse body:not(.motion-off)) .fx-cel-background-eclipse-2 { animation: cel-background-eclipse-2 6.4s step-end 0s infinite; }
-@keyframes cel-background-eclipse-2 { 0% { transform: translateY(0); animation-timing-function: steps(15); } 93.75%, 100% { transform: translateY(-1290px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-eclipse body:not(.motion-off)) .fx-cel-background-eclipse-1 { animation: cel-background-eclipse-1 3.2s step-end 0s infinite; }
+@keyframes cel-background-eclipse-1 { 0% { transform: translateY(0); animation-timing-function: steps(39); } 97.5%, 100% { transform: translateY(-5538px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-eclipse body:not(.motion-off)) .fx-cel-background-eclipse-2 { animation: cel-background-eclipse-2 3.2s step-end 0s infinite; }
+@keyframes cel-background-eclipse-2 { 0% { transform: translateY(0); animation-timing-function: steps(39); } 97.5%, 100% { transform: translateY(-2418px); } }
 /* Tomb of Sargeras */
 @supports (width: 1cqh) and (container-type: size) and selector(.cosmetic-bg-stack:has(> .fx-cel-rig)) { :where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-feltomb body:not(.motion-off)) .cosmetic-bg-stack > .fx-cel-rig-background-feltomb { display: block; visibility: visible; } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-feltomb body:not(.motion-off)) .fx-cel-background-feltomb-1 { animation: cel-background-feltomb-1 6.4s step-end 0s infinite; }
-@keyframes cel-background-feltomb-1 { 0% { transform: translateY(0); animation-timing-function: steps(23); } 95.833333%, 100% { transform: translateY(-3496px); } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-feltomb body:not(.motion-off)) .fx-cel-background-feltomb-2 { animation: cel-background-feltomb-2 6s step-end 0s infinite; }
-@keyframes cel-background-feltomb-2 { 0% { transform: translateY(0); animation-timing-function: steps(15); } 93.75%, 100% { transform: translateY(-600px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-feltomb body:not(.motion-off)) .fx-cel-background-feltomb-1 { animation: cel-background-feltomb-1 3.2s step-end 0s infinite; }
+@keyframes cel-background-feltomb-1 { 0% { transform: translateY(0); animation-timing-function: steps(39); } 97.5%, 100% { transform: translateY(-5928px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-feltomb body:not(.motion-off)) .fx-cel-background-feltomb-2 { animation: cel-background-feltomb-2 3.2s step-end 0s infinite; }
+@keyframes cel-background-feltomb-2 { 0% { transform: translateY(0); animation-timing-function: steps(39); } 97.5%, 100% { transform: translateY(-1404px); } }
 /* Sunwell Plateau */
 @supports (width: 1cqh) and (container-type: size) and selector(.cosmetic-bg-stack:has(> .fx-cel-rig)) { :where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-sunwell body:not(.motion-off)) .cosmetic-bg-stack > .fx-cel-rig-background-sunwell { display: block; visibility: visible; } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-sunwell body:not(.motion-off)) .fx-cel-background-sunwell-1 { animation: cel-background-sunwell-1 8s step-end 0s infinite; }
-@keyframes cel-background-sunwell-1 { 0% { transform: translateY(0); animation-timing-function: steps(31); } 96.875%, 100% { transform: translateY(-5580px); } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-sunwell body:not(.motion-off)) .fx-cel-background-sunwell-2 { animation: cel-background-sunwell-2 8s step-end 0s infinite; }
-@keyframes cel-background-sunwell-2 { 0% { transform: translateY(0); animation-timing-function: steps(23); } 95.833333%, 100% { transform: translateY(-690px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-sunwell body:not(.motion-off)) .fx-cel-background-sunwell-1 { animation: cel-background-sunwell-1 3.6s step-end 0s infinite; }
+@keyframes cel-background-sunwell-1 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-8460px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-sunwell body:not(.motion-off)) .fx-cel-background-sunwell-2 { animation: cel-background-sunwell-2 4s step-end 0s infinite; }
+@keyframes cel-background-sunwell-2 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-1457px); } }
 /* Obsidian Dragon Sanctum */
 @supports (width: 1cqh) and (container-type: size) and selector(.cosmetic-bg-stack:has(> .fx-cel-rig)) { :where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-obsidian body:not(.motion-off)) .cosmetic-bg-stack > .fx-cel-rig-background-obsidian { display: block; visibility: visible; } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-obsidian body:not(.motion-off)) .fx-cel-background-obsidian-1 { animation: cel-background-obsidian-1 7s step-end 0s infinite; }
-@keyframes cel-background-obsidian-1 { 0% { transform: translateY(0); animation-timing-function: steps(23); } 95.833333%, 100% { transform: translateY(-1196px); } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-obsidian body:not(.motion-off)) .fx-cel-background-obsidian-2 { animation: cel-background-obsidian-2 5s step-end 0s infinite; }
-@keyframes cel-background-obsidian-2 { 0% { transform: translateY(0); animation-timing-function: steps(23); } 95.833333%, 100% { transform: translateY(-1840px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-obsidian body:not(.motion-off)) .fx-cel-background-obsidian-1 { animation: cel-background-obsidian-1 4s step-end 0s infinite; }
+@keyframes cel-background-obsidian-1 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-2726px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-obsidian body:not(.motion-off)) .fx-cel-background-obsidian-2 { animation: cel-background-obsidian-2 3.6s step-end 0s infinite; }
+@keyframes cel-background-obsidian-2 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-3760px); } }
 /* Throne of Thunder */
 @supports (width: 1cqh) and (container-type: size) and selector(.cosmetic-bg-stack:has(> .fx-cel-rig)) { :where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-thunderisle body:not(.motion-off)) .cosmetic-bg-stack > .fx-cel-rig-background-thunderisle { display: block; visibility: visible; } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-thunderisle body:not(.motion-off)) .fx-cel-background-thunderisle-1 { animation: cel-background-thunderisle-1 9s step-end 0s infinite; }
-@keyframes cel-background-thunderisle-1 { 0% { transform: translateY(0); animation-timing-function: steps(23); } 95.833333%, 100% { transform: translateY(-1794px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-thunderisle body:not(.motion-off)) .fx-cel-background-thunderisle-1 { animation: cel-background-thunderisle-1 4s step-end 0s infinite; }
+@keyframes cel-background-thunderisle-1 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-3666px); } }
 :where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-thunderisle body:not(.motion-off)) .fx-cel-background-thunderisle-2 { animation: cel-background-thunderisle-2 3.2s step-end 0s infinite; }
-@keyframes cel-background-thunderisle-2 { 0% { transform: translateY(0); animation-timing-function: steps(15); } 93.75%, 100% { transform: translateY(-930px); } }
+@keyframes cel-background-thunderisle-2 { 0% { transform: translateY(0); animation-timing-function: steps(39); } 97.5%, 100% { transform: translateY(-2418px); } }
 /* The Maelstrom Abyss */
 @supports (width: 1cqh) and (container-type: size) and selector(.cosmetic-bg-stack:has(> .fx-cel-rig)) { :where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-maelstrom body:not(.motion-off)) .cosmetic-bg-stack > .fx-cel-rig-background-maelstrom { display: block; visibility: visible; } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-maelstrom body:not(.motion-off)) .fx-cel-background-maelstrom-1 { animation: cel-background-maelstrom-1 6s step-end 0s infinite; }
-@keyframes cel-background-maelstrom-1 { 0% { transform: translateY(0); animation-timing-function: steps(19); } 95%, 100% { transform: translateY(-3420px); } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-maelstrom body:not(.motion-off)) .fx-cel-background-maelstrom-2 { animation: cel-background-maelstrom-2 4.8s step-end 0s infinite; }
-@keyframes cel-background-maelstrom-2 { 0% { transform: translateY(0); animation-timing-function: steps(11); } 91.666667%, 100% { transform: translateY(-990px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-maelstrom body:not(.motion-off)) .fx-cel-background-maelstrom-1 { animation: cel-background-maelstrom-1 4s step-end 0s infinite; }
+@keyframes cel-background-maelstrom-1 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-7520px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-maelstrom body:not(.motion-off)) .fx-cel-background-maelstrom-2 { animation: cel-background-maelstrom-2 3.2s step-end 0s infinite; }
+@keyframes cel-background-maelstrom-2 { 0% { transform: translateY(0); animation-timing-function: steps(39); } 97.5%, 100% { transform: translateY(-3510px); } }
 /* Dragon Aspect Spire */
 @supports (width: 1cqh) and (container-type: size) and selector(.cosmetic-bg-stack:has(> .fx-cel-rig)) { :where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-valdrakken body:not(.motion-off)) .cosmetic-bg-stack > .fx-cel-rig-background-valdrakken { display: block; visibility: visible; } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-valdrakken body:not(.motion-off)) .fx-cel-background-valdrakken-1 { animation: cel-background-valdrakken-1 9s step-end 0s infinite; }
-@keyframes cel-background-valdrakken-1 { 0% { transform: translateY(0); animation-timing-function: steps(15); } 93.75%, 100% { transform: translateY(-1200px); } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-valdrakken body:not(.motion-off)) .fx-cel-background-valdrakken-2 { animation: cel-background-valdrakken-2 12s step-end 0s infinite; }
-@keyframes cel-background-valdrakken-2 { 0% { transform: translateY(0); animation-timing-function: steps(19); } 95%, 100% { transform: translateY(-1596px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-valdrakken body:not(.motion-off)) .fx-cel-background-valdrakken-1 { animation: cel-background-valdrakken-1 3.3s step-end 0s infinite; }
+@keyframes cel-background-valdrakken-1 { 0% { transform: translateY(0); animation-timing-function: steps(39); } 97.5%, 100% { transform: translateY(-3120px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-valdrakken body:not(.motion-off)) .fx-cel-background-valdrakken-2 { animation: cel-background-valdrakken-2 3.3s step-end 0s infinite; }
+@keyframes cel-background-valdrakken-2 { 0% { transform: translateY(0); animation-timing-function: steps(39); } 97.5%, 100% { transform: translateY(-2808px); } }
 /* Black Temple */
 @supports (width: 1cqh) and (container-type: size) and selector(.cosmetic-bg-stack:has(> .fx-cel-rig)) { :where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-blacktemple body:not(.motion-off)) .cosmetic-bg-stack > .fx-cel-rig-background-blacktemple { display: block; visibility: visible; } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-blacktemple body:not(.motion-off)) .fx-cel-background-blacktemple-1 { animation: cel-background-blacktemple-1 4.8s step-end 0s infinite; }
-@keyframes cel-background-blacktemple-1 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-2726px); } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-blacktemple body:not(.motion-off)) .fx-cel-background-blacktemple-2 { animation: cel-background-blacktemple-2 4.8s step-end -1.7s infinite; }
-@keyframes cel-background-blacktemple-2 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-3196px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-blacktemple body:not(.motion-off)) .fx-cel-background-blacktemple-1 { animation: cel-background-blacktemple-1 3.2s step-end 0s infinite; }
+@keyframes cel-background-blacktemple-1 { 0% { transform: translateY(0); animation-timing-function: steps(39); } 97.5%, 100% { transform: translateY(-2262px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-blacktemple body:not(.motion-off)) .fx-cel-background-blacktemple-2 { animation: cel-background-blacktemple-2 3.2s step-end 0s infinite; }
+@keyframes cel-background-blacktemple-2 { 0% { transform: translateY(0); animation-timing-function: steps(39); } 97.5%, 100% { transform: translateY(-2652px); } }
 /* Ulduar Titan Forge */
 @supports (width: 1cqh) and (container-type: size) and selector(.cosmetic-bg-stack:has(> .fx-cel-rig)) { :where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-ulduar body:not(.motion-off)) .cosmetic-bg-stack > .fx-cel-rig-background-ulduar { display: block; visibility: visible; } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-ulduar body:not(.motion-off)) .fx-cel-background-ulduar-1 { animation: cel-background-ulduar-1 12s step-end 0s infinite; }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-ulduar body:not(.motion-off)) .fx-cel-background-ulduar-1 { animation: cel-background-ulduar-1 3.6s step-end 0s infinite; }
 @keyframes cel-background-ulduar-1 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-4982px); } }
 /* Naxxramas Dread */
 @supports (width: 1cqh) and (container-type: size) and selector(.cosmetic-bg-stack:has(> .fx-cel-rig)) { :where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-naxxramas body:not(.motion-off)) .cosmetic-bg-stack > .fx-cel-rig-background-naxxramas { display: block; visibility: visible; } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-naxxramas body:not(.motion-off)) .fx-cel-background-naxxramas-1 { animation: cel-background-naxxramas-1 9s step-end 0s infinite; }
-@keyframes cel-background-naxxramas-1 { 0% { transform: translateY(0); animation-timing-function: steps(31); } 96.875%, 100% { transform: translateY(-2790px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-naxxramas body:not(.motion-off)) .fx-cel-background-naxxramas-1 { animation: cel-background-naxxramas-1 4s step-end 0s infinite; }
+@keyframes cel-background-naxxramas-1 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-4136px); } }
 /* Emerald Dream */
 @supports (width: 1cqh) and (container-type: size) and selector(.cosmetic-bg-stack:has(> .fx-cel-rig)) { :where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-emerald body:not(.motion-off)) .cosmetic-bg-stack > .fx-cel-rig-background-emerald { display: block; visibility: visible; } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-emerald body:not(.motion-off)) .fx-cel-background-emerald-1 { animation: cel-background-emerald-1 7.5s step-end 0s infinite; }
-@keyframes cel-background-emerald-1 { 0% { transform: translateY(0); animation-timing-function: steps(29); } 96.666667%, 100% { transform: translateY(-1740px); } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-emerald body:not(.motion-off)) .fx-cel-background-emerald-2 { animation: cel-background-emerald-2 10s step-end 0s infinite; }
-@keyframes cel-background-emerald-2 { 0% { transform: translateY(0); animation-timing-function: steps(23); } 95.833333%, 100% { transform: translateY(-1978px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-emerald body:not(.motion-off)) .fx-cel-background-emerald-1 { animation: cel-background-emerald-1 4s step-end 0s infinite; }
+@keyframes cel-background-emerald-1 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-3384px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-emerald body:not(.motion-off)) .fx-cel-background-emerald-2 { animation: cel-background-emerald-2 4s step-end 0s infinite; }
+@keyframes cel-background-emerald-2 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-4512px); } }
 /* Ahn'Qiraj Gate */
 @supports (width: 1cqh) and (container-type: size) and selector(.cosmetic-bg-stack:has(> .fx-cel-rig)) { :where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-ahnqiraj body:not(.motion-off)) .cosmetic-bg-stack > .fx-cel-rig-background-ahnqiraj { display: block; visibility: visible; } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-ahnqiraj body:not(.motion-off)) .fx-cel-background-ahnqiraj-1 { animation: cel-background-ahnqiraj-1 8s step-end 0s infinite; }
-@keyframes cel-background-ahnqiraj-1 { 0% { transform: translateY(0); animation-timing-function: steps(31); } 96.875%, 100% { transform: translateY(-1736px); } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-ahnqiraj body:not(.motion-off)) .fx-cel-background-ahnqiraj-2 { animation: cel-background-ahnqiraj-2 9.6s step-end 0s infinite; }
-@keyframes cel-background-ahnqiraj-2 { 0% { transform: translateY(0); animation-timing-function: steps(23); } 95.833333%, 100% { transform: translateY(-1748px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-ahnqiraj body:not(.motion-off)) .fx-cel-background-ahnqiraj-1 { animation: cel-background-ahnqiraj-1 4s step-end 0s infinite; }
+@keyframes cel-background-ahnqiraj-1 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-2444px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-ahnqiraj body:not(.motion-off)) .fx-cel-background-ahnqiraj-2 { animation: cel-background-ahnqiraj-2 4s step-end 0s infinite; }
+@keyframes cel-background-ahnqiraj-2 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-3384px); } }
 /* Darkmoon Faire */
 @supports (width: 1cqh) and (container-type: size) and selector(.cosmetic-bg-stack:has(> .fx-cel-rig)) { :where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-darkmoon body:not(.motion-off)) .cosmetic-bg-stack > .fx-cel-rig-background-darkmoon { display: block; visibility: visible; } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-darkmoon body:not(.motion-off)) .fx-cel-background-darkmoon-1 { animation: cel-background-darkmoon-1 7.2s step-end 0s infinite; }
-@keyframes cel-background-darkmoon-1 { 0% { transform: translateY(0); animation-timing-function: steps(23); } 95.833333%, 100% { transform: translateY(-1472px); } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-darkmoon body:not(.motion-off)) .fx-cel-background-darkmoon-2 { animation: cel-background-darkmoon-2 4s step-end 0s infinite; }
-@keyframes cel-background-darkmoon-2 { 0% { transform: translateY(0); animation-timing-function: steps(23); } 95.833333%, 100% { transform: translateY(-1426px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-darkmoon body:not(.motion-off)) .fx-cel-background-darkmoon-1 { animation: cel-background-darkmoon-1 2s step-end 0s infinite; }
+@keyframes cel-background-darkmoon-1 { 0% { transform: translateY(0); animation-timing-function: steps(23); } 95.833333%, 100% { transform: translateY(-1288px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-darkmoon body:not(.motion-off)) .fx-cel-background-darkmoon-2 { animation: cel-background-darkmoon-2 1.8s step-end 0s infinite; }
+@keyframes cel-background-darkmoon-2 { 0% { transform: translateY(0); animation-timing-function: steps(23); } 95.833333%, 100% { transform: translateY(-1150px); } }
 /* Algalon's Planetarium */
 @supports (width: 1cqh) and (container-type: size) and selector(.cosmetic-bg-stack:has(> .fx-cel-rig)) { :where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-celestial body:not(.motion-off)) .cosmetic-bg-stack > .fx-cel-rig-background-celestial { display: block; visibility: visible; } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-celestial body:not(.motion-off)) .fx-cel-background-celestial-1 { animation: cel-background-celestial-1 8s step-end 0s infinite; }
-@keyframes cel-background-celestial-1 { 0% { transform: translateY(0); animation-timing-function: steps(23); } 95.833333%, 100% { transform: translateY(-2024px); } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-celestial body:not(.motion-off)) .fx-cel-background-celestial-2 { animation: cel-background-celestial-2 11s step-end 0.6s infinite; }
-@keyframes cel-background-celestial-2 { 0% { transform: translateY(0); animation-timing-function: steps(21); } 95.454545%, 100% { transform: translateY(-2352px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-celestial body:not(.motion-off)) .fx-cel-background-celestial-1 { animation: cel-background-celestial-1 3.2s step-end 0s infinite; }
+@keyframes cel-background-celestial-1 { 0% { transform: translateY(0); animation-timing-function: steps(39); } 97.5%, 100% { transform: translateY(-3432px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-celestial body:not(.motion-off)) .fx-cel-background-celestial-2 { animation: cel-background-celestial-2 3.2s step-end 0.4s infinite; }
+@keyframes cel-background-celestial-2 { 0% { transform: translateY(0); animation-timing-function: steps(39); } 97.5%, 100% { transform: translateY(-4368px); } }
 /* Brutosaur Night Market */
 @supports (width: 1cqh) and (container-type: size) and selector(.cosmetic-bg-stack:has(> .fx-cel-rig)) { :where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-brutosaur body:not(.motion-off)) .cosmetic-bg-stack > .fx-cel-rig-background-brutosaur { display: block; visibility: visible; } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-brutosaur body:not(.motion-off)) .fx-cel-background-brutosaur-1 { animation: cel-background-brutosaur-1 6.4s step-end 0s infinite; }
-@keyframes cel-background-brutosaur-1 { 0% { transform: translateY(0); animation-timing-function: steps(31); } 96.875%, 100% { transform: translateY(-1736px); } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-brutosaur body:not(.motion-off)) .fx-cel-background-brutosaur-2 { animation: cel-background-brutosaur-2 8.4s step-end 0.9s infinite; }
-@keyframes cel-background-brutosaur-2 { 0% { transform: translateY(0); animation-timing-function: steps(27); } 96.428571%, 100% { transform: translateY(-2214px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-brutosaur body:not(.motion-off)) .fx-cel-background-brutosaur-1 { animation: cel-background-brutosaur-1 3.2s step-end 0s infinite; }
+@keyframes cel-background-brutosaur-1 { 0% { transform: translateY(0); animation-timing-function: steps(39); } 97.5%, 100% { transform: translateY(-1794px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-brutosaur body:not(.motion-off)) .fx-cel-background-brutosaur-2 { animation: cel-background-brutosaur-2 3.2s step-end 0.4s infinite; }
+@keyframes cel-background-brutosaur-2 { 0% { transform: translateY(0); animation-timing-function: steps(39); } 97.5%, 100% { transform: translateY(-3042px); } }
 /* Shattered Argus */
 @supports (width: 1cqh) and (container-type: size) and selector(.cosmetic-bg-stack:has(> .fx-cel-rig)) { :where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-argus body:not(.motion-off)) .cosmetic-bg-stack > .fx-cel-rig-background-argus { display: block; visibility: visible; } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-argus body:not(.motion-off)) .fx-cel-background-argus-1 { animation: cel-background-argus-1 9s step-end 0s infinite; }
-@keyframes cel-background-argus-1 { 0% { transform: translateY(0); animation-timing-function: steps(23); } 95.833333%, 100% { transform: translateY(-2898px); } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-argus body:not(.motion-off)) .fx-cel-background-argus-2 { animation: cel-background-argus-2 12s step-end 0.5s infinite; }
-@keyframes cel-background-argus-2 { 0% { transform: translateY(0); animation-timing-function: steps(23); } 95.833333%, 100% { transform: translateY(-2576px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-argus body:not(.motion-off)) .fx-cel-background-argus-1 { animation: cel-background-argus-1 3.2s step-end 0s infinite; }
+@keyframes cel-background-argus-1 { 0% { transform: translateY(0); animation-timing-function: steps(39); } 97.5%, 100% { transform: translateY(-5148px); } }
 /* Ragnaros Flame */
 :where(:root[data-preview-motion="on"].cosmetic-ready-cel-emblem-flame body:not(.motion-off)) .cosmetic-emblem-stack > .fx-cel-rig-emblem-flame { display: block; visibility: visible; }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-emblem-flame body:not(.motion-off)) .fx-cel-emblem-flame-1 { animation: cel-emblem-flame-1 4s step-end 0s infinite; }
-@keyframes cel-emblem-flame-1 { 0% { transform: translateY(0); animation-timing-function: steps(27); } 96.428571%, 100% { transform: translateY(-3186px); } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-emblem-flame body:not(.motion-off)) .fx-cel-emblem-flame-2 { animation: cel-emblem-flame-2 4s step-end 0s infinite; }
-@keyframes cel-emblem-flame-2 { 0% { transform: translateY(0); animation-timing-function: steps(27); } 96.428571%, 100% { transform: translateY(-2538px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-emblem-flame body:not(.motion-off)) .fx-cel-emblem-flame-1 { animation: cel-emblem-flame-1 3.2s step-end 0s infinite; }
+@keyframes cel-emblem-flame-1 { 0% { transform: translateY(0); animation-timing-function: steps(39); } 97.5%, 100% { transform: translateY(-4602px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-emblem-flame body:not(.motion-off)) .fx-cel-emblem-flame-2 { animation: cel-emblem-flame-2 3.2s step-end 0s infinite; }
+@keyframes cel-emblem-flame-2 { 0% { transform: translateY(0); animation-timing-function: steps(39); } 97.5%, 100% { transform: translateY(-3432px); } }
 /* Runeblade */
 :where(:root[data-preview-motion="on"].cosmetic-ready-cel-emblem-frost body:not(.motion-off)) .cosmetic-emblem-stack > .fx-cel-rig-emblem-frost { display: block; visibility: visible; }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-emblem-frost body:not(.motion-off)) .fx-cel-emblem-frost-1 { animation: cel-emblem-frost-1 6s step-end 0s infinite; }
-@keyframes cel-emblem-frost-1 { 0% { transform: translateY(0); animation-timing-function: steps(29); } 96.666667%, 100% { transform: translateY(-3074px); } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-emblem-frost body:not(.motion-off)) .fx-cel-emblem-frost-2 { animation: cel-emblem-frost-2 6s step-end 0s infinite; }
-@keyframes cel-emblem-frost-2 { 0% { transform: translateY(0); animation-timing-function: steps(29); } 96.666667%, 100% { transform: translateY(-1160px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-emblem-frost body:not(.motion-off)) .fx-cel-emblem-frost-1 { animation: cel-emblem-frost-1 3.6s step-end 0s infinite; }
+@keyframes cel-emblem-frost-1 { 0% { transform: translateY(0); animation-timing-function: steps(43); } 97.727273%, 100% { transform: translateY(-5590px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-emblem-frost body:not(.motion-off)) .fx-cel-emblem-frost-2 { animation: cel-emblem-frost-2 3.6s step-end 0s infinite; }
+@keyframes cel-emblem-frost-2 { 0% { transform: translateY(0); animation-timing-function: steps(43); } 97.727273%, 100% { transform: translateY(-4300px); } }
 /* Dominion Helm */
 :where(:root[data-preview-motion="on"].cosmetic-ready-cel-emblem-helm body:not(.motion-off)) .cosmetic-emblem-stack > .fx-cel-rig-emblem-helm { display: block; visibility: visible; }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-emblem-helm body:not(.motion-off)) .fx-cel-emblem-helm-1 { animation: cel-emblem-helm-1 7.2s step-end 0s infinite; }
-@keyframes cel-emblem-helm-1 { 0% { transform: translateY(0); animation-timing-function: steps(35); } 97.222222%, 100% { transform: translateY(-2030px); } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-emblem-helm body:not(.motion-off)) .fx-cel-emblem-helm-2 { animation: cel-emblem-helm-2 7.2s step-end 0s infinite; }
-@keyframes cel-emblem-helm-2 { 0% { transform: translateY(0); animation-timing-function: steps(35); } 97.222222%, 100% { transform: translateY(-1750px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-emblem-helm body:not(.motion-off)) .fx-cel-emblem-helm-1 { animation: cel-emblem-helm-1 3.6s step-end 0s infinite; }
+@keyframes cel-emblem-helm-1 { 0% { transform: translateY(0); animation-timing-function: steps(43); } 97.727273%, 100% { transform: translateY(-2236px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-emblem-helm body:not(.motion-off)) .fx-cel-emblem-helm-2 { animation: cel-emblem-helm-2 3.6s step-end 0s infinite; }
+@keyframes cel-emblem-helm-2 { 0% { transform: translateY(0); animation-timing-function: steps(43); } 97.727273%, 100% { transform: translateY(-1806px); } }
 /* Lich Sovereign */
 :where(:root[data-preview-motion="on"].cosmetic-ready-cel-emblem-m_coldsnap body:not(.motion-off)) .cosmetic-emblem-stack > .fx-cel-rig-emblem-m_coldsnap { display: block; visibility: visible; }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-emblem-m_coldsnap body:not(.motion-off)) .fx-cel-emblem-m_coldsnap-1 { animation: cel-emblem-m_coldsnap-1 7.5s step-end 0s infinite; }
-@keyframes cel-emblem-m_coldsnap-1 { 0% { transform: translateY(0); animation-timing-function: steps(35); } 97.222222%, 100% { transform: translateY(-3500px); } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-emblem-m_coldsnap body:not(.motion-off)) .fx-cel-emblem-m_coldsnap-2 { animation: cel-emblem-m_coldsnap-2 7.5s step-end 0s infinite; }
-@keyframes cel-emblem-m_coldsnap-2 { 0% { transform: translateY(0); animation-timing-function: steps(35); } 97.222222%, 100% { transform: translateY(-2030px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-emblem-m_coldsnap body:not(.motion-off)) .fx-cel-emblem-m_coldsnap-1 { animation: cel-emblem-m_coldsnap-1 3.6s step-end 0s infinite; }
+@keyframes cel-emblem-m_coldsnap-1 { 0% { transform: translateY(0); animation-timing-function: steps(43); } 97.727273%, 100% { transform: translateY(-4472px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-emblem-m_coldsnap body:not(.motion-off)) .fx-cel-emblem-m_coldsnap-2 { animation: cel-emblem-m_coldsnap-2 3.6s step-end 0s infinite; }
+@keyframes cel-emblem-m_coldsnap-2 { 0% { transform: translateY(0); animation-timing-function: steps(43); } 97.727273%, 100% { transform: translateY(-2322px); } }
 /* Destroyer Fang */
 :where(:root[data-preview-motion="on"].cosmetic-ready-cel-emblem-m_blackwing body:not(.motion-off)) .cosmetic-emblem-stack > .fx-cel-rig-emblem-m_blackwing { display: block; visibility: visible; }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-emblem-m_blackwing body:not(.motion-off)) .fx-cel-emblem-m_blackwing-1 { animation: cel-emblem-m_blackwing-1 7s step-end 0s infinite; }
-@keyframes cel-emblem-m_blackwing-1 { 0% { transform: translateY(0); animation-timing-function: steps(27); } 96.428571%, 100% { transform: translateY(-3240px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-emblem-m_blackwing body:not(.motion-off)) .fx-cel-emblem-m_blackwing-1 { animation: cel-emblem-m_blackwing-1 3.6s step-end 0s infinite; }
+@keyframes cel-emblem-m_blackwing-1 { 0% { transform: translateY(0); animation-timing-function: steps(43); } 97.727273%, 100% { transform: translateY(-2838px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-emblem-m_blackwing body:not(.motion-off)) .fx-cel-emblem-m_blackwing-2 { animation: cel-emblem-m_blackwing-2 3.6s step-end 0s infinite; }
+@keyframes cel-emblem-m_blackwing-2 { 0% { transform: translateY(0); animation-timing-function: steps(43); } 97.727273%, 100% { transform: translateY(-2408px); } }
 /* Old God Sigil */
 :where(:root[data-preview-motion="on"].cosmetic-ready-cel-emblem-m_darkpact body:not(.motion-off)) .cosmetic-emblem-stack > .fx-cel-rig-emblem-m_darkpact { display: block; visibility: visible; }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-emblem-m_darkpact body:not(.motion-off)) .fx-cel-emblem-m_darkpact-1 { animation: cel-emblem-m_darkpact-1 8.4s step-end 0s infinite; }
-@keyframes cel-emblem-m_darkpact-1 { 0% { transform: translateY(0); animation-timing-function: steps(35); } 97.222222%, 100% { transform: translateY(-2590px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-emblem-m_darkpact body:not(.motion-off)) .fx-cel-emblem-m_darkpact-1 { animation: cel-emblem-m_darkpact-1 3.6s step-end 0s infinite; }
+@keyframes cel-emblem-m_darkpact-1 { 0% { transform: translateY(0); animation-timing-function: steps(43); } 97.727273%, 100% { transform: translateY(-3010px); } }
 /* Sovereign Crown */
 :where(:root[data-preview-motion="on"].cosmetic-ready-cel-emblem-m_kings body:not(.motion-off)) .cosmetic-emblem-stack > .fx-cel-rig-emblem-m_kings { display: block; visibility: visible; }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-emblem-m_kings body:not(.motion-off)) .fx-cel-emblem-m_kings-1 { animation: cel-emblem-m_kings-1 8.5s step-end 0s infinite; }
-@keyframes cel-emblem-m_kings-1 { 0% { transform: translateY(0); animation-timing-function: steps(31); } 96.875%, 100% { transform: translateY(-4495px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-emblem-m_kings body:not(.motion-off)) .fx-cel-emblem-m_kings-1 { animation: cel-emblem-m_kings-1 3.3s step-end 0s infinite; }
+@keyframes cel-emblem-m_kings-1 { 0% { transform: translateY(0); animation-timing-function: steps(39); } 97.5%, 100% { transform: translateY(-8658px); } }
 /* Eternal Ankh */
 :where(:root[data-preview-motion="on"].cosmetic-ready-cel-emblem-m_reincarn body:not(.motion-off)) .cosmetic-emblem-stack > .fx-cel-rig-emblem-m_reincarn { display: block; visibility: visible; }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-emblem-m_reincarn body:not(.motion-off)) .fx-cel-emblem-m_reincarn-1 { animation: cel-emblem-m_reincarn-1 9s step-end 0s infinite; }
-@keyframes cel-emblem-m_reincarn-1 { 0% { transform: translateY(0); animation-timing-function: steps(35); } 97.222222%, 100% { transform: translateY(-8715px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-emblem-m_reincarn body:not(.motion-off)) .fx-cel-emblem-m_reincarn-1 { animation: cel-emblem-m_reincarn-1 3.6s step-end 0s infinite; }
+@keyframes cel-emblem-m_reincarn-1 { 0% { transform: translateY(0); animation-timing-function: steps(43); } 97.727273%, 100% { transform: translateY(-10836px); } }
 /* Algalon Astrolabe */
 :where(:root[data-preview-motion="on"].cosmetic-ready-cel-emblem-m_celestial body:not(.motion-off)) .cosmetic-emblem-stack > .fx-cel-rig-emblem-m_celestial { display: block; visibility: visible; }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-emblem-m_celestial body:not(.motion-off)) .fx-cel-emblem-m_celestial-1 { animation: cel-emblem-m_celestial-1 10s step-end 0s infinite; }
-@keyframes cel-emblem-m_celestial-1 { 0% { transform: translateY(0); animation-timing-function: steps(35); } 97.222222%, 100% { transform: translateY(-7315px); } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-emblem-m_celestial body:not(.motion-off)) .fx-cel-emblem-m_celestial-2 { animation: cel-emblem-m_celestial-2 6s step-end 0s infinite; }
-@keyframes cel-emblem-m_celestial-2 { 0% { transform: translateY(0); animation-timing-function: steps(23); } 95.833333%, 100% { transform: translateY(-1357px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-emblem-m_celestial body:not(.motion-off)) .fx-cel-emblem-m_celestial-1 { animation: cel-emblem-m_celestial-1 3.3s step-end 0s infinite; }
+@keyframes cel-emblem-m_celestial-1 { 0% { transform: translateY(0); animation-timing-function: steps(39); } 97.5%, 100% { transform: translateY(-8190px); } }
 /* Brutosaur Medallion */
 :where(:root[data-preview-motion="on"].cosmetic-ready-cel-emblem-m_auctioneer body:not(.motion-off)) .cosmetic-emblem-stack > .fx-cel-rig-emblem-m_auctioneer { display: block; visibility: visible; }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-emblem-m_auctioneer body:not(.motion-off)) .fx-cel-emblem-m_auctioneer-1 { animation: cel-emblem-m_auctioneer-1 10s step-end 0s infinite; }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-emblem-m_auctioneer body:not(.motion-off)) .fx-cel-emblem-m_auctioneer-1 { animation: cel-emblem-m_auctioneer-1 3.3s step-end 0s infinite; }
 @keyframes cel-emblem-m_auctioneer-1 { 0% { transform: translateY(0); animation-timing-function: steps(39); } 97.5%, 100% { transform: translateY(-9906px); } }
 /* Titanforged Relic */
 :where(:root[data-preview-motion="on"].cosmetic-ready-cel-emblem-m_titanforge body:not(.motion-off)) .cosmetic-emblem-stack > .fx-cel-rig-emblem-m_titanforge { display: block; visibility: visible; }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-emblem-m_titanforge body:not(.motion-off)) .fx-cel-emblem-m_titanforge-1 { animation: cel-emblem-m_titanforge-1 4.5s step-end 0s infinite; }
-@keyframes cel-emblem-m_titanforge-1 { 0% { transform: translateY(0); animation-timing-function: steps(15); } 93.75%, 100% { transform: translateY(-1845px); } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-emblem-m_titanforge body:not(.motion-off)) .fx-cel-emblem-m_titanforge-2 { animation: cel-emblem-m_titanforge-2 9s step-end 0s infinite; }
-@keyframes cel-emblem-m_titanforge-2 { 0% { transform: translateY(0); animation-timing-function: steps(31); } 96.875%, 100% { transform: translateY(-6696px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-emblem-m_titanforge body:not(.motion-off)) .fx-cel-emblem-m_titanforge-1 { animation: cel-emblem-m_titanforge-1 3.2s step-end 0s infinite; }
+@keyframes cel-emblem-m_titanforge-1 { 0% { transform: translateY(0); animation-timing-function: steps(39); } 97.5%, 100% { transform: translateY(-5343px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-emblem-m_titanforge body:not(.motion-off)) .fx-cel-emblem-m_titanforge-2 { animation: cel-emblem-m_titanforge-2 3s step-end 0s infinite; }
+@keyframes cel-emblem-m_titanforge-2 { 0% { transform: translateY(0); animation-timing-function: steps(35); } 97.222222%, 100% { transform: translateY(-7665px); } }
 /* Shadowflame Crown */
 :where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-shadowflame body:not(.motion-off)) .cosmetic-border > .fx-cel-window-border-shadowflame { display: block; }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-shadowflame body:not(.motion-off)) .fx-cel-border-shadowflame-1 { animation: cel-border-shadowflame-1 7s step-end 0s infinite; }
-@keyframes cel-border-shadowflame-1 { 0% { transform: translateY(0); animation-timing-function: steps(23); } 95.833333%, 100% { transform: translateY(-95.833333%); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-shadowflame body:not(.motion-off)) .fx-cel-border-shadowflame-1 { animation: cel-border-shadowflame-1 4s step-end 0s infinite; }
+@keyframes cel-border-shadowflame-1 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-97.916667%); } }
 /* Nightfin */
 :where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-nightfin body:not(.motion-off)) .cosmetic-border > .fx-cel-window-border-nightfin { display: block; }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-nightfin body:not(.motion-off)) .fx-cel-border-nightfin-1 { animation: cel-border-nightfin-1 8s step-end 0s infinite; }
-@keyframes cel-border-nightfin-1 { 0% { transform: translateY(0); animation-timing-function: steps(15); } 93.75%, 100% { transform: translateY(-93.75%); } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-nightfin body:not(.motion-off)) .fx-cel-border-nightfin-2 { animation: cel-border-nightfin-2 8s step-end 0s infinite; }
-@keyframes cel-border-nightfin-2 { 0% { transform: translateY(0); animation-timing-function: steps(15); } 93.75%, 100% { transform: translateY(-93.75%); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-nightfin body:not(.motion-off)) .fx-cel-border-nightfin-1 { animation: cel-border-nightfin-1 4s step-end 0s infinite; }
+@keyframes cel-border-nightfin-1 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-97.916667%); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-nightfin body:not(.motion-off)) .fx-cel-border-nightfin-2 { animation: cel-border-nightfin-2 4s step-end 0s infinite; }
+@keyframes cel-border-nightfin-2 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-97.916667%); } }
 /* Sapphire Crest */
 :where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-rare body:not(.motion-off)) .cosmetic-border > .fx-cel-window-border-rare { display: block; }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-rare body:not(.motion-off)) .fx-cel-border-rare-1 { animation: cel-border-rare-1 8s step-end 0s infinite; }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-rare body:not(.motion-off)) .fx-cel-border-rare-1 { animation: cel-border-rare-1 4s step-end 0s infinite; }
 @keyframes cel-border-rare-1 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-97.916667%); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-rare body:not(.motion-off)) .fx-cel-border-rare-2 { animation: cel-border-rare-2 4s step-end -2s infinite; }
+@keyframes cel-border-rare-2 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-97.916667%); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-rare body:not(.motion-off)) .fx-cel-border-rare-3 { animation: cel-border-rare-3 4s step-end 0s infinite; }
+@keyframes cel-border-rare-3 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-97.916667%); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-rare body:not(.motion-off)) .fx-cel-border-rare-4 { animation: cel-border-rare-4 4s step-end -2s infinite; }
+@keyframes cel-border-rare-4 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-97.916667%); } }
 /* Fel-Forged Legion */
 :where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-felflame body:not(.motion-off)) .cosmetic-border > .fx-cel-window-border-felflame { display: block; }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-felflame body:not(.motion-off)) .fx-cel-border-felflame-1 { animation: cel-border-felflame-1 7s step-end 0s infinite; }
-@keyframes cel-border-felflame-1 { 0% { transform: translateY(0); animation-timing-function: steps(39); } 97.5%, 100% { transform: translateY(-97.5%); } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-felflame body:not(.motion-off)) .fx-cel-border-felflame-2 { animation: cel-border-felflame-2 7s step-end -3.5s infinite; }
-@keyframes cel-border-felflame-2 { 0% { transform: translateY(0); animation-timing-function: steps(39); } 97.5%, 100% { transform: translateY(-97.5%); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-felflame body:not(.motion-off)) .fx-cel-border-felflame-1 { animation: cel-border-felflame-1 4s step-end 0s infinite; }
+@keyframes cel-border-felflame-1 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-97.916667%); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-felflame body:not(.motion-off)) .fx-cel-border-felflame-2 { animation: cel-border-felflame-2 4s step-end -1s infinite; }
+@keyframes cel-border-felflame-2 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-97.916667%); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-felflame body:not(.motion-off)) .fx-cel-border-felflame-3 { animation: cel-border-felflame-3 4s step-end -2s infinite; }
+@keyframes cel-border-felflame-3 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-97.916667%); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-felflame body:not(.motion-off)) .fx-cel-border-felflame-4 { animation: cel-border-felflame-4 4s step-end -3s infinite; }
+@keyframes cel-border-felflame-4 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-97.916667%); } }
 /* Kirin Tor Runes */
 :where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-arcane body:not(.motion-off)) .cosmetic-border > .fx-cel-window-border-arcane { display: block; }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-arcane body:not(.motion-off)) .fx-cel-border-arcane-1 { animation: cel-border-arcane-1 8.4s step-end 0s infinite; }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-arcane body:not(.motion-off)) .fx-cel-border-arcane-1 { animation: cel-border-arcane-1 4s step-end 0s infinite; }
 @keyframes cel-border-arcane-1 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-97.916667%); } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-arcane body:not(.motion-off)) .fx-cel-border-arcane-2 { animation: cel-border-arcane-2 8.4s step-end -6.3s infinite; }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-arcane body:not(.motion-off)) .fx-cel-border-arcane-2 { animation: cel-border-arcane-2 4s step-end -3s infinite; }
 @keyframes cel-border-arcane-2 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-97.916667%); } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-arcane body:not(.motion-off)) .fx-cel-border-arcane-3 { animation: cel-border-arcane-3 8.4s step-end -4.2s infinite; }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-arcane body:not(.motion-off)) .fx-cel-border-arcane-3 { animation: cel-border-arcane-3 4s step-end -2s infinite; }
 @keyframes cel-border-arcane-3 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-97.916667%); } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-arcane body:not(.motion-off)) .fx-cel-border-arcane-4 { animation: cel-border-arcane-4 8.4s step-end -2.1s infinite; }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-arcane body:not(.motion-off)) .fx-cel-border-arcane-4 { animation: cel-border-arcane-4 4s step-end -1s infinite; }
 @keyframes cel-border-arcane-4 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-97.916667%); } }
 /* Emerald Dreamweave */
 :where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-emerald body:not(.motion-off)) .cosmetic-border > .fx-cel-window-border-emerald { display: block; }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-emerald body:not(.motion-off)) .fx-cel-border-emerald-1 { animation: cel-border-emerald-1 9s step-end 0s infinite; }
-@keyframes cel-border-emerald-1 { 0% { transform: translateY(0); animation-timing-function: steps(35); } 97.222222%, 100% { transform: translateY(-97.222222%); } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-emerald body:not(.motion-off)) .fx-cel-border-emerald-2 { animation: cel-border-emerald-2 9s step-end 0s infinite; }
-@keyframes cel-border-emerald-2 { 0% { transform: translateY(0); animation-timing-function: steps(35); } 97.222222%, 100% { transform: translateY(-97.222222%); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-emerald body:not(.motion-off)) .fx-cel-border-emerald-1 { animation: cel-border-emerald-1 3.3s step-end 0s infinite; }
+@keyframes cel-border-emerald-1 { 0% { transform: translateY(0); animation-timing-function: steps(39); } 97.5%, 100% { transform: translateY(-97.5%); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-emerald body:not(.motion-off)) .fx-cel-border-emerald-2 { animation: cel-border-emerald-2 3.3s step-end -0.6s infinite; }
+@keyframes cel-border-emerald-2 { 0% { transform: translateY(0); animation-timing-function: steps(39); } 97.5%, 100% { transform: translateY(-97.5%); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-emerald body:not(.motion-off)) .fx-cel-border-emerald-3 { animation: cel-border-emerald-3 3.3s step-end -1.6s infinite; }
+@keyframes cel-border-emerald-3 { 0% { transform: translateY(0); animation-timing-function: steps(39); } 97.5%, 100% { transform: translateY(-97.5%); } }
 /* Frostmourne Ice */
 :where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-frostmourne body:not(.motion-off)) .cosmetic-border > .fx-cel-window-border-frostmourne { display: block; }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-frostmourne body:not(.motion-off)) .fx-cel-border-frostmourne-1 { animation: cel-border-frostmourne-1 9s step-end 0s infinite; }
-@keyframes cel-border-frostmourne-1 { 0% { transform: translateY(0); animation-timing-function: steps(39); } 97.5%, 100% { transform: translateY(-97.5%); } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-frostmourne body:not(.motion-off)) .fx-cel-border-frostmourne-2 { animation: cel-border-frostmourne-2 9s step-end -0.5s infinite; }
-@keyframes cel-border-frostmourne-2 { 0% { transform: translateY(0); animation-timing-function: steps(39); } 97.5%, 100% { transform: translateY(-97.5%); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-frostmourne body:not(.motion-off)) .fx-cel-border-frostmourne-1 { animation: cel-border-frostmourne-1 4s step-end 0s infinite; }
+@keyframes cel-border-frostmourne-1 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-97.916667%); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-frostmourne body:not(.motion-off)) .fx-cel-border-frostmourne-2 { animation: cel-border-frostmourne-2 4s step-end -0.25s infinite; }
+@keyframes cel-border-frostmourne-2 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-97.916667%); } }
 /* Blood Moon Eclipse */
 :where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-bloodmoon body:not(.motion-off)) .cosmetic-border > .fx-cel-window-border-bloodmoon { display: block; }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-bloodmoon body:not(.motion-off)) .fx-cel-border-bloodmoon-1 { animation: cel-border-bloodmoon-1 8.9s step-end 0s infinite; }
-@keyframes cel-border-bloodmoon-1 { 0% { transform: translateY(0); animation-timing-function: steps(29); } 96.666667%, 100% { transform: translateY(-96.666667%); } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-bloodmoon body:not(.motion-off)) .fx-cel-border-bloodmoon-2 { animation: cel-border-bloodmoon-2 8.9s step-end 0s infinite; }
-@keyframes cel-border-bloodmoon-2 { 0% { transform: translateY(0); animation-timing-function: steps(29); } 96.666667%, 100% { transform: translateY(-96.666667%); } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-bloodmoon body:not(.motion-off)) .fx-cel-border-bloodmoon-3 { animation: cel-border-bloodmoon-3 8.9s step-end 0s infinite; }
-@keyframes cel-border-bloodmoon-3 { 0% { transform: translateY(0); animation-timing-function: steps(29); } 96.666667%, 100% { transform: translateY(-96.666667%); } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-bloodmoon body:not(.motion-off)) .fx-cel-border-bloodmoon-4 { animation: cel-border-bloodmoon-4 8.9s step-end 0s infinite; }
-@keyframes cel-border-bloodmoon-4 { 0% { transform: translateY(0); animation-timing-function: steps(29); } 96.666667%, 100% { transform: translateY(-96.666667%); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-bloodmoon body:not(.motion-off)) .fx-cel-border-bloodmoon-1 { animation: cel-border-bloodmoon-1 4s step-end 0s infinite; }
+@keyframes cel-border-bloodmoon-1 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-97.916667%); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-bloodmoon body:not(.motion-off)) .fx-cel-border-bloodmoon-2 { animation: cel-border-bloodmoon-2 4s step-end 0s infinite; }
+@keyframes cel-border-bloodmoon-2 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-97.916667%); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-bloodmoon body:not(.motion-off)) .fx-cel-border-bloodmoon-3 { animation: cel-border-bloodmoon-3 4s step-end 0s infinite; }
+@keyframes cel-border-bloodmoon-3 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-97.916667%); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-bloodmoon body:not(.motion-off)) .fx-cel-border-bloodmoon-4 { animation: cel-border-bloodmoon-4 4s step-end 0s infinite; }
+@keyframes cel-border-bloodmoon-4 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-97.916667%); } }
 /* Black Dragonflight */
 :where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-obsidian body:not(.motion-off)) .cosmetic-border > .fx-cel-window-border-obsidian { display: block; }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-obsidian body:not(.motion-off)) .fx-cel-border-obsidian-1 { animation: cel-border-obsidian-1 9.3s step-end 0s infinite; }
-@keyframes cel-border-obsidian-1 { 0% { transform: translateY(0); animation-timing-function: steps(39); } 97.5%, 100% { transform: translateY(-97.5%); } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-obsidian body:not(.motion-off)) .fx-cel-border-obsidian-2 { animation: cel-border-obsidian-2 9.3s step-end 0s infinite; }
-@keyframes cel-border-obsidian-2 { 0% { transform: translateY(0); animation-timing-function: steps(39); } 97.5%, 100% { transform: translateY(-97.5%); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-obsidian body:not(.motion-off)) .fx-cel-border-obsidian-1 { animation: cel-border-obsidian-1 4s step-end 0s infinite; }
+@keyframes cel-border-obsidian-1 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-97.916667%); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-obsidian body:not(.motion-off)) .fx-cel-border-obsidian-2 { animation: cel-border-obsidian-2 4s step-end -1.6s infinite; }
+@keyframes cel-border-obsidian-2 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-97.916667%); } }
 /* Sunwell Radiant */
 :where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-sunwell body:not(.motion-off)) .cosmetic-border > .fx-cel-window-border-sunwell { display: block; }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-sunwell body:not(.motion-off)) .fx-cel-border-sunwell-1 { animation: cel-border-sunwell-1 9s step-end 0s infinite; }
-@keyframes cel-border-sunwell-1 { 0% { transform: translateY(0); animation-timing-function: steps(23); } 95.833333%, 100% { transform: translateY(-95.833333%); } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-sunwell body:not(.motion-off)) .fx-cel-border-sunwell-2 { animation: cel-border-sunwell-2 9s step-end 0s infinite; }
-@keyframes cel-border-sunwell-2 { 0% { transform: translateY(0); animation-timing-function: steps(23); } 95.833333%, 100% { transform: translateY(-95.833333%); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-sunwell body:not(.motion-off)) .fx-cel-border-sunwell-1 { animation: cel-border-sunwell-1 4s step-end 0s infinite; }
+@keyframes cel-border-sunwell-1 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-97.916667%); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-sunwell body:not(.motion-off)) .fx-cel-border-sunwell-2 { animation: cel-border-sunwell-2 4s step-end 0s infinite; }
+@keyframes cel-border-sunwell-2 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-97.916667%); } }
 /* Sulfuras Gold */
 :where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-legendary body:not(.motion-off)) .cosmetic-border > .fx-cel-window-border-legendary { display: block; }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-legendary body:not(.motion-off)) .fx-cel-border-legendary-1 { animation: cel-border-legendary-1 6.4s step-end 0s infinite; }
-@keyframes cel-border-legendary-1 { 0% { transform: translateY(0); animation-timing-function: steps(23); } 95.833333%, 100% { transform: translateY(-95.833333%); } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-legendary body:not(.motion-off)) .fx-cel-border-legendary-2 { animation: cel-border-legendary-2 6.4s step-end 0s infinite; }
-@keyframes cel-border-legendary-2 { 0% { transform: translateY(0); animation-timing-function: steps(23); } 95.833333%, 100% { transform: translateY(-95.833333%); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-legendary body:not(.motion-off)) .fx-cel-border-legendary-1 { animation: cel-border-legendary-1 4s step-end 0s infinite; }
+@keyframes cel-border-legendary-1 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-97.916667%); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-legendary body:not(.motion-off)) .fx-cel-border-legendary-2 { animation: cel-border-legendary-2 4s step-end 2s infinite; }
+@keyframes cel-border-legendary-2 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-97.916667%); } }
 /* Old God Void */
 :where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-voidwhisper body:not(.motion-off)) .cosmetic-border > .fx-cel-window-border-voidwhisper { display: block; }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-voidwhisper body:not(.motion-off)) .fx-cel-border-voidwhisper-1 { animation: cel-border-voidwhisper-1 9.6s step-end 0s infinite; }
-@keyframes cel-border-voidwhisper-1 { 0% { transform: translateY(0); animation-timing-function: steps(19); } 95%, 100% { transform: translateY(-95%); } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-voidwhisper body:not(.motion-off)) .fx-cel-border-voidwhisper-2 { animation: cel-border-voidwhisper-2 9.6s step-end 0s infinite; }
-@keyframes cel-border-voidwhisper-2 { 0% { transform: translateY(0); animation-timing-function: steps(19); } 95%, 100% { transform: translateY(-95%); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-voidwhisper body:not(.motion-off)) .fx-cel-border-voidwhisper-1 { animation: cel-border-voidwhisper-1 4s step-end 0s infinite; }
+@keyframes cel-border-voidwhisper-1 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-97.916667%); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-voidwhisper body:not(.motion-off)) .fx-cel-border-voidwhisper-2 { animation: cel-border-voidwhisper-2 4s step-end 0s infinite; }
+@keyframes cel-border-voidwhisper-2 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-97.916667%); } }
 /* Algalon Celestial */
 :where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-celestial body:not(.motion-off)) .cosmetic-border > .fx-cel-window-border-celestial { display: block; }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-celestial body:not(.motion-off)) .fx-cel-border-celestial-1 { animation: cel-border-celestial-1 10s step-end 0s infinite; }
-@keyframes cel-border-celestial-1 { 0% { transform: translateY(0); animation-timing-function: steps(19); } 95%, 100% { transform: translateY(-95%); } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-celestial body:not(.motion-off)) .fx-cel-border-celestial-2 { animation: cel-border-celestial-2 10s step-end 0s infinite; }
-@keyframes cel-border-celestial-2 { 0% { transform: translateY(0); animation-timing-function: steps(19); } 95%, 100% { transform: translateY(-95%); } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-celestial body:not(.motion-off)) .fx-cel-border-celestial-3 { animation: cel-border-celestial-3 10s step-end 0s infinite; }
-@keyframes cel-border-celestial-3 { 0% { transform: translateY(0); animation-timing-function: steps(19); } 95%, 100% { transform: translateY(-95%); } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-celestial body:not(.motion-off)) .fx-cel-border-celestial-4 { animation: cel-border-celestial-4 10s step-end 0s infinite; }
-@keyframes cel-border-celestial-4 { 0% { transform: translateY(0); animation-timing-function: steps(19); } 95%, 100% { transform: translateY(-95%); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-celestial body:not(.motion-off)) .fx-cel-border-celestial-1 { animation: cel-border-celestial-1 4s step-end 0s infinite; }
+@keyframes cel-border-celestial-1 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-97.916667%); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-celestial body:not(.motion-off)) .fx-cel-border-celestial-2 { animation: cel-border-celestial-2 4s step-end 0s infinite; }
+@keyframes cel-border-celestial-2 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-97.916667%); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-celestial body:not(.motion-off)) .fx-cel-border-celestial-3 { animation: cel-border-celestial-3 4s step-end 2s infinite; }
+@keyframes cel-border-celestial-3 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-97.916667%); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-celestial body:not(.motion-off)) .fx-cel-border-celestial-4 { animation: cel-border-celestial-4 4s step-end 2s infinite; }
+@keyframes cel-border-celestial-4 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-97.916667%); } }
 /* Grand Tavern Sovereign */
 :where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-tavernking body:not(.motion-off)) .cosmetic-border > .fx-cel-window-border-tavernking { display: block; }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-tavernking body:not(.motion-off)) .fx-cel-border-tavernking-1 { animation: cel-border-tavernking-1 5.2s step-end 0s infinite; }
-@keyframes cel-border-tavernking-1 { 0% { transform: translateY(0); animation-timing-function: steps(15); } 93.75%, 100% { transform: translateY(-93.75%); } }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-tavernking body:not(.motion-off)) .fx-cel-border-tavernking-2 { animation: cel-border-tavernking-2 5.2s step-end 0s infinite; }
-@keyframes cel-border-tavernking-2 { 0% { transform: translateY(0); animation-timing-function: steps(15); } 93.75%, 100% { transform: translateY(-93.75%); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-tavernking body:not(.motion-off)) .fx-cel-border-tavernking-1 { animation: cel-border-tavernking-1 4s step-end 0s infinite; }
+@keyframes cel-border-tavernking-1 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-97.916667%); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-tavernking body:not(.motion-off)) .fx-cel-border-tavernking-2 { animation: cel-border-tavernking-2 4s step-end 0s infinite; }
+@keyframes cel-border-tavernking-2 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-97.916667%); } }
 /* Gilded Brutosaur */
 :where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-brutosaur body:not(.motion-off)) .cosmetic-border > .fx-cel-window-border-brutosaur { display: block; }
-:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-brutosaur body:not(.motion-off)) .fx-cel-border-brutosaur-1 { animation: cel-border-brutosaur-1 7.2s step-end 0s infinite; }
-@keyframes cel-border-brutosaur-1 { 0% { transform: translateY(0); animation-timing-function: steps(23); } 95.833333%, 100% { transform: translateY(-95.833333%); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-brutosaur body:not(.motion-off)) .fx-cel-border-brutosaur-1 { animation: cel-border-brutosaur-1 4s step-end 0s infinite; }
+@keyframes cel-border-brutosaur-1 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-97.916667%); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-brutosaur body:not(.motion-off)) .fx-cel-border-brutosaur-2 { animation: cel-border-brutosaur-2 4s step-end 0s infinite; }
+@keyframes cel-border-brutosaur-2 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-97.916667%); } }

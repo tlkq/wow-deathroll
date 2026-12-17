@@ -31,12 +31,22 @@ window.DR_COSMETIC_MANIFEST = {
       "cels": [
         {
           "src": "backgrounds/molten/cels-1.webp",
-          "x": 596,
-          "y": 154,
-          "w": 308,
-          "h": 56,
-          "frames": 28,
-          "dur": 4.667,
+          "x": 590,
+          "y": 150,
+          "w": 320,
+          "h": 84,
+          "frames": 40,
+          "dur": 3.2,
+          "delay": 0.0
+        },
+        {
+          "src": "backgrounds/molten/cels-2.webp",
+          "x": 1036,
+          "y": 36,
+          "w": 180,
+          "h": 102,
+          "frames": 40,
+          "dur": 3.2,
           "delay": 0.0
         }
       ]
@@ -50,22 +60,22 @@ window.DR_COSMETIC_MANIFEST = {
       "cels": [
         {
           "src": "backgrounds/frozenthrone/cels-1.webp",
-          "x": 836,
+          "x": 828,
           "y": 0,
-          "w": 176,
-          "h": 168,
-          "frames": 32,
-          "dur": 6.4,
+          "w": 190,
+          "h": 186,
+          "frames": 48,
+          "dur": 3.6,
           "delay": 0.0
         },
         {
           "src": "backgrounds/frozenthrone/cels-2.webp",
           "x": 704,
-          "y": 74,
-          "w": 72,
-          "h": 84,
-          "frames": 16,
-          "dur": 6.0,
+          "y": 70,
+          "w": 62,
+          "h": 92,
+          "frames": 48,
+          "dur": 3.6,
           "delay": 0.0
         }
       ]
@@ -80,23 +90,23 @@ window.DR_COSMETIC_MANIFEST = {
       "cels": [
         {
           "src": "backgrounds/nighthold/cels-1.webp",
-          "x": 674,
-          "y": 118,
-          "w": 116,
-          "h": 34,
-          "frames": 36,
-          "dur": 4.8,
+          "x": 678,
+          "y": 96,
+          "w": 108,
+          "h": 62,
+          "frames": 40,
+          "dur": 3.2,
           "delay": 0.0
         },
         {
           "src": "backgrounds/nighthold/cels-2.webp",
-          "x": 876,
-          "y": 6,
-          "w": 300,
-          "h": 98,
-          "frames": 30,
-          "dur": 10.0,
-          "delay": -2.0
+          "x": 836,
+          "y": 12,
+          "w": 292,
+          "h": 110,
+          "frames": 48,
+          "dur": 4.0,
+          "delay": 0.0
         }
       ]
     },
@@ -135,12 +145,22 @@ window.DR_COSMETIC_MANIFEST = {
       "cels": [
         {
           "src": "backgrounds/nightmare/cels-1.webp",
-          "x": 676,
-          "y": 96,
-          "w": 118,
-          "h": 70,
+          "x": 672,
+          "y": 74,
+          "w": 150,
+          "h": 98,
           "frames": 48,
-          "dur": 7.2,
+          "dur": 4.0,
+          "delay": 0.0
+        },
+        {
+          "src": "backgrounds/nightmare/cels-2.webp",
+          "x": 648,
+          "y": 216,
+          "w": 156,
+          "h": 40,
+          "frames": 48,
+          "dur": 4.0,
           "delay": 0.0
         }
       ]
@@ -155,12 +175,22 @@ window.DR_COSMETIC_MANIFEST = {
       "cels": [
         {
           "src": "backgrounds/firelands/cels-1.webp",
-          "x": 630,
+          "x": 612,
           "y": 0,
-          "w": 220,
-          "h": 116,
-          "frames": 28,
-          "dur": 5.6,
+          "w": 266,
+          "h": 128,
+          "frames": 40,
+          "dur": 3.2,
+          "delay": 0.0
+        },
+        {
+          "src": "backgrounds/firelands/cels-2.webp",
+          "x": 721,
+          "y": 105,
+          "w": 36,
+          "h": 40,
+          "frames": 40,
+          "dur": 3.2,
           "delay": 0.0
         }
       ]
@@ -174,12 +204,12 @@ window.DR_COSMETIC_MANIFEST = {
       "cels": [
         {
           "src": "backgrounds/nordrassil/cels-1.webp",
-          "x": 684,
-          "y": 44,
-          "w": 112,
-          "h": 162,
-          "frames": 28,
-          "dur": 6.0,
+          "x": 666,
+          "y": 14,
+          "w": 148,
+          "h": 182,
+          "frames": 40,
+          "dur": 3.2,
           "delay": 0.0
         }
       ]
@@ -194,22 +224,22 @@ window.DR_COSMETIC_MANIFEST = {
       "cels": [
         {
           "src": "backgrounds/icecrown/cels-1.webp",
-          "x": 706,
-          "y": 54,
-          "w": 68,
-          "h": 104,
-          "frames": 24,
-          "dur": 6.4,
+          "x": 710,
+          "y": 58,
+          "w": 62,
+          "h": 102,
+          "frames": 48,
+          "dur": 3.6,
           "delay": 0.0
         },
         {
           "src": "backgrounds/icecrown/cels-2.webp",
-          "x": 800,
+          "x": 826,
           "y": 0,
-          "w": 240,
-          "h": 72,
-          "frames": 24,
-          "dur": 9.6,
+          "w": 206,
+          "h": 68,
+          "frames": 48,
+          "dur": 4.0,
           "delay": 0.0
         }
       ]
@@ -224,22 +254,22 @@ window.DR_COSMETIC_MANIFEST = {
       "cels": [
         {
           "src": "backgrounds/goblinvault/cels-1.webp",
-          "x": 764,
-          "y": 60,
-          "w": 104,
-          "h": 150,
-          "frames": 20,
-          "dur": 7.0,
+          "x": 760,
+          "y": 62,
+          "w": 112,
+          "h": 176,
+          "frames": 40,
+          "dur": 3.2,
           "delay": 0.0
         },
         {
           "src": "backgrounds/goblinvault/cels-2.webp",
           "x": 508,
           "y": 26,
-          "w": 60,
+          "w": 62,
           "h": 82,
-          "frames": 16,
-          "dur": 4.0,
+          "frames": 40,
+          "dur": 3.2,
           "delay": 0.0
         }
       ]
@@ -253,22 +283,22 @@ window.DR_COSMETIC_MANIFEST = {
       "cels": [
         {
           "src": "backgrounds/sulfuras/cels-1.webp",
-          "x": 562,
+          "x": 560,
           "y": 30,
-          "w": 106,
-          "h": 176,
-          "frames": 16,
-          "dur": 6.4,
+          "w": 110,
+          "h": 178,
+          "frames": 40,
+          "dur": 3.2,
           "delay": 0.0
         },
         {
           "src": "backgrounds/sulfuras/cels-2.webp",
-          "x": 1134,
-          "y": 40,
-          "w": 92,
-          "h": 152,
-          "frames": 24,
-          "dur": 4.0,
+          "x": 1136,
+          "y": 38,
+          "w": 88,
+          "h": 158,
+          "frames": 40,
+          "dur": 3.2,
           "delay": 0.0
         }
       ]
@@ -283,22 +313,22 @@ window.DR_COSMETIC_MANIFEST = {
       "cels": [
         {
           "src": "backgrounds/eclipse/cels-1.webp",
-          "x": 636,
+          "x": 640,
           "y": 0,
-          "w": 204,
-          "h": 140,
-          "frames": 24,
-          "dur": 9.6,
+          "w": 196,
+          "h": 142,
+          "frames": 40,
+          "dur": 3.2,
           "delay": 0.0
         },
         {
           "src": "backgrounds/eclipse/cels-2.webp",
-          "x": 764,
-          "y": 170,
-          "w": 236,
-          "h": 86,
-          "frames": 16,
-          "dur": 6.4,
+          "x": 656,
+          "y": 152,
+          "w": 208,
+          "h": 62,
+          "frames": 40,
+          "dur": 3.2,
           "delay": 0.0
         }
       ]
@@ -313,22 +343,22 @@ window.DR_COSMETIC_MANIFEST = {
       "cels": [
         {
           "src": "backgrounds/feltomb/cels-1.webp",
-          "x": 682,
-          "y": 18,
-          "w": 136,
+          "x": 684,
+          "y": 20,
+          "w": 132,
           "h": 152,
-          "frames": 24,
-          "dur": 6.4,
+          "frames": 40,
+          "dur": 3.2,
           "delay": 0.0
         },
         {
           "src": "backgrounds/feltomb/cels-2.webp",
           "x": 676,
-          "y": 176,
+          "y": 180,
           "w": 112,
-          "h": 40,
-          "frames": 16,
-          "dur": 6.0,
+          "h": 36,
+          "frames": 40,
+          "dur": 3.2,
           "delay": 0.0
         }
       ]
@@ -514,22 +544,22 @@ window.DR_COSMETIC_MANIFEST = {
       "cels": [
         {
           "src": "backgrounds/sunwell/cels-1.webp",
-          "x": 696,
+          "x": 704,
           "y": 0,
-          "w": 84,
+          "w": 70,
           "h": 180,
-          "frames": 32,
-          "dur": 8.0,
+          "frames": 48,
+          "dur": 3.6,
           "delay": 0.0
         },
         {
           "src": "backgrounds/sunwell/cels-2.webp",
-          "x": 624,
-          "y": 180,
-          "w": 228,
-          "h": 30,
-          "frames": 24,
-          "dur": 8.0,
+          "x": 636,
+          "y": 179,
+          "w": 206,
+          "h": 31,
+          "frames": 48,
+          "dur": 4.0,
           "delay": 0.0
         }
       ]
@@ -544,22 +574,22 @@ window.DR_COSMETIC_MANIFEST = {
       "cels": [
         {
           "src": "backgrounds/obsidian/cels-1.webp",
-          "x": 598,
-          "y": 158,
-          "w": 332,
-          "h": 52,
-          "frames": 24,
-          "dur": 7.0,
+          "x": 596,
+          "y": 156,
+          "w": 290,
+          "h": 58,
+          "frames": 48,
+          "dur": 4.0,
           "delay": 0.0
         },
         {
           "src": "backgrounds/obsidian/cels-2.webp",
-          "x": 938,
+          "x": 916,
           "y": 176,
-          "w": 144,
+          "w": 148,
           "h": 80,
-          "frames": 24,
-          "dur": 5.0,
+          "frames": 48,
+          "dur": 3.6,
           "delay": 0.0
         }
       ]
@@ -578,17 +608,17 @@ window.DR_COSMETIC_MANIFEST = {
           "y": 0,
           "w": 316,
           "h": 78,
-          "frames": 24,
-          "dur": 9.0,
+          "frames": 48,
+          "dur": 4.0,
           "delay": 0.0
         },
         {
           "src": "backgrounds/thunderisle/cels-2.webp",
-          "x": 598,
-          "y": 184,
-          "w": 246,
+          "x": 600,
+          "y": 185,
+          "w": 232,
           "h": 62,
-          "frames": 16,
+          "frames": 40,
           "dur": 3.2,
           "delay": 0.0
         }
@@ -604,12 +634,12 @@ window.DR_COSMETIC_MANIFEST = {
       "cels": [
         {
           "src": "backgrounds/maelstrom/cels-1.webp",
-          "x": 626,
-          "y": 62,
-          "w": 208,
-          "h": 180,
-          "frames": 20,
-          "dur": 6.0,
+          "x": 644,
+          "y": 74,
+          "w": 176,
+          "h": 160,
+          "frames": 48,
+          "dur": 4.0,
           "delay": 0.0
         },
         {
@@ -618,8 +648,8 @@ window.DR_COSMETIC_MANIFEST = {
           "y": 126,
           "w": 88,
           "h": 90,
-          "frames": 12,
-          "dur": 4.8,
+          "frames": 40,
+          "dur": 3.2,
           "delay": 0.0
         }
       ]
@@ -634,22 +664,22 @@ window.DR_COSMETIC_MANIFEST = {
       "cels": [
         {
           "src": "backgrounds/valdrakken/cels-1.webp",
-          "x": 624,
-          "y": 26,
-          "w": 222,
+          "x": 628,
+          "y": 24,
+          "w": 212,
           "h": 80,
-          "frames": 16,
-          "dur": 9.0,
+          "frames": 40,
+          "dur": 3.3,
           "delay": 0.0
         },
         {
           "src": "backgrounds/valdrakken/cels-2.webp",
-          "x": 902,
-          "y": 0,
-          "w": 170,
-          "h": 84,
-          "frames": 20,
-          "dur": 12.0,
+          "x": 840,
+          "y": 56,
+          "w": 76,
+          "h": 72,
+          "frames": 40,
+          "dur": 3.3,
           "delay": 0.0
         }
       ]
@@ -663,23 +693,23 @@ window.DR_COSMETIC_MANIFEST = {
       "cels": [
         {
           "src": "backgrounds/blacktemple/cels-1.webp",
-          "x": 668,
-          "y": 94,
-          "w": 48,
+          "x": 670,
+          "y": 96,
+          "w": 46,
           "h": 58,
-          "frames": 48,
-          "dur": 4.8,
+          "frames": 40,
+          "dur": 3.2,
           "delay": 0.0
         },
         {
           "src": "backgrounds/blacktemple/cels-2.webp",
-          "x": 759,
-          "y": 84,
-          "w": 48,
+          "x": 760,
+          "y": 86,
+          "w": 46,
           "h": 68,
-          "frames": 48,
-          "dur": 4.8,
-          "delay": -1.7
+          "frames": 40,
+          "dur": 3.2,
+          "delay": 0.0
         }
       ]
     },
@@ -705,7 +735,7 @@ window.DR_COSMETIC_MANIFEST = {
           "w": 108,
           "h": 106,
           "frames": 48,
-          "dur": 12.0,
+          "dur": 3.6,
           "delay": 0.0
         }
       ]
@@ -719,12 +749,12 @@ window.DR_COSMETIC_MANIFEST = {
       "cels": [
         {
           "src": "backgrounds/naxxramas/cels-1.webp",
-          "x": 650,
-          "y": 126,
-          "w": 280,
-          "h": 90,
-          "frames": 32,
-          "dur": 9.0,
+          "x": 660,
+          "y": 130,
+          "w": 300,
+          "h": 88,
+          "frames": 48,
+          "dur": 4.0,
           "delay": 0.0
         }
       ]
@@ -738,22 +768,22 @@ window.DR_COSMETIC_MANIFEST = {
       "cels": [
         {
           "src": "backgrounds/emerald/cels-1.webp",
-          "x": 752,
-          "y": 88,
-          "w": 92,
-          "h": 60,
-          "frames": 30,
-          "dur": 7.5,
+          "x": 736,
+          "y": 68,
+          "w": 98,
+          "h": 72,
+          "frames": 48,
+          "dur": 4.0,
           "delay": 0.0
         },
         {
           "src": "backgrounds/emerald/cels-2.webp",
-          "x": 862,
-          "y": 12,
-          "w": 150,
-          "h": 86,
-          "frames": 24,
-          "dur": 10.0,
+          "x": 840,
+          "y": 8,
+          "w": 196,
+          "h": 96,
+          "frames": 48,
+          "dur": 4.0,
           "delay": 0.0
         }
       ]
@@ -767,22 +797,22 @@ window.DR_COSMETIC_MANIFEST = {
       "cels": [
         {
           "src": "backgrounds/ahnqiraj/cels-1.webp",
-          "x": 768,
-          "y": 138,
-          "w": 250,
-          "h": 56,
-          "frames": 32,
-          "dur": 8.0,
+          "x": 662,
+          "y": 140,
+          "w": 400,
+          "h": 52,
+          "frames": 48,
+          "dur": 4.0,
           "delay": 0.0
         },
         {
           "src": "backgrounds/ahnqiraj/cels-2.webp",
-          "x": 700,
-          "y": 88,
-          "w": 74,
-          "h": 76,
-          "frames": 24,
-          "dur": 9.6,
+          "x": 702,
+          "y": 90,
+          "w": 70,
+          "h": 72,
+          "frames": 48,
+          "dur": 4.0,
           "delay": 0.0
         }
       ]
@@ -796,22 +826,22 @@ window.DR_COSMETIC_MANIFEST = {
       "cels": [
         {
           "src": "backgrounds/darkmoon/cels-2.webp",
-          "x": 578,
-          "y": 110,
-          "w": 324,
-          "h": 64,
+          "x": 582,
+          "y": 114,
+          "w": 318,
+          "h": 56,
           "frames": 24,
-          "dur": 7.2,
+          "dur": 2.0,
           "delay": 0.0
         },
         {
           "src": "backgrounds/darkmoon/cels-1.webp",
-          "x": 738,
-          "y": 62,
-          "w": 142,
-          "h": 62,
+          "x": 741,
+          "y": 68,
+          "w": 122,
+          "h": 50,
           "frames": 24,
-          "dur": 4.0,
+          "dur": 1.8,
           "delay": 0.0
         }
       ]
@@ -847,8 +877,8 @@ window.DR_COSMETIC_MANIFEST = {
           "y": 104,
           "w": 132,
           "h": 88,
-          "frames": 24,
-          "dur": 8.0,
+          "frames": 40,
+          "dur": 3.2,
           "delay": 0.0
         },
         {
@@ -857,9 +887,9 @@ window.DR_COSMETIC_MANIFEST = {
           "y": 70,
           "w": 140,
           "h": 112,
-          "frames": 22,
-          "dur": 11.0,
-          "delay": 0.6
+          "frames": 40,
+          "dur": 3.2,
+          "delay": 0.4
         }
       ]
     },
@@ -873,23 +903,23 @@ window.DR_COSMETIC_MANIFEST = {
       "cels": [
         {
           "src": "backgrounds/brutosaur/cels-1.webp",
-          "x": 636,
-          "y": 146,
-          "w": 66,
-          "h": 56,
-          "frames": 32,
-          "dur": 6.4,
+          "x": 641,
+          "y": 153,
+          "w": 58,
+          "h": 46,
+          "frames": 40,
+          "dur": 3.2,
           "delay": 0.0
         },
         {
           "src": "backgrounds/brutosaur/cels-2.webp",
-          "x": 768,
-          "y": 128,
-          "w": 176,
-          "h": 82,
-          "frames": 28,
-          "dur": 8.4,
-          "delay": 0.9
+          "x": 726,
+          "y": 124,
+          "w": 170,
+          "h": 78,
+          "frames": 40,
+          "dur": 3.2,
+          "delay": 0.4
         }
       ]
     },
@@ -903,23 +933,13 @@ window.DR_COSMETIC_MANIFEST = {
       "cels": [
         {
           "src": "backgrounds/argus/cels-1.webp",
-          "x": 672,
-          "y": 64,
-          "w": 128,
-          "h": 126,
-          "frames": 24,
-          "dur": 9.0,
+          "x": 664,
+          "y": 54,
+          "w": 150,
+          "h": 132,
+          "frames": 40,
+          "dur": 3.2,
           "delay": 0.0
-        },
-        {
-          "src": "backgrounds/argus/cels-2.webp",
-          "x": 440,
-          "y": 44,
-          "w": 170,
-          "h": 112,
-          "frames": 24,
-          "dur": 12.0,
-          "delay": 0.5
         }
       ]
     }
@@ -948,22 +968,22 @@ window.DR_COSMETIC_MANIFEST = {
       "cels": [
         {
           "src": "emblems/flame/cels-1.webp",
-          "x": 40,
+          "x": 42,
           "y": 0,
-          "w": 216,
+          "w": 214,
           "h": 118,
-          "frames": 28,
-          "dur": 4.0,
+          "frames": 40,
+          "dur": 3.2,
           "delay": 0.0
         },
         {
           "src": "emblems/flame/cels-2.webp",
-          "x": 56,
-          "y": 122,
-          "w": 104,
-          "h": 94,
-          "frames": 28,
-          "dur": 4.0,
+          "x": 62,
+          "y": 126,
+          "w": 94,
+          "h": 88,
+          "frames": 40,
+          "dur": 3.2,
           "delay": 0.0
         }
       ]
@@ -1292,22 +1312,22 @@ window.DR_COSMETIC_MANIFEST = {
       "cels": [
         {
           "src": "emblems/frost/cels-1.webp",
-          "x": 100,
-          "y": 48,
-          "w": 110,
-          "h": 106,
-          "frames": 30,
-          "dur": 6.0,
+          "x": 118,
+          "y": 0,
+          "w": 138,
+          "h": 130,
+          "frames": 44,
+          "dur": 3.6,
           "delay": 0.0
         },
         {
           "src": "emblems/frost/cels-2.webp",
-          "x": 58,
-          "y": 162,
-          "w": 38,
-          "h": 40,
-          "frames": 30,
-          "dur": 6.0,
+          "x": 54,
+          "y": 100,
+          "w": 100,
+          "h": 100,
+          "frames": 44,
+          "dur": 3.6,
           "delay": 0.0
         }
       ]
@@ -1321,22 +1341,22 @@ window.DR_COSMETIC_MANIFEST = {
       "cels": [
         {
           "src": "emblems/helm/cels-1.webp",
-          "x": 74,
-          "y": 88,
-          "w": 108,
-          "h": 58,
-          "frames": 36,
-          "dur": 7.2,
+          "x": 78,
+          "y": 94,
+          "w": 100,
+          "h": 52,
+          "frames": 44,
+          "dur": 3.6,
           "delay": 0.0
         },
         {
           "src": "emblems/helm/cels-2.webp",
-          "x": 108,
-          "y": 146,
-          "w": 88,
-          "h": 50,
-          "frames": 36,
-          "dur": 7.2,
+          "x": 112,
+          "y": 152,
+          "w": 84,
+          "h": 42,
+          "frames": 44,
+          "dur": 3.6,
           "delay": 0.0
         }
       ]
@@ -1362,22 +1382,22 @@ window.DR_COSMETIC_MANIFEST = {
       "cels": [
         {
           "src": "emblems/m_coldsnap/cels-1.webp",
-          "x": 26,
+          "x": 28,
           "y": 0,
-          "w": 204,
-          "h": 100,
-          "frames": 36,
-          "dur": 7.5,
+          "w": 200,
+          "h": 104,
+          "frames": 44,
+          "dur": 3.6,
           "delay": 0.0
         },
         {
           "src": "emblems/m_coldsnap/cels-2.webp",
-          "x": 54,
+          "x": 58,
           "y": 124,
-          "w": 148,
-          "h": 58,
-          "frames": 36,
-          "dur": 7.5,
+          "w": 142,
+          "h": 54,
+          "frames": 44,
+          "dur": 3.6,
           "delay": 0.0
         }
       ]
@@ -1392,11 +1412,21 @@ window.DR_COSMETIC_MANIFEST = {
         {
           "src": "emblems/m_blackwing/cels-1.webp",
           "x": 0,
-          "y": 8,
-          "w": 136,
-          "h": 120,
-          "frames": 28,
-          "dur": 7.0,
+          "y": 12,
+          "w": 126,
+          "h": 66,
+          "frames": 44,
+          "dur": 3.6,
+          "delay": 0.0
+        },
+        {
+          "src": "emblems/m_blackwing/cels-2.webp",
+          "x": 0,
+          "y": 70,
+          "w": 36,
+          "h": 56,
+          "frames": 44,
+          "dur": 3.6,
           "delay": 0.0
         }
       ]
@@ -1410,12 +1440,12 @@ window.DR_COSMETIC_MANIFEST = {
       "cels": [
         {
           "src": "emblems/m_darkpact/cels-1.webp",
-          "x": 64,
-          "y": 84,
-          "w": 124,
-          "h": 74,
-          "frames": 36,
-          "dur": 8.4,
+          "x": 66,
+          "y": 86,
+          "w": 120,
+          "h": 70,
+          "frames": 44,
+          "dur": 3.6,
           "delay": 0.0
         }
       ]
@@ -1430,11 +1460,11 @@ window.DR_COSMETIC_MANIFEST = {
         {
           "src": "emblems/m_kings/cels-1.webp",
           "x": 5,
-          "y": 95,
-          "w": 248,
-          "h": 145,
-          "frames": 32,
-          "dur": 8.5,
+          "y": 17,
+          "w": 247,
+          "h": 222,
+          "frames": 40,
+          "dur": 3.3,
           "delay": 0.0
         }
       ]
@@ -1450,10 +1480,10 @@ window.DR_COSMETIC_MANIFEST = {
           "src": "emblems/m_reincarn/cels-1.webp",
           "x": 38,
           "y": 2,
-          "w": 168,
-          "h": 249,
-          "frames": 36,
-          "dur": 9.0,
+          "w": 181,
+          "h": 252,
+          "frames": 44,
+          "dur": 3.6,
           "delay": 0.0
         }
       ]
@@ -1468,21 +1498,11 @@ window.DR_COSMETIC_MANIFEST = {
         {
           "src": "emblems/m_celestial/cels-1.webp",
           "x": 19,
-          "y": 18,
+          "y": 19,
           "w": 220,
-          "h": 209,
-          "frames": 36,
-          "dur": 10.0,
-          "delay": 0.0
-        },
-        {
-          "src": "emblems/m_celestial/cels-2.webp",
-          "x": 108,
-          "y": 90,
-          "w": 48,
-          "h": 59,
-          "frames": 24,
-          "dur": 6.0,
+          "h": 210,
+          "frames": 40,
+          "dur": 3.3,
           "delay": 0.0
         }
       ]
@@ -1501,7 +1521,7 @@ window.DR_COSMETIC_MANIFEST = {
           "w": 239,
           "h": 254,
           "frames": 40,
-          "dur": 10.0,
+          "dur": 3.3,
           "delay": 0.0
         }
       ]
@@ -1531,22 +1551,22 @@ window.DR_COSMETIC_MANIFEST = {
       "cels": [
         {
           "src": "emblems/m_titanforge/cels-1.webp",
-          "x": 103,
-          "y": 69,
-          "w": 44,
-          "h": 123,
-          "frames": 16,
-          "dur": 4.5,
+          "x": 96,
+          "y": 57,
+          "w": 65,
+          "h": 137,
+          "frames": 40,
+          "dur": 3.2,
           "delay": 0.0
         },
         {
           "src": "emblems/m_titanforge/cels-2.webp",
-          "x": 6,
-          "y": 33,
-          "w": 221,
-          "h": 216,
-          "frames": 32,
-          "dur": 9.0,
+          "x": 7,
+          "y": 31,
+          "w": 222,
+          "h": 219,
+          "frames": 36,
+          "dur": 3.0,
           "delay": 0.0
         }
       ]
@@ -1671,12 +1691,12 @@ window.DR_COSMETIC_MANIFEST = {
         {
           "src": "borders/shadowflame/cels-1.webp",
           "corner": "top right",
-          "ix": 712,
-          "iy": 14,
-          "iw": 96,
-          "ih": 68,
-          "frames": 24,
-          "dur": 7.0,
+          "ix": 716,
+          "iy": 6,
+          "iw": 126,
+          "ih": 72,
+          "frames": 48,
+          "dur": 4.0,
           "delay": 0.0
         }
       ]
@@ -1716,23 +1736,23 @@ window.DR_COSMETIC_MANIFEST = {
         {
           "src": "borders/nightfin/cels-1.webp",
           "corner": "top right",
-          "ix": 752,
+          "ix": 762,
           "iy": 0,
-          "iw": 205,
-          "ih": 80,
-          "frames": 16,
-          "dur": 8.0,
+          "iw": 200,
+          "ih": 82,
+          "frames": 48,
+          "dur": 4.0,
           "delay": 0.0
         },
         {
           "src": "borders/nightfin/cels-2.webp",
           "corner": "top right",
-          "ix": 965,
+          "ix": 962,
           "iy": 0,
-          "iw": 175,
-          "ih": 58,
-          "frames": 16,
-          "dur": 8.0,
+          "iw": 182,
+          "ih": 66,
+          "frames": 48,
+          "dur": 4.0,
           "delay": 0.0
         }
       ]
@@ -1934,13 +1954,46 @@ window.DR_COSMETIC_MANIFEST = {
         {
           "src": "borders/rare/cels-1.webp",
           "corner": "top left",
-          "ix": 0,
-          "iy": 0,
-          "iw": 44,
-          "ih": 39,
+          "ix": 2,
+          "iy": 2,
+          "iw": 46,
+          "ih": 35,
           "frames": 48,
-          "dur": 8.0,
+          "dur": 4.0,
           "delay": 0.0
+        },
+        {
+          "src": "borders/rare/cels-2.webp",
+          "corner": "top right",
+          "ix": 1116,
+          "iy": 2,
+          "iw": 46,
+          "ih": 35,
+          "frames": 48,
+          "dur": 4.0,
+          "delay": -2.0
+        },
+        {
+          "src": "borders/rare/cels-3.webp",
+          "corner": "bottom right",
+          "ix": 1116,
+          "iy": 143,
+          "iw": 46,
+          "ih": 35,
+          "frames": 48,
+          "dur": 4.0,
+          "delay": 0.0
+        },
+        {
+          "src": "borders/rare/cels-4.webp",
+          "corner": "bottom left",
+          "ix": 2,
+          "iy": 143,
+          "iw": 46,
+          "ih": 35,
+          "frames": 48,
+          "dur": 4.0,
+          "delay": -2.0
         }
       ]
     },
@@ -1979,24 +2032,46 @@ window.DR_COSMETIC_MANIFEST = {
         {
           "src": "borders/felflame/cels-1.webp",
           "corner": "top left",
-          "ix": 20,
-          "iy": 1,
-          "iw": 44,
-          "ih": 37,
-          "frames": 40,
-          "dur": 7.0,
+          "ix": 19,
+          "iy": 0,
+          "iw": 46,
+          "ih": 39,
+          "frames": 48,
+          "dur": 4.0,
           "delay": 0.0
         },
         {
           "src": "borders/felflame/cels-2.webp",
+          "corner": "top right",
+          "ix": 1101,
+          "iy": 0,
+          "iw": 45,
+          "ih": 39,
+          "frames": 48,
+          "dur": 4.0,
+          "delay": -1.0
+        },
+        {
+          "src": "borders/felflame/cels-3.webp",
           "corner": "bottom right",
-          "ix": 1105,
+          "ix": 1104,
+          "iy": 141,
+          "iw": 46,
+          "ih": 39,
+          "frames": 48,
+          "dur": 4.0,
+          "delay": -2.0
+        },
+        {
+          "src": "borders/felflame/cels-4.webp",
+          "corner": "bottom left",
+          "ix": 16,
           "iy": 141,
           "iw": 44,
-          "ih": 38,
-          "frames": 40,
-          "dur": 7.0,
-          "delay": -3.5
+          "ih": 39,
+          "frames": 48,
+          "dur": 4.0,
+          "delay": -3.0
         }
       ]
     },
@@ -2040,7 +2115,7 @@ window.DR_COSMETIC_MANIFEST = {
           "iw": 30,
           "ih": 30,
           "frames": 48,
-          "dur": 8.4,
+          "dur": 4.0,
           "delay": 0.0
         },
         {
@@ -2051,8 +2126,8 @@ window.DR_COSMETIC_MANIFEST = {
           "iw": 30,
           "ih": 30,
           "frames": 48,
-          "dur": 8.4,
-          "delay": -6.3
+          "dur": 4.0,
+          "delay": -3.0
         },
         {
           "src": "borders/arcane/cels-3.webp",
@@ -2062,8 +2137,8 @@ window.DR_COSMETIC_MANIFEST = {
           "iw": 30,
           "ih": 30,
           "frames": 48,
-          "dur": 8.4,
-          "delay": -4.2
+          "dur": 4.0,
+          "delay": -2.0
         },
         {
           "src": "borders/arcane/cels-4.webp",
@@ -2073,8 +2148,8 @@ window.DR_COSMETIC_MANIFEST = {
           "iw": 30,
           "ih": 30,
           "frames": 48,
-          "dur": 8.4,
-          "delay": -2.1
+          "dur": 4.0,
+          "delay": -1.0
         }
       ]
     },
@@ -2160,24 +2235,35 @@ window.DR_COSMETIC_MANIFEST = {
         {
           "src": "borders/emerald/cels-1.webp",
           "corner": "top left",
-          "ix": 0,
+          "ix": 4,
           "iy": 0,
-          "iw": 171,
-          "ih": 44,
-          "frames": 36,
-          "dur": 9.0,
+          "iw": 108,
+          "ih": 46,
+          "frames": 40,
+          "dur": 3.3,
           "delay": 0.0
         },
         {
           "src": "borders/emerald/cels-2.webp",
           "corner": "top right",
-          "ix": 1023,
-          "iy": 0,
-          "iw": 153,
-          "ih": 44,
-          "frames": 36,
-          "dur": 9.0,
-          "delay": 0.0
+          "ix": 1038,
+          "iy": 2,
+          "iw": 70,
+          "ih": 22,
+          "frames": 40,
+          "dur": 3.3,
+          "delay": -0.6
+        },
+        {
+          "src": "borders/emerald/cels-3.webp",
+          "corner": "bottom right",
+          "ix": 1044,
+          "iy": 170,
+          "iw": 76,
+          "ih": 32,
+          "frames": 40,
+          "dur": 3.3,
+          "delay": -1.6
         }
       ]
     },
@@ -2249,24 +2335,24 @@ window.DR_COSMETIC_MANIFEST = {
         {
           "src": "borders/frostmourne/cels-1.webp",
           "corner": "top left",
-          "ix": 0,
-          "iy": 0,
-          "iw": 138,
-          "ih": 60,
-          "frames": 40,
-          "dur": 9.0,
+          "ix": 6,
+          "iy": 6,
+          "iw": 98,
+          "ih": 54,
+          "frames": 48,
+          "dur": 4.0,
           "delay": 0.0
         },
         {
           "src": "borders/frostmourne/cels-2.webp",
           "corner": "top right",
-          "ix": 1017,
-          "iy": 0,
-          "iw": 159,
-          "ih": 60,
-          "frames": 40,
-          "dur": 9.0,
-          "delay": -0.5
+          "ix": 1056,
+          "iy": 4,
+          "iw": 118,
+          "ih": 56,
+          "frames": 48,
+          "dur": 4.0,
+          "delay": -0.25
         }
       ]
     },
@@ -2314,45 +2400,45 @@ window.DR_COSMETIC_MANIFEST = {
         {
           "src": "borders/bloodmoon/cels-1.webp",
           "corner": "top left",
-          "ix": 0,
-          "iy": 0,
-          "iw": 75,
-          "ih": 57,
-          "frames": 30,
-          "dur": 8.9,
+          "ix": 3,
+          "iy": 5,
+          "iw": 62,
+          "ih": 52,
+          "frames": 48,
+          "dur": 4.0,
           "delay": 0.0
         },
         {
           "src": "borders/bloodmoon/cels-2.webp",
           "corner": "top right",
-          "ix": 1101,
-          "iy": 0,
-          "iw": 75,
-          "ih": 57,
-          "frames": 30,
-          "dur": 8.9,
+          "ix": 1111,
+          "iy": 5,
+          "iw": 62,
+          "ih": 52,
+          "frames": 48,
+          "dur": 4.0,
           "delay": 0.0
         },
         {
           "src": "borders/bloodmoon/cels-3.webp",
           "corner": "bottom left",
-          "ix": 0,
-          "iy": 162,
-          "iw": 75,
-          "ih": 42,
-          "frames": 30,
-          "dur": 8.9,
+          "ix": 5,
+          "iy": 166,
+          "iw": 64,
+          "ih": 34,
+          "frames": 48,
+          "dur": 4.0,
           "delay": 0.0
         },
         {
           "src": "borders/bloodmoon/cels-4.webp",
           "corner": "bottom right",
-          "ix": 1101,
-          "iy": 162,
-          "iw": 75,
-          "ih": 42,
-          "frames": 30,
-          "dur": 8.9,
+          "ix": 1107,
+          "iy": 166,
+          "iw": 64,
+          "ih": 34,
+          "frames": 48,
+          "dur": 4.0,
           "delay": 0.0
         }
       ]
@@ -2392,24 +2478,24 @@ window.DR_COSMETIC_MANIFEST = {
         {
           "src": "borders/obsidian/cels-1.webp",
           "corner": "top left",
-          "ix": 0,
-          "iy": 0,
-          "iw": 153,
-          "ih": 57,
-          "frames": 40,
-          "dur": 9.3,
+          "ix": 16,
+          "iy": 12,
+          "iw": 114,
+          "ih": 43,
+          "frames": 48,
+          "dur": 4.0,
           "delay": 0.0
         },
         {
           "src": "borders/obsidian/cels-2.webp",
           "corner": "top right",
-          "ix": 1023,
-          "iy": 0,
-          "iw": 153,
-          "ih": 57,
-          "frames": 40,
-          "dur": 9.3,
-          "delay": 0.0
+          "ix": 1070,
+          "iy": 12,
+          "iw": 94,
+          "ih": 45,
+          "frames": 48,
+          "dur": 4.0,
+          "delay": -1.6
         }
       ]
     },
@@ -2449,22 +2535,22 @@ window.DR_COSMETIC_MANIFEST = {
           "src": "borders/sunwell/cels-1.webp",
           "corner": "top left",
           "ix": 8,
-          "iy": 10,
+          "iy": 8,
           "iw": 146,
-          "ih": 71,
-          "frames": 24,
-          "dur": 9.0,
+          "ih": 73,
+          "frames": 48,
+          "dur": 4.0,
           "delay": 0.0
         },
         {
           "src": "borders/sunwell/cels-2.webp",
           "corner": "top right",
           "ix": 1046,
-          "iy": 10,
+          "iy": 8,
           "iw": 146,
-          "ih": 71,
-          "frames": 24,
-          "dur": 9.0,
+          "ih": 73,
+          "frames": 48,
+          "dur": 4.0,
           "delay": 0.0
         }
       ]
@@ -2523,24 +2609,24 @@ window.DR_COSMETIC_MANIFEST = {
         {
           "src": "borders/legendary/cels-1.webp",
           "corner": "top left",
-          "ix": 10,
-          "iy": 20,
-          "iw": 75,
-          "ih": 49,
-          "frames": 24,
-          "dur": 6.4,
+          "ix": 8,
+          "iy": 18,
+          "iw": 92,
+          "ih": 51,
+          "frames": 48,
+          "dur": 4.0,
           "delay": 0.0
         },
         {
           "src": "borders/legendary/cels-2.webp",
           "corner": "bottom left",
-          "ix": 10,
+          "ix": 8,
           "iy": 198,
-          "iw": 75,
-          "ih": 44,
-          "frames": 24,
-          "dur": 6.4,
-          "delay": 0.0
+          "iw": 92,
+          "ih": 45,
+          "frames": 48,
+          "dur": 4.0,
+          "delay": 2.0
         }
       ]
     },
@@ -2605,22 +2691,22 @@ window.DR_COSMETIC_MANIFEST = {
           "src": "borders/voidwhisper/cels-1.webp",
           "corner": "bottom left",
           "ix": 4,
-          "iy": 165,
-          "iw": 160,
-          "ih": 72,
-          "frames": 20,
-          "dur": 9.6,
+          "iy": 168,
+          "iw": 167,
+          "ih": 70,
+          "frames": 48,
+          "dur": 4.0,
           "delay": 0.0
         },
         {
           "src": "borders/voidwhisper/cels-2.webp",
           "corner": "top right",
-          "ix": 1030,
-          "iy": 26,
-          "iw": 168,
-          "ih": 52,
-          "frames": 20,
-          "dur": 9.6,
+          "ix": 1036,
+          "iy": 20,
+          "iw": 162,
+          "ih": 58,
+          "frames": 48,
+          "dur": 4.0,
           "delay": 0.0
         }
       ]
@@ -2689,46 +2775,46 @@ window.DR_COSMETIC_MANIFEST = {
         {
           "src": "borders/celestial/cels-1.webp",
           "corner": "top left",
-          "ix": 110,
-          "iy": 28,
-          "iw": 158,
-          "ih": 54,
-          "frames": 20,
-          "dur": 10.0,
+          "ix": 40,
+          "iy": 24,
+          "iw": 228,
+          "ih": 50,
+          "frames": 48,
+          "dur": 4.0,
           "delay": 0.0
         },
         {
           "src": "borders/celestial/cels-2.webp",
           "corner": "top right",
           "ix": 932,
-          "iy": 28,
-          "iw": 158,
-          "ih": 54,
-          "frames": 20,
-          "dur": 10.0,
+          "iy": 24,
+          "iw": 228,
+          "ih": 50,
+          "frames": 48,
+          "dur": 4.0,
           "delay": 0.0
         },
         {
           "src": "borders/celestial/cels-3.webp",
           "corner": "bottom left",
-          "ix": 219,
-          "iy": 185,
-          "iw": 49,
-          "ih": 56,
-          "frames": 20,
-          "dur": 10.0,
-          "delay": 0.0
+          "ix": 92,
+          "iy": 190,
+          "iw": 178,
+          "ih": 52,
+          "frames": 48,
+          "dur": 4.0,
+          "delay": 2.0
         },
         {
           "src": "borders/celestial/cels-4.webp",
           "corner": "bottom right",
           "ix": 930,
-          "iy": 185,
-          "iw": 48,
-          "ih": 56,
-          "frames": 20,
-          "dur": 10.0,
-          "delay": 0.0
+          "iy": 190,
+          "iw": 178,
+          "ih": 52,
+          "frames": 48,
+          "dur": 4.0,
+          "delay": 2.0
         }
       ]
     },
@@ -2776,23 +2862,23 @@ window.DR_COSMETIC_MANIFEST = {
         {
           "src": "borders/tavernking/cels-1.webp",
           "corner": "top left",
-          "ix": 30,
-          "iy": 38,
-          "iw": 72,
-          "ih": 66,
-          "frames": 16,
-          "dur": 5.2,
+          "ix": 24,
+          "iy": 26,
+          "iw": 78,
+          "ih": 82,
+          "frames": 48,
+          "dur": 4.0,
           "delay": 0.0
         },
         {
           "src": "borders/tavernking/cels-2.webp",
           "corner": "top right",
           "ix": 1098,
-          "iy": 38,
-          "iw": 72,
-          "ih": 66,
-          "frames": 16,
-          "dur": 5.2,
+          "iy": 26,
+          "iw": 78,
+          "ih": 82,
+          "frames": 48,
+          "dur": 4.0,
           "delay": 0.0
         }
       ]
@@ -2832,12 +2918,23 @@ window.DR_COSMETIC_MANIFEST = {
         {
           "src": "borders/brutosaur/cels-1.webp",
           "corner": "top right",
-          "ix": 712,
+          "ix": 600,
           "iy": 0,
-          "iw": 440,
-          "ih": 72,
-          "frames": 24,
-          "dur": 7.2,
+          "iw": 130,
+          "ih": 70,
+          "frames": 48,
+          "dur": 4.0,
+          "delay": 0.0
+        },
+        {
+          "src": "borders/brutosaur/cels-2.webp",
+          "corner": "top right",
+          "ix": 1096,
+          "iy": 18,
+          "iw": 96,
+          "ih": 57,
+          "frames": 48,
+          "dur": 4.0,
           "delay": 0.0
         }
       ]
