@@ -13,6 +13,11 @@
    Iron        --tv-iron-900 800 700 600 500 400 300, --tv-iron-hi (edge glint)
    Gold        --tv-gold-900 700 600 500 400 300 200
    Parchment   --tv-parch-100 200 300, --tv-ink, --tv-ink-muted
+   Slate       --tv-slate-950 ... 300, --tv-slate-hi (cool steel: bars, docks, strips, secondary buttons)
+   Leather     --tv-leather-950 ... 400, --tv-stitch (pop-ups and the Collection)
+   Felt        --tv-felt-950 ... 400 (the play surface)
+   Stone       --tv-stone-900 ... 400 (inset lists, rows, quiet cards)
+   Accents     --tv-accent-frost, --tv-accent-moss (thin lines or small text only)
    Fire        --tv-fire, --tv-ember, --tv-candle, --tv-glow-warm, --tv-glow-gold
    Text        --tv-text, --tv-text-muted, --tv-text-dim, --tv-text-gold,
                --tv-text-on-gold, --tv-label, --tv-danger, --tv-success
@@ -39,6 +44,7 @@
                --tv-rivet, --tv-stud (divider centre), --tv-icon-close, --tv-icon-chevron
    Layer lists --tv-corners (all four brackets, 22px, as background layers)
                --tv-wood-surface (grain + gradient + base colour, as background layers)
+               --tv-slate-surface, --tv-leather-surface, --tv-felt-surface, --tv-stone-surface
 
    CLASSES (one-line descriptions sit beside each rule below)
    .tv-panel, .tv-panel--parchment, .tv-panel--plain, .tv-corners,
@@ -168,6 +174,45 @@
   --tv-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --tv-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --tv-press-y: 2px;
+  /* Materials beyond oak, so each kind of surface reads as its own thing.
+     All stay dark and muted; none uses a texture tile. */
+  /* Slate: cool blackened steel for bars, docks, strips and secondary buttons */
+  --tv-slate-950: #0e1013;
+  --tv-slate-900: #15181c;
+  --tv-slate-800: #1d2126;
+  --tv-slate-700: #272c32;
+  --tv-slate-600: #343a41;
+  --tv-slate-500: #464d55;
+  --tv-slate-400: #626a72;
+  --tv-slate-300: #8a9199;
+  --tv-slate-hi: #c4cad0;
+  /* Leather: deep oxblood brown for pop-ups and the Collection, like a bound ledger */
+  --tv-leather-950: #140807;
+  --tv-leather-900: #1e0d0b;
+  --tv-leather-800: #2a1310;
+  --tv-leather-700: #381a15;
+  --tv-leather-600: #4a231c;
+  --tv-leather-500: #613026;
+  --tv-leather-400: #7d4234;
+  --tv-stitch: rgba(214, 170, 120, 0.28);
+  /* Felt: muted bottle green for the play surface */
+  --tv-felt-950: #08120d;
+  --tv-felt-900: #0d1a13;
+  --tv-felt-800: #12241a;
+  --tv-felt-700: #183022;
+  --tv-felt-600: #1f3d2c;
+  --tv-felt-500: #2a5039;
+  --tv-felt-400: #3a6a4c;
+  /* Stone: warm grey flagstone for inset lists, rows and quiet cards */
+  --tv-stone-900: #181614;
+  --tv-stone-800: #211e1b;
+  --tv-stone-700: #2c2824;
+  --tv-stone-600: #3a3530;
+  --tv-stone-500: #4d4640;
+  --tv-stone-400: #675e55;
+  /* Two quiet accents for state, used sparingly as thin lines or small text */
+  --tv-accent-frost: #9cc3d4;
+  --tv-accent-moss: #9fc48a;
   /* Art */
   --tv-grain-wood: url("data:image/png;base64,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");
   --tv-grain-fine: url("data:image/png;base64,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");
@@ -185,6 +230,21 @@
     var(--tv-corner-tr) right top / 22px 22px no-repeat,
     var(--tv-corner-bl) left bottom / 22px 22px no-repeat,
     var(--tv-corner-br) right bottom / 22px 22px no-repeat;
+  --tv-slate-surface:
+    linear-gradient(180deg, rgba(200, 215, 230, 0.07), transparent 30%, rgba(0, 0, 0, 0.28)),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.015) 0 1px, transparent 1px 100%) 0 0 / 3px 100%,
+    var(--tv-slate-800);
+  --tv-leather-surface:
+    radial-gradient(120% 90% at 30% 0%, rgba(255, 170, 120, 0.07), transparent 60%),
+    linear-gradient(180deg, transparent 50%, rgba(0, 0, 0, 0.3)),
+    var(--tv-leather-800);
+  --tv-felt-surface:
+    radial-gradient(90% 75% at 50% 42%, rgba(120, 190, 140, 0.10), transparent 70%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.05), rgba(0, 0, 0, 0.35)),
+    var(--tv-felt-800);
+  --tv-stone-surface:
+    linear-gradient(180deg, rgba(255, 235, 210, 0.04), transparent 45%, rgba(0, 0, 0, 0.22)),
+    var(--tv-stone-800);
   --tv-wood-surface:
     linear-gradient(180deg, rgba(255, 196, 130, 0.05), transparent 38%, rgba(0, 0, 0, 0.22)),
     var(--tv-grain-wood) 0 0 / 192px 96px,
