@@ -37,9 +37,9 @@
     '8aac738dbf017b43aa418de3b32261c1cd39d13a14d1640bfdad7c6b8f10719a': 'stonefan'
   };
   const CLAIM_REWARDS = {
-    playtester: { name: 'Playtester', unlocks: { titles: ['playtester'], emblems: ['playtester'], cards: ['playtester'] }, detail: 'Badge · Title: the Playtester · Calling Card · Emblem' },
+    playtester: { name: 'Playtester', unlocks: { titles: ['playtester'], emblems: ['playtester'], cards: ['playtester'] }, detail: 'Badge · Title: the Playtester · Background · Emblem' },
     creator: { name: 'Gamemaster', unlocks: { titles: ['creator'], emblems: ['creator'], cards: ['creator'], frames: ['creator'] }, detail: '<DEV> badge · Gamemaster · Crown of Fate · The Last Eclipse · Astral Regalia' },
-    stonefan: { name: 'Stone & Ceiling Fan', unlocks: { titles: ['stentbound'], emblems: ['stone'], cards: ['ceilingfan'] }, detail: 'Title: the Stentbound · Calling Card: Ceiling Fan · Emblem: A Stone' }
+    stonefan: { name: 'Stone & Ceiling Fan', unlocks: { titles: ['stentbound'], emblems: ['stone'], cards: ['ceilingfan'] }, detail: 'Title: the Stentbound · Background: Ceiling Fan · Emblem: A Stone' }
   };
   const PREFS_KEY = 'wow_deathroll_prefs_v1';
   const DICE_VERSION = 'finishes1';

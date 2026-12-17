@@ -27,10 +27,17 @@ window.DR_COSMETIC_MANIFEST = {
       "name": "Molten Core",
       "tier": "epic",
       "base": "backgrounds/molten/base.webp",
-      "layers": [
+      "layers": [],
+      "cels": [
         {
-          "src": "backgrounds/molten/flow.webp",
-          "class": "fx-background-molten-1"
+          "src": "backgrounds/molten/cels-1.webp",
+          "x": 596,
+          "y": 154,
+          "w": 308,
+          "h": 56,
+          "frames": 28,
+          "dur": 4.667,
+          "delay": 0.0
         }
       ]
     },
@@ -39,14 +46,27 @@ window.DR_COSMETIC_MANIFEST = {
       "name": "The Frozen Throne",
       "tier": "legendary",
       "base": "backgrounds/frozenthrone/base.webp",
-      "layers": [
+      "layers": [],
+      "cels": [
         {
-          "src": "backgrounds/frozenthrone/lightning.webp",
-          "class": "fx-background-frozenthrone-1"
+          "src": "backgrounds/frozenthrone/cels-1.webp",
+          "x": 836,
+          "y": 0,
+          "w": 176,
+          "h": 168,
+          "frames": 32,
+          "dur": 6.4,
+          "delay": 0.0
         },
         {
-          "src": "backgrounds/frozenthrone/snow.webp",
-          "class": "fx-background-frozenthrone-2"
+          "src": "backgrounds/frozenthrone/cels-2.webp",
+          "x": 704,
+          "y": 74,
+          "w": 72,
+          "h": 84,
+          "frames": 16,
+          "dur": 6.0,
+          "delay": 0.0
         }
       ]
     },
@@ -55,13 +75,30 @@ window.DR_COSMETIC_MANIFEST = {
       "name": "Suramar Nighthold",
       "tier": "epic",
       "base": "backgrounds/nighthold/base.webp",
-      "layers": [
+      "layers": [],
+      "focus": "60% 13%",
+      "cels": [
         {
-          "src": "backgrounds/nighthold/falling-stars.webp",
-          "class": "fx-background-nighthold-1"
+          "src": "backgrounds/nighthold/cels-1.webp",
+          "x": 674,
+          "y": 118,
+          "w": 116,
+          "h": 34,
+          "frames": 36,
+          "dur": 4.8,
+          "delay": 0.0
+        },
+        {
+          "src": "backgrounds/nighthold/cels-2.webp",
+          "x": 876,
+          "y": 6,
+          "w": 300,
+          "h": 98,
+          "frames": 30,
+          "dur": 10.0,
+          "delay": -2.0
         }
-      ],
-      "focus": "60% 13%"
+      ]
     },
     {
       "id": "blackrock",
@@ -93,36 +130,57 @@ window.DR_COSMETIC_MANIFEST = {
       "name": "Emerald Nightmare",
       "tier": "epic",
       "base": "backgrounds/nightmare/base.webp",
-      "layers": [
+      "layers": [],
+      "focus": "60% 51%",
+      "cels": [
         {
-          "src": "backgrounds/nightmare/eye.webp",
-          "class": "fx-background-nightmare-1"
+          "src": "backgrounds/nightmare/cels-1.webp",
+          "x": 676,
+          "y": 96,
+          "w": 118,
+          "h": 70,
+          "frames": 48,
+          "dur": 7.2,
+          "delay": 0.0
         }
-      ],
-      "focus": "60% 51%"
+      ]
     },
     {
       "id": "firelands",
       "name": "Sulfuron Firelands",
       "tier": "epic",
       "base": "backgrounds/firelands/base.webp",
-      "layers": [
+      "layers": [],
+      "focus": "60% 11%",
+      "cels": [
         {
-          "src": "backgrounds/firelands/cinders.webp",
-          "class": "fx-background-firelands-1"
+          "src": "backgrounds/firelands/cels-1.webp",
+          "x": 630,
+          "y": 0,
+          "w": 220,
+          "h": 116,
+          "frames": 28,
+          "dur": 5.6,
+          "delay": 0.0
         }
-      ],
-      "focus": "60% 11%"
+      ]
     },
     {
       "id": "nordrassil",
       "name": "Nordrassil World Tree",
       "tier": "epic",
       "base": "backgrounds/nordrassil/base.webp",
-      "layers": [
+      "layers": [],
+      "cels": [
         {
-          "src": "backgrounds/nordrassil/heartwood.webp",
-          "class": "fx-background-nordrassil-1"
+          "src": "backgrounds/nordrassil/cels-1.webp",
+          "x": 684,
+          "y": 44,
+          "w": 112,
+          "h": 162,
+          "frames": 28,
+          "dur": 6.0,
+          "delay": 0.0
         }
       ]
     },
@@ -131,48 +189,87 @@ window.DR_COSMETIC_MANIFEST = {
       "name": "Icecrown Citadel",
       "tier": "legendary",
       "base": "backgrounds/icecrown/base.webp",
-      "layers": [
+      "layers": [],
+      "focus": "60% 49%",
+      "cels": [
         {
-          "src": "backgrounds/icecrown/gate.webp",
-          "class": "fx-background-icecrown-1"
+          "src": "backgrounds/icecrown/cels-1.webp",
+          "x": 706,
+          "y": 54,
+          "w": 68,
+          "h": 104,
+          "frames": 24,
+          "dur": 6.4,
+          "delay": 0.0
         },
         {
-          "src": "backgrounds/icecrown/flurry.webp",
-          "class": "fx-background-icecrown-2"
+          "src": "backgrounds/icecrown/cels-2.webp",
+          "x": 800,
+          "y": 0,
+          "w": 240,
+          "h": 72,
+          "frames": 24,
+          "dur": 9.6,
+          "delay": 0.0
         }
-      ],
-      "focus": "60% 49%"
+      ]
     },
     {
       "id": "goblinvault",
       "name": "Goblin Vault",
       "tier": "legendary",
       "base": "backgrounds/goblinvault/base.webp",
-      "layers": [
+      "layers": [],
+      "focus": "60% 70%",
+      "cels": [
         {
-          "src": "backgrounds/goblinvault/coins.webp",
-          "class": "fx-background-goblinvault-1"
+          "src": "backgrounds/goblinvault/cels-1.webp",
+          "x": 764,
+          "y": 60,
+          "w": 104,
+          "h": 150,
+          "frames": 20,
+          "dur": 7.0,
+          "delay": 0.0
         },
         {
-          "src": "backgrounds/goblinvault/glints.webp",
-          "class": "fx-background-goblinvault-2"
+          "src": "backgrounds/goblinvault/cels-2.webp",
+          "x": 508,
+          "y": 26,
+          "w": 60,
+          "h": 82,
+          "frames": 16,
+          "dur": 4.0,
+          "delay": 0.0
         }
-      ],
-      "focus": "60% 70%"
+      ]
     },
     {
       "id": "sulfuras",
       "name": "Sulfuras Forged",
       "tier": "legendary",
       "base": "backgrounds/sulfuras/base.webp",
-      "layers": [
+      "layers": [],
+      "cels": [
         {
-          "src": "backgrounds/sulfuras/cracks.webp",
-          "class": "fx-background-sulfuras-1"
+          "src": "backgrounds/sulfuras/cels-1.webp",
+          "x": 562,
+          "y": 30,
+          "w": 106,
+          "h": 176,
+          "frames": 16,
+          "dur": 6.4,
+          "delay": 0.0
         },
         {
-          "src": "backgrounds/sulfuras/sparks.webp",
-          "class": "fx-background-sulfuras-2"
+          "src": "backgrounds/sulfuras/cels-2.webp",
+          "x": 1134,
+          "y": 40,
+          "w": 92,
+          "h": 152,
+          "frames": 24,
+          "dur": 4.0,
+          "delay": 0.0
         }
       ]
     },
@@ -181,34 +278,60 @@ window.DR_COSMETIC_MANIFEST = {
       "name": "Azeroth Eclipse",
       "tier": "legendary",
       "base": "backgrounds/eclipse/base.webp",
-      "layers": [
+      "layers": [],
+      "focus": "60% 41%",
+      "cels": [
         {
-          "src": "backgrounds/eclipse/corona.webp",
-          "class": "fx-background-eclipse-1"
+          "src": "backgrounds/eclipse/cels-1.webp",
+          "x": 636,
+          "y": 0,
+          "w": 204,
+          "h": 140,
+          "frames": 24,
+          "dur": 9.6,
+          "delay": 0.0
         },
         {
-          "src": "backgrounds/eclipse/debris.webp",
-          "class": "fx-background-eclipse-2"
+          "src": "backgrounds/eclipse/cels-2.webp",
+          "x": 764,
+          "y": 170,
+          "w": 236,
+          "h": 86,
+          "frames": 16,
+          "dur": 6.4,
+          "delay": 0.0
         }
-      ],
-      "focus": "60% 41%"
+      ]
     },
     {
       "id": "feltomb",
       "name": "Tomb of Sargeras",
       "tier": "legendary",
       "base": "backgrounds/feltomb/base.webp",
-      "layers": [
+      "layers": [],
+      "focus": "60% 76%",
+      "cels": [
         {
-          "src": "backgrounds/feltomb/runes.webp",
-          "class": "fx-background-feltomb-1"
+          "src": "backgrounds/feltomb/cels-1.webp",
+          "x": 682,
+          "y": 18,
+          "w": 136,
+          "h": 152,
+          "frames": 24,
+          "dur": 6.4,
+          "delay": 0.0
         },
         {
-          "src": "backgrounds/feltomb/souls.webp",
-          "class": "fx-background-feltomb-2"
+          "src": "backgrounds/feltomb/cels-2.webp",
+          "x": 676,
+          "y": 176,
+          "w": 112,
+          "h": 40,
+          "frames": 16,
+          "dur": 6.0,
+          "delay": 0.0
         }
-      ],
-      "focus": "60% 76%"
+      ]
     },
     {
       "id": "ironforge",
@@ -386,95 +509,177 @@ window.DR_COSMETIC_MANIFEST = {
       "name": "Sunwell Plateau",
       "tier": "legendary",
       "base": "backgrounds/sunwell/base.webp",
-      "layers": [
+      "layers": [],
+      "focus": "60% 83%",
+      "cels": [
         {
-          "src": "backgrounds/sunwell/sunbeam.webp",
-          "class": "fx-background-sunwell-1"
+          "src": "backgrounds/sunwell/cels-1.webp",
+          "x": 696,
+          "y": 0,
+          "w": 84,
+          "h": 180,
+          "frames": 32,
+          "dur": 8.0,
+          "delay": 0.0
         },
         {
-          "src": "backgrounds/sunwell/motes.webp",
-          "class": "fx-background-sunwell-2"
+          "src": "backgrounds/sunwell/cels-2.webp",
+          "x": 624,
+          "y": 180,
+          "w": 228,
+          "h": 30,
+          "frames": 24,
+          "dur": 8.0,
+          "delay": 0.0
         }
-      ],
-      "focus": "60% 83%"
+      ]
     },
     {
       "id": "obsidian",
       "name": "Obsidian Dragon Sanctum",
       "tier": "legendary",
       "base": "backgrounds/obsidian/base.webp",
-      "layers": [
+      "layers": [],
+      "focus": "60% 81%",
+      "cels": [
         {
-          "src": "backgrounds/obsidian/breath.webp",
-          "class": "fx-background-obsidian-1"
+          "src": "backgrounds/obsidian/cels-1.webp",
+          "x": 598,
+          "y": 158,
+          "w": 332,
+          "h": 52,
+          "frames": 24,
+          "dur": 7.0,
+          "delay": 0.0
         },
         {
-          "src": "backgrounds/obsidian/throat.webp",
-          "class": "fx-background-obsidian-2"
+          "src": "backgrounds/obsidian/cels-2.webp",
+          "x": 938,
+          "y": 176,
+          "w": 144,
+          "h": 80,
+          "frames": 24,
+          "dur": 5.0,
+          "delay": 0.0
         }
-      ],
-      "focus": "60% 81%"
+      ]
     },
     {
       "id": "thunderisle",
       "name": "Throne of Thunder",
       "tier": "legendary",
       "base": "backgrounds/thunderisle/base.webp",
-      "layers": [
+      "layers": [],
+      "focus": "60% 7%",
+      "cels": [
         {
-          "src": "backgrounds/thunderisle/lightning.webp",
-          "class": "fx-background-thunderisle-1"
+          "src": "backgrounds/thunderisle/cels-1.webp",
+          "x": 686,
+          "y": 0,
+          "w": 316,
+          "h": 78,
+          "frames": 24,
+          "dur": 9.0,
+          "delay": 0.0
         },
         {
-          "src": "backgrounds/thunderisle/rain.webp",
-          "class": "fx-background-thunderisle-2"
+          "src": "backgrounds/thunderisle/cels-2.webp",
+          "x": 598,
+          "y": 184,
+          "w": 246,
+          "h": 62,
+          "frames": 16,
+          "dur": 3.2,
+          "delay": 0.0
         }
-      ],
-      "focus": "60% 7%"
+      ]
     },
     {
       "id": "maelstrom",
       "name": "The Maelstrom Abyss",
       "tier": "legendary",
       "base": "backgrounds/maelstrom/base.webp",
-      "layers": [
+      "layers": [],
+      "focus": "60% 57%",
+      "cels": [
         {
-          "src": "backgrounds/maelstrom/vortex.webp",
-          "class": "fx-background-maelstrom-1"
+          "src": "backgrounds/maelstrom/cels-1.webp",
+          "x": 626,
+          "y": 62,
+          "w": 208,
+          "h": 180,
+          "frames": 20,
+          "dur": 6.0,
+          "delay": 0.0
         },
         {
-          "src": "backgrounds/maelstrom/spray.webp",
-          "class": "fx-background-maelstrom-2"
+          "src": "backgrounds/maelstrom/cels-2.webp",
+          "x": 864,
+          "y": 126,
+          "w": 88,
+          "h": 90,
+          "frames": 12,
+          "dur": 4.8,
+          "delay": 0.0
         }
-      ],
-      "focus": "60% 57%"
+      ]
     },
     {
       "id": "valdrakken",
       "name": "Dragon Aspect Spire",
       "tier": "legendary",
       "base": "backgrounds/valdrakken/base.webp",
-      "layers": [
+      "layers": [],
+      "focus": "60% 2%",
+      "cels": [
         {
-          "src": "backgrounds/valdrakken/crowns.webp",
-          "class": "fx-background-valdrakken-1"
+          "src": "backgrounds/valdrakken/cels-1.webp",
+          "x": 624,
+          "y": 26,
+          "w": 222,
+          "h": 80,
+          "frames": 16,
+          "dur": 9.0,
+          "delay": 0.0
         },
         {
-          "src": "backgrounds/valdrakken/beacon.webp",
-          "class": "fx-background-valdrakken-2"
+          "src": "backgrounds/valdrakken/cels-2.webp",
+          "x": 902,
+          "y": 0,
+          "w": 170,
+          "h": 84,
+          "frames": 20,
+          "dur": 12.0,
+          "delay": 0.0
         }
-      ],
-      "focus": "60% 2%"
+      ]
     },
     {
       "id": "blacktemple",
       "name": "Black Temple",
       "tier": "epic",
       "base": "backgrounds/blacktemple/base.webp",
-      "layers": [
+      "layers": [],
+      "cels": [
         {
-          "src": "backgrounds/blacktemple/fire.webp",
-          "class": "fx-background-blacktemple-1"
+          "src": "backgrounds/blacktemple/cels-1.webp",
+          "x": 668,
+          "y": 94,
+          "w": 48,
+          "h": 58,
+          "frames": 48,
+          "dur": 4.8,
+          "delay": 0.0
+        },
+        {
+          "src": "backgrounds/blacktemple/cels-2.webp",
+          "x": 759,
+          "y": 84,
+          "w": 48,
+          "h": 68,
+          "frames": 48,
+          "dur": 4.8,
+          "delay": -1.7
         }
       ]
     },
@@ -490,23 +695,37 @@ window.DR_COSMETIC_MANIFEST = {
       "name": "Ulduar Titan Forge",
       "tier": "epic",
       "base": "backgrounds/ulduar/base.webp",
-      "layers": [
+      "layers": [],
+      "focus": "60% 53.125%",
+      "cels": [
         {
-          "src": "backgrounds/ulduar/gear.webp",
-          "class": "fx-background-ulduar-1"
+          "src": "backgrounds/ulduar/cels-1.webp",
+          "x": 681,
+          "y": 82,
+          "w": 108,
+          "h": 106,
+          "frames": 48,
+          "dur": 12.0,
+          "delay": 0.0
         }
-      ],
-      "focus": "60% 53.125%"
+      ]
     },
     {
       "id": "naxxramas",
       "name": "Naxxramas Dread",
       "tier": "epic",
       "base": "backgrounds/naxxramas/base.webp",
-      "layers": [
+      "layers": [],
+      "cels": [
         {
-          "src": "backgrounds/naxxramas/mist.webp",
-          "class": "fx-background-naxxramas-1"
+          "src": "backgrounds/naxxramas/cels-1.webp",
+          "x": 650,
+          "y": 126,
+          "w": 280,
+          "h": 90,
+          "frames": 32,
+          "dur": 9.0,
+          "delay": 0.0
         }
       ]
     },
@@ -515,10 +734,27 @@ window.DR_COSMETIC_MANIFEST = {
       "name": "Emerald Dream",
       "tier": "epic",
       "base": "backgrounds/emerald/base.webp",
-      "layers": [
+      "layers": [],
+      "cels": [
         {
-          "src": "backgrounds/emerald/leaves.webp",
-          "class": "fx-background-emerald-1"
+          "src": "backgrounds/emerald/cels-1.webp",
+          "x": 752,
+          "y": 88,
+          "w": 92,
+          "h": 60,
+          "frames": 30,
+          "dur": 7.5,
+          "delay": 0.0
+        },
+        {
+          "src": "backgrounds/emerald/cels-2.webp",
+          "x": 862,
+          "y": 12,
+          "w": 150,
+          "h": 86,
+          "frames": 24,
+          "dur": 10.0,
+          "delay": 0.0
         }
       ]
     },
@@ -527,10 +763,27 @@ window.DR_COSMETIC_MANIFEST = {
       "name": "Ahn'Qiraj Gate",
       "tier": "epic",
       "base": "backgrounds/ahnqiraj/base.webp",
-      "layers": [
+      "layers": [],
+      "cels": [
         {
-          "src": "backgrounds/ahnqiraj/sand.webp",
-          "class": "fx-background-ahnqiraj-1"
+          "src": "backgrounds/ahnqiraj/cels-1.webp",
+          "x": 768,
+          "y": 138,
+          "w": 250,
+          "h": 56,
+          "frames": 32,
+          "dur": 8.0,
+          "delay": 0.0
+        },
+        {
+          "src": "backgrounds/ahnqiraj/cels-2.webp",
+          "x": 700,
+          "y": 88,
+          "w": 74,
+          "h": 76,
+          "frames": 24,
+          "dur": 9.6,
+          "delay": 0.0
         }
       ]
     },
@@ -539,10 +792,27 @@ window.DR_COSMETIC_MANIFEST = {
       "name": "Darkmoon Faire",
       "tier": "epic",
       "base": "backgrounds/darkmoon/base.webp",
-      "layers": [
+      "layers": [],
+      "cels": [
         {
-          "src": "backgrounds/darkmoon/lights.webp",
-          "class": "fx-background-darkmoon-1"
+          "src": "backgrounds/darkmoon/cels-2.webp",
+          "x": 578,
+          "y": 110,
+          "w": 324,
+          "h": 64,
+          "frames": 24,
+          "dur": 7.2,
+          "delay": 0.0
+        },
+        {
+          "src": "backgrounds/darkmoon/cels-1.webp",
+          "x": 738,
+          "y": 62,
+          "w": 142,
+          "h": 62,
+          "frames": 24,
+          "dur": 4.0,
+          "delay": 0.0
         }
       ]
     },
@@ -568,51 +838,90 @@ window.DR_COSMETIC_MANIFEST = {
       "name": "Algalon's Planetarium",
       "tier": "mythic",
       "base": "backgrounds/celestial/base.webp",
-      "layers": [
+      "layers": [],
+      "focus": "60% 42%",
+      "cels": [
         {
-          "src": "backgrounds/celestial/constellation.webp",
-          "class": "fx-background-celestial-1"
+          "src": "backgrounds/celestial/cels-1.webp",
+          "x": 650,
+          "y": 104,
+          "w": 132,
+          "h": 88,
+          "frames": 24,
+          "dur": 8.0,
+          "delay": 0.0
         },
         {
-          "src": "backgrounds/celestial/orbit.webp",
-          "class": "fx-background-celestial-2"
+          "src": "backgrounds/celestial/cels-2.webp",
+          "x": 910,
+          "y": 70,
+          "w": 140,
+          "h": 112,
+          "frames": 22,
+          "dur": 11.0,
+          "delay": 0.6
         }
-      ],
-      "focus": "60% 42%"
+      ]
     },
     {
       "id": "brutosaur",
       "name": "Brutosaur Night Market",
       "tier": "mythic",
       "base": "backgrounds/brutosaur/base.webp",
-      "layers": [
+      "layers": [],
+      "focus": "60% 79%",
+      "cels": [
         {
-          "src": "backgrounds/brutosaur/stride.webp",
-          "class": "fx-background-brutosaur-1"
+          "src": "backgrounds/brutosaur/cels-1.webp",
+          "x": 636,
+          "y": 146,
+          "w": 66,
+          "h": 56,
+          "frames": 32,
+          "dur": 6.4,
+          "delay": 0.0
         },
         {
-          "src": "backgrounds/brutosaur/lanterns.webp",
-          "class": "fx-background-brutosaur-2"
+          "src": "backgrounds/brutosaur/cels-2.webp",
+          "x": 768,
+          "y": 128,
+          "w": 176,
+          "h": 82,
+          "frames": 28,
+          "dur": 8.4,
+          "delay": 0.9
         }
-      ],
-      "focus": "60% 79%"
+      ]
     },
     {
       "id": "argus",
       "name": "Shattered Argus",
       "tier": "mythic",
       "base": "backgrounds/argus/base.webp",
-      "layers": [
+      "layers": [],
+      "focus": "60% 45%",
+      "cels": [
         {
-          "src": "backgrounds/argus/plates.webp",
-          "class": "fx-background-argus-1"
+          "src": "backgrounds/argus/cels-1.webp",
+          "x": 672,
+          "y": 64,
+          "w": 128,
+          "h": 126,
+          "frames": 24,
+          "dur": 9.0,
+          "delay": 0.0
         },
         {
-          "src": "backgrounds/argus/core.webp",
-          "class": "fx-background-argus-2"
+          "src": "backgrounds/argus/cels-2.webp",
+          "x": 440,
+          "y": 44,
+          "w": 170,
+          "h": 112,
+          "frames": 24,
+          "dur": 12.0,
+          "delay": 0.5
         }
-      ],
-      "focus": "60% 45%"
+      ]
     }
   ],
   "emblems": [
@@ -635,10 +944,27 @@ window.DR_COSMETIC_MANIFEST = {
       "name": "Ragnaros Flame",
       "tier": "legendary",
       "base": "emblems/flame/base.webp",
-      "layers": [
+      "layers": [],
+      "cels": [
         {
-          "src": "emblems/flame/fire.webp",
-          "class": "fx-emblem-flame-1"
+          "src": "emblems/flame/cels-1.webp",
+          "x": 40,
+          "y": 0,
+          "w": 216,
+          "h": 118,
+          "frames": 28,
+          "dur": 4.0,
+          "delay": 0.0
+        },
+        {
+          "src": "emblems/flame/cels-2.webp",
+          "x": 56,
+          "y": 122,
+          "w": 104,
+          "h": 94,
+          "frames": 28,
+          "dur": 4.0,
+          "delay": 0.0
         }
       ]
     },
@@ -962,14 +1288,27 @@ window.DR_COSMETIC_MANIFEST = {
       "name": "Runeblade",
       "tier": "legendary",
       "base": "emblems/frost/base.webp",
-      "layers": [
+      "layers": [],
+      "cels": [
         {
-          "src": "emblems/frost/runelight.webp",
-          "class": "fx-emblem-frost-1"
+          "src": "emblems/frost/cels-1.webp",
+          "x": 100,
+          "y": 48,
+          "w": 110,
+          "h": 106,
+          "frames": 30,
+          "dur": 6.0,
+          "delay": 0.0
         },
         {
-          "src": "emblems/frost/rime.webp",
-          "class": "fx-emblem-frost-2"
+          "src": "emblems/frost/cels-2.webp",
+          "x": 58,
+          "y": 162,
+          "w": 38,
+          "h": 40,
+          "frames": 30,
+          "dur": 6.0,
+          "delay": 0.0
         }
       ]
     },
@@ -978,14 +1317,27 @@ window.DR_COSMETIC_MANIFEST = {
       "name": "Dominion Helm",
       "tier": "legendary",
       "base": "emblems/helm/base.webp",
-      "layers": [
+      "layers": [],
+      "cels": [
         {
-          "src": "emblems/helm/gaze.webp",
-          "class": "fx-emblem-helm-1"
+          "src": "emblems/helm/cels-1.webp",
+          "x": 74,
+          "y": 88,
+          "w": 108,
+          "h": 58,
+          "frames": 36,
+          "dur": 7.2,
+          "delay": 0.0
         },
         {
-          "src": "emblems/helm/breath.webp",
-          "class": "fx-emblem-helm-2"
+          "src": "emblems/helm/cels-2.webp",
+          "x": 108,
+          "y": 146,
+          "w": 88,
+          "h": 50,
+          "frames": 36,
+          "dur": 7.2,
+          "delay": 0.0
         }
       ]
     },
@@ -1006,14 +1358,27 @@ window.DR_COSMETIC_MANIFEST = {
       "name": "Lich Sovereign",
       "tier": "legendary",
       "base": "emblems/m_coldsnap/base.webp",
-      "layers": [
+      "layers": [],
+      "cels": [
         {
-          "src": "emblems/m_coldsnap/ice.webp",
-          "class": "fx-emblem-m_coldsnap-1"
+          "src": "emblems/m_coldsnap/cels-1.webp",
+          "x": 26,
+          "y": 0,
+          "w": 204,
+          "h": 100,
+          "frames": 36,
+          "dur": 7.5,
+          "delay": 0.0
         },
         {
-          "src": "emblems/m_coldsnap/crack.webp",
-          "class": "fx-emblem-m_coldsnap-2"
+          "src": "emblems/m_coldsnap/cels-2.webp",
+          "x": 54,
+          "y": 124,
+          "w": 148,
+          "h": 58,
+          "frames": 36,
+          "dur": 7.5,
+          "delay": 0.0
         }
       ]
     },
@@ -1022,14 +1387,17 @@ window.DR_COSMETIC_MANIFEST = {
       "name": "Destroyer Fang",
       "tier": "legendary",
       "base": "emblems/m_blackwing/base.webp",
-      "layers": [
+      "layers": [],
+      "cels": [
         {
-          "src": "emblems/m_blackwing/magma.webp",
-          "class": "fx-emblem-m_blackwing-1"
-        },
-        {
-          "src": "emblems/m_blackwing/drop.webp",
-          "class": "fx-emblem-m_blackwing-2"
+          "src": "emblems/m_blackwing/cels-1.webp",
+          "x": 0,
+          "y": 8,
+          "w": 136,
+          "h": 120,
+          "frames": 28,
+          "dur": 7.0,
+          "delay": 0.0
         }
       ]
     },
@@ -1038,14 +1406,17 @@ window.DR_COSMETIC_MANIFEST = {
       "name": "Old God Sigil",
       "tier": "legendary",
       "base": "emblems/m_darkpact/base.webp",
-      "layers": [
+      "layers": [],
+      "cels": [
         {
-          "src": "emblems/m_darkpact/curl.webp",
-          "class": "fx-emblem-m_darkpact-1"
-        },
-        {
-          "src": "emblems/m_darkpact/blink.webp",
-          "class": "fx-emblem-m_darkpact-2"
+          "src": "emblems/m_darkpact/cels-1.webp",
+          "x": 64,
+          "y": 84,
+          "w": 124,
+          "h": 74,
+          "frames": 36,
+          "dur": 8.4,
+          "delay": 0.0
         }
       ]
     },
@@ -1054,14 +1425,17 @@ window.DR_COSMETIC_MANIFEST = {
       "name": "Sovereign Crown",
       "tier": "legendary",
       "base": "emblems/m_kings/base.webp",
-      "layers": [
+      "layers": [],
+      "cels": [
         {
-          "src": "emblems/m_kings/facet.webp",
-          "class": "fx-emblem-m_kings-1"
-        },
-        {
-          "src": "emblems/m_kings/band.webp",
-          "class": "fx-emblem-m_kings-2"
+          "src": "emblems/m_kings/cels-1.webp",
+          "x": 5,
+          "y": 95,
+          "w": 248,
+          "h": 145,
+          "frames": 32,
+          "dur": 8.5,
+          "delay": 0.0
         }
       ]
     },
@@ -1070,14 +1444,17 @@ window.DR_COSMETIC_MANIFEST = {
       "name": "Eternal Ankh",
       "tier": "legendary",
       "base": "emblems/m_reincarn/base.webp",
-      "layers": [
+      "layers": [],
+      "cels": [
         {
-          "src": "emblems/m_reincarn/vine.webp",
-          "class": "fx-emblem-m_reincarn-1"
-        },
-        {
-          "src": "emblems/m_reincarn/leaf.webp",
-          "class": "fx-emblem-m_reincarn-2"
+          "src": "emblems/m_reincarn/cels-1.webp",
+          "x": 38,
+          "y": 2,
+          "w": 168,
+          "h": 249,
+          "frames": 36,
+          "dur": 9.0,
+          "delay": 0.0
         }
       ]
     },
@@ -1086,14 +1463,27 @@ window.DR_COSMETIC_MANIFEST = {
       "name": "Algalon Astrolabe",
       "tier": "mythic",
       "base": "emblems/m_celestial/base.webp",
-      "layers": [
+      "layers": [],
+      "cels": [
         {
-          "src": "emblems/m_celestial/orbit.webp",
-          "class": "fx-emblem-m_celestial-1"
+          "src": "emblems/m_celestial/cels-1.webp",
+          "x": 19,
+          "y": 18,
+          "w": 220,
+          "h": 209,
+          "frames": 36,
+          "dur": 10.0,
+          "delay": 0.0
         },
         {
-          "src": "emblems/m_celestial/stars.webp",
-          "class": "fx-emblem-m_celestial-2"
+          "src": "emblems/m_celestial/cels-2.webp",
+          "x": 108,
+          "y": 90,
+          "w": 48,
+          "h": 59,
+          "frames": 24,
+          "dur": 6.0,
+          "delay": 0.0
         }
       ]
     },
@@ -1102,14 +1492,17 @@ window.DR_COSMETIC_MANIFEST = {
       "name": "Brutosaur Medallion",
       "tier": "mythic",
       "base": "emblems/m_auctioneer/base.webp",
-      "layers": [
+      "layers": [],
+      "cels": [
         {
-          "src": "emblems/m_auctioneer/trade.webp",
-          "class": "fx-emblem-m_auctioneer-1"
-        },
-        {
-          "src": "emblems/m_auctioneer/neck.webp",
-          "class": "fx-emblem-m_auctioneer-2"
+          "src": "emblems/m_auctioneer/cels-1.webp",
+          "x": 9,
+          "y": 1,
+          "w": 239,
+          "h": 254,
+          "frames": 40,
+          "dur": 10.0,
+          "delay": 0.0
         }
       ]
     },
@@ -1134,14 +1527,27 @@ window.DR_COSMETIC_MANIFEST = {
       "name": "Titanforged Relic",
       "tier": "mythic",
       "base": "emblems/m_titanforge/base.webp",
-      "layers": [
+      "layers": [],
+      "cels": [
         {
-          "src": "emblems/m_titanforge/west.webp",
-          "class": "fx-emblem-m_titanforge-1"
+          "src": "emblems/m_titanforge/cels-1.webp",
+          "x": 103,
+          "y": 69,
+          "w": 44,
+          "h": 123,
+          "frames": 16,
+          "dur": 4.5,
+          "delay": 0.0
         },
         {
-          "src": "emblems/m_titanforge/east.webp",
-          "class": "fx-emblem-m_titanforge-2"
+          "src": "emblems/m_titanforge/cels-2.webp",
+          "x": 6,
+          "y": 33,
+          "w": 221,
+          "h": 216,
+          "frames": 32,
+          "dur": 9.0,
+          "delay": 0.0
         }
       ]
     },
@@ -1235,7 +1641,7 @@ window.DR_COSMETIC_MANIFEST = {
       "name": "Shadowflame Crown",
       "tier": "legendary",
       "edge": {
-        "src": "borders/shadowflame/edge.webp",
+        "src": "borders/shadowflame/edge-still.webp",
         "width": [
           32,
           209,
@@ -1254,27 +1660,24 @@ window.DR_COSMETIC_MANIFEST = {
           8,
           2
         ],
-        "repeat": "stretch",
-        "class": "fx-border-shadowflame-1"
+        "repeat": "stretch"
       },
-      "pieces": [
+      "pieces": [],
+      "edgeSize": [
+        1176,
+        246
+      ],
+      "cels": [
         {
-          "src": "borders/shadowflame/eye.webp",
-          "at": "top right",
-          "w": 8,
-          "h": 5,
-          "x": 123,
-          "y": -9.7,
-          "class": "fx-border-shadowflame-2"
-        },
-        {
-          "src": "borders/shadowflame/breath.webp",
-          "at": "top right",
-          "w": 56,
-          "h": 13,
-          "x": 131,
-          "y": -6,
-          "class": "fx-border-shadowflame-3"
+          "src": "borders/shadowflame/cels-1.webp",
+          "corner": "top right",
+          "ix": 712,
+          "iy": 14,
+          "iw": 96,
+          "ih": 68,
+          "frames": 24,
+          "dur": 7.0,
+          "delay": 0.0
         }
       ]
     },
@@ -1283,7 +1686,7 @@ window.DR_COSMETIC_MANIFEST = {
       "name": "Nightfin",
       "tier": "legendary",
       "edge": {
-        "src": "borders/nightfin/edge.webp",
+        "src": "borders/nightfin/edge-still.webp",
         "width": [
           32,
           209,
@@ -1302,36 +1705,35 @@ window.DR_COSMETIC_MANIFEST = {
           8,
           2
         ],
-        "repeat": "stretch",
-        "class": "fx-border-nightfin-1"
+        "repeat": "stretch"
       },
-      "pieces": [
+      "pieces": [],
+      "edgeSize": [
+        1176,
+        246
+      ],
+      "cels": [
         {
-          "src": "borders/nightfin/eye.webp",
-          "at": "top right",
-          "w": 8,
-          "h": 5,
-          "x": 124,
-          "y": -4.3,
-          "class": "fx-border-nightfin-2"
+          "src": "borders/nightfin/cels-1.webp",
+          "corner": "top right",
+          "ix": 752,
+          "iy": 0,
+          "iw": 205,
+          "ih": 80,
+          "frames": 16,
+          "dur": 8.0,
+          "delay": 0.0
         },
         {
-          "src": "borders/nightfin/mane.webp",
-          "at": "top right",
-          "w": 75.4,
-          "h": 28,
-          "x": 50.5,
-          "y": -18,
-          "class": "fx-border-nightfin-3"
-        },
-        {
-          "src": "borders/nightfin/fin.webp",
-          "at": "top right",
-          "w": 54,
-          "h": 20,
-          "x": 2.8,
-          "y": -18,
-          "class": "fx-border-nightfin-4"
+          "src": "borders/nightfin/cels-2.webp",
+          "corner": "top right",
+          "ix": 965,
+          "iy": 0,
+          "iw": 175,
+          "ih": 58,
+          "frames": 16,
+          "dur": 8.0,
+          "delay": 0.0
         }
       ]
     },
@@ -1523,15 +1925,22 @@ window.DR_COSMETIC_MANIFEST = {
         ],
         "repeat": "stretch"
       },
-      "pieces": [
+      "pieces": [],
+      "edgeSize": [
+        1164,
+        180
+      ],
+      "cels": [
         {
-          "src": "borders/rare/glint.webp",
-          "at": "top left",
-          "w": 17,
-          "h": 13,
-          "x": -4,
-          "y": -2,
-          "class": "fx-border-rare-1"
+          "src": "borders/rare/cels-1.webp",
+          "corner": "top left",
+          "ix": 0,
+          "iy": 0,
+          "iw": 44,
+          "ih": 39,
+          "frames": 48,
+          "dur": 8.0,
+          "delay": 0.0
         }
       ]
     },
@@ -1561,24 +1970,33 @@ window.DR_COSMETIC_MANIFEST = {
         ],
         "repeat": "stretch"
       },
-      "pieces": [
+      "pieces": [],
+      "edgeSize": [
+        1164,
+        180
+      ],
+      "cels": [
         {
-          "src": "borders/felflame/north.webp",
-          "at": "top left",
-          "w": 28,
-          "h": 13,
-          "x": -4,
-          "y": -2,
-          "class": "fx-border-felflame-1"
+          "src": "borders/felflame/cels-1.webp",
+          "corner": "top left",
+          "ix": 20,
+          "iy": 1,
+          "iw": 44,
+          "ih": 37,
+          "frames": 40,
+          "dur": 7.0,
+          "delay": 0.0
         },
         {
-          "src": "borders/felflame/south.webp",
-          "at": "bottom right",
-          "w": 28,
-          "h": 13,
-          "x": -4,
-          "y": -2,
-          "class": "fx-border-felflame-2"
+          "src": "borders/felflame/cels-2.webp",
+          "corner": "bottom right",
+          "ix": 1105,
+          "iy": 141,
+          "iw": 44,
+          "ih": 38,
+          "frames": 40,
+          "dur": 7.0,
+          "delay": -3.5
         }
       ]
     },
@@ -1608,42 +2026,55 @@ window.DR_COSMETIC_MANIFEST = {
         ],
         "repeat": "stretch"
       },
-      "pieces": [
+      "pieces": [],
+      "edgeSize": [
+        1164,
+        180
+      ],
+      "cels": [
         {
-          "src": "borders/arcane/nw.webp",
-          "at": "top left",
-          "w": 18,
-          "h": 14,
-          "x": -4,
-          "y": -2,
-          "class": "fx-border-arcane-1"
+          "src": "borders/arcane/cels-1.webp",
+          "corner": "top left",
+          "ix": 3,
+          "iy": 1,
+          "iw": 30,
+          "ih": 30,
+          "frames": 48,
+          "dur": 8.4,
+          "delay": 0.0
         },
         {
-          "src": "borders/arcane/ne.webp",
-          "at": "top right",
-          "w": 18,
-          "h": 14,
-          "x": -4,
-          "y": -2,
-          "class": "fx-border-arcane-2"
+          "src": "borders/arcane/cels-2.webp",
+          "corner": "top right",
+          "ix": 1129,
+          "iy": 1,
+          "iw": 30,
+          "ih": 30,
+          "frames": 48,
+          "dur": 8.4,
+          "delay": -6.3
         },
         {
-          "src": "borders/arcane/se.webp",
-          "at": "bottom right",
-          "w": 18,
-          "h": 14,
-          "x": -4,
-          "y": -2,
-          "class": "fx-border-arcane-3"
+          "src": "borders/arcane/cels-3.webp",
+          "corner": "bottom right",
+          "ix": 1129,
+          "iy": 146,
+          "iw": 30,
+          "ih": 30,
+          "frames": 48,
+          "dur": 8.4,
+          "delay": -4.2
         },
         {
-          "src": "borders/arcane/sw.webp",
-          "at": "bottom left",
-          "w": 18,
-          "h": 14,
-          "x": -4,
-          "y": -2,
-          "class": "fx-border-arcane-4"
+          "src": "borders/arcane/cels-4.webp",
+          "corner": "bottom left",
+          "ix": 3,
+          "iy": 146,
+          "iw": 30,
+          "ih": 30,
+          "frames": 48,
+          "dur": 8.4,
+          "delay": -2.1
         }
       ]
     },
@@ -1720,33 +2151,33 @@ window.DR_COSMETIC_MANIFEST = {
         ],
         "repeat": "stretch"
       },
-      "pieces": [
+      "pieces": [],
+      "edgeSize": [
+        1176,
+        204
+      ],
+      "cels": [
         {
-          "src": "borders/emerald/petal0.webp",
-          "at": "top left",
-          "x": 5,
-          "y": -8,
-          "w": 9,
-          "h": 10,
-          "class": "fx-border-emerald-1"
+          "src": "borders/emerald/cels-1.webp",
+          "corner": "top left",
+          "ix": 0,
+          "iy": 0,
+          "iw": 171,
+          "ih": 44,
+          "frames": 36,
+          "dur": 9.0,
+          "delay": 0.0
         },
         {
-          "src": "borders/emerald/petal1.webp",
-          "at": "top left",
-          "x": 5,
-          "y": -8,
-          "w": 9,
-          "h": 10,
-          "class": "fx-border-emerald-2"
-        },
-        {
-          "src": "borders/emerald/leaves.webp",
-          "at": "top right",
-          "x": -1,
-          "y": -8,
-          "w": 39,
-          "h": 9,
-          "class": "fx-border-emerald-3"
+          "src": "borders/emerald/cels-2.webp",
+          "corner": "top right",
+          "ix": 1023,
+          "iy": 0,
+          "iw": 153,
+          "ih": 44,
+          "frames": 36,
+          "dur": 9.0,
+          "delay": 0.0
         }
       ]
     },
@@ -1783,8 +2214,7 @@ window.DR_COSMETIC_MANIFEST = {
           "x": 32,
           "y": -7,
           "w": 54,
-          "h": 8,
-          "class": "fx-border-frostmourne-1"
+          "h": 8
         },
         {
           "src": "borders/frostmourne/frost.webp",
@@ -1792,8 +2222,7 @@ window.DR_COSMETIC_MANIFEST = {
           "x": 34,
           "y": -7,
           "w": 54,
-          "h": 8,
-          "class": "fx-border-frostmourne-2"
+          "h": 8
         },
         {
           "src": "borders/frostmourne/shards.webp",
@@ -1801,8 +2230,7 @@ window.DR_COSMETIC_MANIFEST = {
           "x": 67,
           "y": -4,
           "w": 38,
-          "h": 5,
-          "class": "fx-border-frostmourne-3"
+          "h": 5
         },
         {
           "src": "borders/frostmourne/shards.webp",
@@ -1810,8 +2238,35 @@ window.DR_COSMETIC_MANIFEST = {
           "x": 88,
           "y": -4,
           "w": 38,
-          "h": 5,
-          "class": "fx-border-frostmourne-4"
+          "h": 5
+        }
+      ],
+      "edgeSize": [
+        1176,
+        204
+      ],
+      "cels": [
+        {
+          "src": "borders/frostmourne/cels-1.webp",
+          "corner": "top left",
+          "ix": 0,
+          "iy": 0,
+          "iw": 138,
+          "ih": 60,
+          "frames": 40,
+          "dur": 9.0,
+          "delay": 0.0
+        },
+        {
+          "src": "borders/frostmourne/cels-2.webp",
+          "corner": "top right",
+          "ix": 1017,
+          "iy": 0,
+          "iw": 159,
+          "ih": 60,
+          "frames": 40,
+          "dur": 9.0,
+          "delay": -0.5
         }
       ]
     },
@@ -1849,33 +2304,56 @@ window.DR_COSMETIC_MANIFEST = {
           "y": -8,
           "w": 24,
           "h": 23
+        }
+      ],
+      "edgeSize": [
+        1176,
+        204
+      ],
+      "cels": [
+        {
+          "src": "borders/bloodmoon/cels-1.webp",
+          "corner": "top left",
+          "ix": 0,
+          "iy": 0,
+          "iw": 75,
+          "ih": 57,
+          "frames": 30,
+          "dur": 8.9,
+          "delay": 0.0
         },
         {
-          "src": "borders/bloodmoon/phase0.webp",
-          "at": "top center",
-          "x": 0,
-          "y": -8,
-          "w": 24,
-          "h": 23,
-          "class": "fx-border-bloodmoon-2"
+          "src": "borders/bloodmoon/cels-2.webp",
+          "corner": "top right",
+          "ix": 1101,
+          "iy": 0,
+          "iw": 75,
+          "ih": 57,
+          "frames": 30,
+          "dur": 8.9,
+          "delay": 0.0
         },
         {
-          "src": "borders/bloodmoon/phase1.webp",
-          "at": "top center",
-          "x": 0,
-          "y": -8,
-          "w": 24,
-          "h": 23,
-          "class": "fx-border-bloodmoon-3"
+          "src": "borders/bloodmoon/cels-3.webp",
+          "corner": "bottom left",
+          "ix": 0,
+          "iy": 162,
+          "iw": 75,
+          "ih": 42,
+          "frames": 30,
+          "dur": 8.9,
+          "delay": 0.0
         },
         {
-          "src": "borders/bloodmoon/phase2.webp",
-          "at": "top center",
-          "x": 0,
-          "y": -8,
-          "w": 24,
-          "h": 23,
-          "class": "fx-border-bloodmoon-4"
+          "src": "borders/bloodmoon/cels-4.webp",
+          "corner": "bottom right",
+          "ix": 1101,
+          "iy": 162,
+          "iw": 75,
+          "ih": 42,
+          "frames": 30,
+          "dur": 8.9,
+          "delay": 0.0
         }
       ]
     },
@@ -1905,42 +2383,33 @@ window.DR_COSMETIC_MANIFEST = {
         ],
         "repeat": "stretch"
       },
-      "pieces": [
+      "pieces": [],
+      "edgeSize": [
+        1176,
+        204
+      ],
+      "cels": [
         {
-          "src": "borders/obsidian/plates0.webp",
-          "at": "top left",
-          "x": 45,
-          "y": -1.333,
-          "w": 73,
-          "h": 7.667,
-          "class": "fx-border-obsidian-1"
+          "src": "borders/obsidian/cels-1.webp",
+          "corner": "top left",
+          "ix": 0,
+          "iy": 0,
+          "iw": 153,
+          "ih": 57,
+          "frames": 40,
+          "dur": 9.3,
+          "delay": 0.0
         },
         {
-          "src": "borders/obsidian/plates1.webp",
-          "at": "top left",
-          "x": 117,
-          "y": -1.333,
-          "w": 73,
-          "h": 7.667,
-          "class": "fx-border-obsidian-2"
-        },
-        {
-          "src": "borders/obsidian/plates2.webp",
-          "at": "top left",
-          "x": 189,
-          "y": -1.333,
-          "w": 73,
-          "h": 7.667,
-          "class": "fx-border-obsidian-3"
-        },
-        {
-          "src": "borders/obsidian/plates3.webp",
-          "at": "top left",
-          "x": 261,
-          "y": -1.333,
-          "w": 73,
-          "h": 7.667,
-          "class": "fx-border-obsidian-4"
+          "src": "borders/obsidian/cels-2.webp",
+          "corner": "top right",
+          "ix": 1023,
+          "iy": 0,
+          "iw": 153,
+          "ih": 57,
+          "frames": 40,
+          "dur": 9.3,
+          "delay": 0.0
         }
       ]
     },
@@ -1949,7 +2418,7 @@ window.DR_COSMETIC_MANIFEST = {
       "name": "Sunwell Radiant",
       "tier": "legendary",
       "edge": {
-        "src": "borders/sunwell/edge.webp",
+        "src": "borders/sunwell/edge-still.webp",
         "width": [
           27,
           53,
@@ -1968,27 +2437,35 @@ window.DR_COSMETIC_MANIFEST = {
           8,
           10
         ],
-        "repeat": "stretch",
-        "class": "fx-border-sunwell-1"
+        "repeat": "stretch"
       },
-      "pieces": [
+      "pieces": [],
+      "edgeSize": [
+        1200,
+        246
+      ],
+      "cels": [
         {
-          "src": "borders/sunwell/motes.webp",
-          "at": "top left",
-          "x": 26.667,
-          "y": -17,
-          "w": 15,
-          "h": 8,
-          "class": "fx-border-sunwell-2"
+          "src": "borders/sunwell/cels-1.webp",
+          "corner": "top left",
+          "ix": 8,
+          "iy": 10,
+          "iw": 146,
+          "ih": 71,
+          "frames": 24,
+          "dur": 9.0,
+          "delay": 0.0
         },
         {
-          "src": "borders/sunwell/embers.webp",
-          "at": "top right",
-          "x": 27.333,
-          "y": -16.667,
-          "w": 14,
-          "h": 7,
-          "class": "fx-border-sunwell-3"
+          "src": "borders/sunwell/cels-2.webp",
+          "corner": "top right",
+          "ix": 1046,
+          "iy": 10,
+          "iw": 146,
+          "ih": 71,
+          "frames": 24,
+          "dur": 9.0,
+          "delay": 0.0
         }
       ]
     },
@@ -2035,17 +2512,35 @@ window.DR_COSMETIC_MANIFEST = {
           "x": -9,
           "y": -8,
           "w": 22,
-          "h": 12,
-          "class": "fx-border-legendary-3"
+          "h": 12
+        }
+      ],
+      "edgeSize": [
+        1200,
+        246
+      ],
+      "cels": [
+        {
+          "src": "borders/legendary/cels-1.webp",
+          "corner": "top left",
+          "ix": 10,
+          "iy": 20,
+          "iw": 75,
+          "ih": 49,
+          "frames": 24,
+          "dur": 6.4,
+          "delay": 0.0
         },
         {
-          "src": "borders/legendary/sparks.webp",
-          "at": "top center",
-          "x": 33,
-          "y": -16,
-          "w": 35,
-          "h": 17,
-          "class": "fx-border-legendary-4"
+          "src": "borders/legendary/cels-2.webp",
+          "corner": "bottom left",
+          "ix": 10,
+          "iy": 198,
+          "iw": 75,
+          "ih": 44,
+          "frames": 24,
+          "dur": 6.4,
+          "delay": 0.0
         }
       ]
     },
@@ -2054,7 +2549,7 @@ window.DR_COSMETIC_MANIFEST = {
       "name": "Old God Void",
       "tier": "legendary",
       "edge": {
-        "src": "borders/voidwhisper/edge.webp",
+        "src": "borders/voidwhisper/edge-still.webp",
         "width": [
           26,
           60,
@@ -2073,8 +2568,7 @@ window.DR_COSMETIC_MANIFEST = {
           8,
           10
         ],
-        "repeat": "stretch",
-        "class": "fx-border-voidwhisper-1"
+        "repeat": "stretch"
       },
       "pieces": [
         {
@@ -2091,8 +2585,7 @@ window.DR_COSMETIC_MANIFEST = {
           "x": 4.328,
           "y": -18,
           "w": 31,
-          "h": 14,
-          "class": "fx-border-voidwhisper-2"
+          "h": 14
         },
         {
           "src": "borders/voidwhisper/iris.webp",
@@ -2100,17 +2593,35 @@ window.DR_COSMETIC_MANIFEST = {
           "x": 24.33,
           "y": -5.18,
           "w": 11,
-          "h": 7,
-          "class": "fx-border-voidwhisper-3"
+          "h": 7
+        }
+      ],
+      "edgeSize": [
+        1200,
+        246
+      ],
+      "cels": [
+        {
+          "src": "borders/voidwhisper/cels-1.webp",
+          "corner": "bottom left",
+          "ix": 4,
+          "iy": 165,
+          "iw": 160,
+          "ih": 72,
+          "frames": 20,
+          "dur": 9.6,
+          "delay": 0.0
         },
         {
-          "src": "borders/voidwhisper/vigil.webp",
-          "at": "bottom left",
-          "x": 1.667,
-          "y": 1,
-          "w": 12,
-          "h": 5,
-          "class": "fx-border-voidwhisper-4"
+          "src": "borders/voidwhisper/cels-2.webp",
+          "corner": "top right",
+          "ix": 1030,
+          "iy": 26,
+          "iw": 168,
+          "ih": 52,
+          "frames": 20,
+          "dur": 9.6,
+          "delay": 0.0
         }
       ]
     },
@@ -2169,33 +2680,55 @@ window.DR_COSMETIC_MANIFEST = {
         "repeat": "stretch",
         "class": "fx-border-celestial-1"
       },
-      "pieces": [
+      "pieces": [],
+      "edgeSize": [
+        1200,
+        246
+      ],
+      "cels": [
         {
-          "src": "borders/celestial/thread.webp",
-          "at": "top center",
-          "x": 0,
-          "y": -5,
-          "w": 270,
-          "h": 7,
-          "class": "fx-border-celestial-2"
+          "src": "borders/celestial/cels-1.webp",
+          "corner": "top left",
+          "ix": 110,
+          "iy": 28,
+          "iw": 158,
+          "ih": 54,
+          "frames": 20,
+          "dur": 10.0,
+          "delay": 0.0
         },
         {
-          "src": "borders/celestial/thread.webp",
-          "at": "bottom center",
-          "x": 0,
-          "y": 0,
-          "w": 270,
-          "h": 7,
-          "class": "fx-border-celestial-3"
+          "src": "borders/celestial/cels-2.webp",
+          "corner": "top right",
+          "ix": 932,
+          "iy": 28,
+          "iw": 158,
+          "ih": 54,
+          "frames": 20,
+          "dur": 10.0,
+          "delay": 0.0
         },
         {
-          "src": "borders/celestial/planet.webp",
-          "at": "top center",
-          "x": 0,
-          "y": -13,
-          "w": 26,
-          "h": 15,
-          "class": "fx-border-celestial-4"
+          "src": "borders/celestial/cels-3.webp",
+          "corner": "bottom left",
+          "ix": 219,
+          "iy": 185,
+          "iw": 49,
+          "ih": 56,
+          "frames": 20,
+          "dur": 10.0,
+          "delay": 0.0
+        },
+        {
+          "src": "borders/celestial/cels-4.webp",
+          "corner": "bottom right",
+          "ix": 930,
+          "iy": 185,
+          "iw": 48,
+          "ih": 56,
+          "frames": 20,
+          "dur": 10.0,
+          "delay": 0.0
         }
       ]
     },
@@ -2204,7 +2737,7 @@ window.DR_COSMETIC_MANIFEST = {
       "name": "Grand Tavern Sovereign",
       "tier": "mythic",
       "edge": {
-        "src": "borders/tavernking/edge.webp",
+        "src": "borders/tavernking/edge-still.webp",
         "width": [
           43,
           35,
@@ -2223,44 +2756,44 @@ window.DR_COSMETIC_MANIFEST = {
           8,
           10
         ],
-        "repeat": "stretch",
-        "class": "fx-border-tavernking-1"
+        "repeat": "stretch"
       },
       "pieces": [
         {
-          "src": "borders/tavernking/tankard.webp",
+          "src": "borders/tavernking/tankard-foam.webp",
           "at": "top center",
           "x": 15,
           "y": -18,
           "w": 33,
           "h": 23
+        }
+      ],
+      "edgeSize": [
+        1200,
+        246
+      ],
+      "cels": [
+        {
+          "src": "borders/tavernking/cels-1.webp",
+          "corner": "top left",
+          "ix": 30,
+          "iy": 38,
+          "iw": 72,
+          "ih": 66,
+          "frames": 16,
+          "dur": 5.2,
+          "delay": 0.0
         },
         {
-          "src": "borders/tavernking/lantern.webp",
-          "at": "top left",
-          "x": 10.333,
-          "y": -0.667,
-          "w": 10,
-          "h": 13,
-          "class": "fx-border-tavernking-2"
-        },
-        {
-          "src": "borders/tavernking/lamp.webp",
-          "at": "top right",
-          "x": 10.333,
-          "y": -0.667,
-          "w": 10,
-          "h": 13,
-          "class": "fx-border-tavernking-3"
-        },
-        {
-          "src": "borders/tavernking/foam.webp",
-          "at": "top center",
-          "x": 12.5,
-          "y": -14,
-          "w": 5,
-          "h": 8,
-          "class": "fx-border-tavernking-4"
+          "src": "borders/tavernking/cels-2.webp",
+          "corner": "top right",
+          "ix": 1098,
+          "iy": 38,
+          "iw": 72,
+          "ih": 66,
+          "frames": 16,
+          "dur": 5.2,
+          "delay": 0.0
         }
       ]
     },
@@ -2269,7 +2802,7 @@ window.DR_COSMETIC_MANIFEST = {
       "name": "Gilded Brutosaur",
       "tier": "mythic",
       "edge": {
-        "src": "borders/brutosaur/edge.webp",
+        "src": "borders/brutosaur/edge-still.webp",
         "width": [
           25,
           205,
@@ -2288,36 +2821,24 @@ window.DR_COSMETIC_MANIFEST = {
           8,
           10
         ],
-        "repeat": "stretch",
-        "class": "fx-border-brutosaur-1"
+        "repeat": "stretch"
       },
-      "pieces": [
+      "pieces": [],
+      "edgeSize": [
+        1200,
+        246
+      ],
+      "cels": [
         {
-          "src": "borders/brutosaur/head.webp",
-          "at": "top right",
-          "x": 144,
-          "y": -18,
-          "w": 46,
-          "h": 23,
-          "class": "fx-border-brutosaur-2"
-        },
-        {
-          "src": "borders/brutosaur/coins.webp",
-          "at": "bottom left",
-          "x": -1,
-          "y": -8,
-          "w": 16,
-          "h": 7,
-          "class": "fx-border-brutosaur-3"
-        },
-        {
-          "src": "borders/brutosaur/coin.webp",
-          "at": "bottom left",
-          "x": 22,
-          "y": -7,
-          "w": 10,
-          "h": 8,
-          "class": "fx-border-brutosaur-4"
+          "src": "borders/brutosaur/cels-1.webp",
+          "corner": "top right",
+          "ix": 712,
+          "iy": 0,
+          "iw": 440,
+          "ih": 72,
+          "frames": 24,
+          "dur": 7.2,
+          "delay": 0.0
         }
       ]
     }
