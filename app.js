@@ -1647,6 +1647,7 @@
     // Keep a copy so the host can refresh without killing the table.
     try { sessionStorage.setItem(HOSTED_ROOM_KEY, JSON.stringify({ acct: ui.activeAcctKey, brokerIdx: ui.brokerIdx, room })); } catch {}
     sendPacket('state', room, true);
+    closeLateDraft(); // the host never receives its own state, so close a pick the round has overtaken here
   }
   const forgetHostedRoom = () => sessionStorage.removeItem(HOSTED_ROOM_KEY);
 
@@ -3148,6 +3149,7 @@
     if (!room || room.ruleset !== 'perks') return;
     const me = getMySeat(); if (!me) return;
     if (ui.mode !== 'gauntlet' && (room.round.draftedIds || []).includes(me.id)) return;
+    if (ui.mode === 'online' && room.round.active && !room.round.finished) return; // no picking once the round is under way
     // The offer stays put until it's used, so closing and reopening can't fish for better perks.
     if (ui.mode === 'gauntlet' && !draftPending()) return;
     const key = [ui.roundId, me.id, ui.pendingDrafts].join('|');
@@ -5169,6 +5171,19 @@
     if(window.DeathrollCloud) cloud=DeathrollCloud.init(game,transfers,restore);
   }
 
+  // A refresh reopens the run that was on screen. With cloud save on, first see
+  // whether another device has newer progress, so an old run isn't played on top of it.
+  async function reopenRunAfterCloudCheck(slot) {
+    const key = ui.activeAcctKey;
+    let on = false; try { on = Boolean(cloud?.isOn?.(key)); } catch {}
+    if (!on) { if (!resumeRun(slot)) showLobbyView(); return; }
+    showLobbyView();
+    try { await cloud.ready(key, 3500); } catch {}
+    // Stay in the lobby if the player has moved on or is choosing between two saves.
+    if (room || ui.activeAcctKey !== key || !el.viewTable.hidden || document.querySelector('dialog[open]')) return;
+    resumeRun(slot);
+  }
+
   // --- Boot ---
   applyTheme();
   wireLocalSaveNotices();
@@ -5194,6 +5209,7 @@
   else if (activeAccount()) {
     const open = sessionStorage.getItem(OPEN_RUN_KEY);
     const slot = ui.inviteCode || ui.pendingClaim ? null : ['tier', 'daily'].find((x) => open === runKey(x));
-    if (!slot || !resumeRun(slot)) showLobbyView();
+    if (!slot) showLobbyView();
+    else reopenRunAfterCloudCheck(slot);
   } else showAuthView();
 })();

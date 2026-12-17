@@ -31,6 +31,11 @@ window.DeathrollSaves = (() => {
     const {store, runKey, active, preview, schema, normalize, validRun, canRestore} = game;
     const env = preview ? 'preview' : 'live';
     const previous = key => store + ':recovery:' + key;
+    // A copy kept after choosing between two versions is held for 30 days, so routine syncs don't replace it.
+    const held = key => previous(key) + ':held';
+    const HOLD_MS = 30 * 864e5;
+    const isHeld = key => { const t = Number(localStorage.getItem(held(key))); return t > 0 && Date.now() - t < HOLD_MS && localStorage.getItem(previous(key)) !== null; };
+    function holdPrevious(key) { try { localStorage.setItem(held(key), String(Date.now())); } catch {} }
     const cloudLink = key => store + ':cloud:' + key;
     const all = () => JSON.parse(localStorage.getItem(store) || '{}');
     const current = key => Object.hasOwn(all(), key) ? all()[key] : null;
@@ -114,7 +119,7 @@ window.DeathrollSaves = (() => {
       return envelope.data;
     }
     // No awaits between the final revision check and the writes. Roll back on a storage error.
-    function install(data, expected, pin = '', cloud = false, note = '', relocate = false) {
+    function install(data, expected, pin = '', cloud = false, note = '', relocate = false, routine = false) {
       const key = validate(data), records = all(), prior = current(key);
       const moving = Boolean(cloud && relocate && prior && prior.id !== data.character.id);
       check(!game.localSavePending?.(active()) && !game.localSavePending?.(key),
@@ -146,8 +151,12 @@ window.DeathrollSaves = (() => {
           records[aside] = { ...prior, name };
           for (const slot of slots) move(runKey(slot,key),runKey(slot,aside));
           move(previous(key),previous(aside));
+          move(held(key),held(aside));
           move(cloudLink(key),cloudLink(aside));
-        } else if (prior) write(previous(key),snapshot(key));
+        } else if (prior && !(routine && isHeld(key))) {
+          write(previous(key),snapshot(key));
+          if (!routine) writeRaw(held(key),null); // a restore the player chose replaces the held copy
+        }
         for (const slot of slots) write(runKey(slot,key), data.runs[slot] || null);
         records[key] = next;
         write(store,records);
@@ -220,7 +229,7 @@ window.DeathrollSaves = (() => {
       if(q('[data-undo]'))q('[data-undo]').onclick=()=>attempt(()=>show(JSON.parse(localStorage.getItem(previous(key)))));
       return area;
     }
-    return {panel,download,snapshot,validate,usable,describe,install,digest,canonical,current,previous};
+    return {panel,download,snapshot,validate,usable,describe,install,digest,canonical,current,previous,holdPrevious};
   }
   return {init};
 })();

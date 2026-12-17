@@ -77,8 +77,8 @@ window.DeathrollCloud = (() => {
       await remember(key, code, next, data);
       return true;
     }
-    async function take(key, code, remote, data, expected, pin, note, relocate = false) {
-      saves.install(data, expected, pin, true, note, relocate);
+    async function take(key, code, remote, data, expected, pin, note, relocate = false, routine = false) {
+      saves.install(data, expected, pin, true, note, relocate, routine);
       await remember(key, code, remote.revision, saves.snapshot(key));
     }
 
@@ -113,7 +113,7 @@ window.DeathrollCloud = (() => {
         if (!game.canRestore()) { tell(key, 'Newer progress from another device is waiting. Save and exit to load it.', true); return; }
         if (!ask && document.querySelector('dialog[open]')) { tell(key, 'Newer progress is waiting. Close this window to load it.'); return; }
         if (untouched) {
-          await take(key, link.code, remote, theirs, saves.canonical(data), '', 'Loaded your progress from another device.');
+          await take(key, link.code, remote, theirs, saves.canonical(data), '', 'Loaded your progress from another device.', false, true);
           tell(key, synced);
         } else {
           tell(key, 'This device and the cloud both have new progress. Choose which to keep.');
@@ -168,12 +168,14 @@ window.DeathrollCloud = (() => {
       button(body, 'Use the cloud save', 'secondary-btn', () => exclusive(async () => {
         await fresh(code, remote);
         await take(key, code, remote, theirs, expected, '', 'Loaded your cloud save.');
+        saves.holdPrevious?.(key);
         box.close();
       }));
       version(body, 'This device', mine);
       button(body, 'Use this device’s save', 'secondary-btn', () => exclusive(async () => {
         await fresh(code, remote);
         localStorage.setItem(saves.previous(key), JSON.stringify(theirs));
+        saves.holdPrevious?.(key);
         if (!await upload(key, code, remote.revision)) throw new Error('The cloud save just changed. Close this and try again.');
         if (game.active() !== key) game.activate(key, 'Your cloud save is up to date.');
         tell(key, synced);
@@ -218,7 +220,13 @@ window.DeathrollCloud = (() => {
     }
 
     const linkFor = (code) => location.origin + location.pathname + '#save=' + code;
+    const canShare = () => typeof navigator.share === 'function' && matchMedia('(pointer: coarse)').matches;
     async function copy(text, done) {
+      // On a phone, the share sheet can put the link straight into Notes or Passwords.
+      if (canShare()) {
+        try { await navigator.share({ title: 'Deathroll save link', url: text }); done(); return; }
+        catch (e) { if (e?.name === 'AbortError') return; }
+      }
       try { await navigator.clipboard.writeText(text); } catch { throw new Error('Couldn’t copy. Tap Show code and write it down.'); }
       done();
     }
@@ -259,10 +267,11 @@ window.DeathrollCloud = (() => {
         if (shown) {
           line(box, pretty(link.code), 'save-code');
           line(box, 'Keep this code and its link private. Anyone with them can load or change your character. There’s no email reset if you lose your code.');
+          line(box, 'This browser is the only place the code is stored. Save it in Notes or your password manager, so you still have it if Safari clears this site’s data.');
         }
         const row = document.createElement('div'); row.className = 'save-row'; box.append(row);
         button(row, shown ? 'Hide code' : 'Show code', 'secondary-btn', async () => draw(!shown));
-        const c = button(row, 'Copy private save link', 'secondary-btn', () => copy(linkFor(link.code), () => { c.textContent = 'Copied'; }));
+        const c = button(row, canShare() ? 'Save private link' : 'Copy private save link', 'secondary-btn', () => copy(linkFor(link.code), () => { c.textContent = canShare() ? 'Saved' : 'Copied'; }));
         if (/Choose which/.test(state)) button(box, 'Choose which to keep', 'cta-sm-btn', () => sync(key, false, true));
         if (/replaced/.test(state)) codeEntry(box, 'Use new code');
         const rest = document.createElement('div'); rest.className = 'save-row'; box.append(rest);
@@ -304,7 +313,13 @@ window.DeathrollCloud = (() => {
     setInterval(() => { if (!document.hidden && game.canRestore()) changed(game.active(), 0); }, 60000);
     changed(game.active(), 0);
     takeLink();
-    return { panel, changed, isOn: (key) => Boolean(key && meta(key)), switched: () => { clearTimeout(timer); state = told = snoozed = ''; } };
+    // Sync now and wait for it, but never longer than ms.
+    async function ready(key, ms = 3500) {
+      if (!key || key !== game.active() || !meta(key)) return;
+      clearTimeout(timer);
+      await Promise.race([sync(key), new Promise((r) => setTimeout(r, ms))]);
+    }
+    return { panel, changed, ready, isOn: (key) => Boolean(key && meta(key)), switched: () => { clearTimeout(timer); state = told = snoozed = ''; } };
   }
   return { init };
 })();
