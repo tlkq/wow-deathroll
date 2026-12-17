@@ -1,0 +1,966 @@
+/* Deathroll tavern theme: firelit wood and iron.
+   Loaded after every other stylesheet in index.html (and in help.html).
+
+   ==========================================================================
+   FOUNDATION API (for the agents and edits that layer on top of this file)
+   ==========================================================================
+   Load order: area files go AFTER tavern.css. Use the tokens below; do not
+   hard-code new browns, golds or greys. One look only: the game ignores the
+   light/dark system setting (the old theme toggle now changes nothing).
+
+   TOKENS (all on :root)
+   Wood        --tv-wood-950 900 800 700 600 500 400 300   (darkest to lightest)
+   Iron        --tv-iron-900 800 700 600 500 400 300, --tv-iron-hi (edge glint)
+   Gold        --tv-gold-900 700 600 500 400 300 200
+   Parchment   --tv-parch-100 200 300, --tv-ink, --tv-ink-muted
+   Fire        --tv-fire, --tv-ember, --tv-candle, --tv-glow-warm, --tv-glow-gold
+   Text        --tv-text, --tv-text-muted, --tv-text-dim, --tv-text-gold,
+               --tv-text-on-gold, --tv-label, --tv-danger, --tv-success
+   Rarity      --tv-rarity-common uncommon rare epic legendary mythic
+               (bright set, for wood/iron). --tv-rarity-*-ink: dark set for parchment.
+   Surfaces    --tv-bg (page), --tv-field (input well), --tv-groove (seg track)
+   Radii       --tv-radius-xs sm md lg pill, --tv-radius-panel
+   Shadows     --tv-shadow-drop, --tv-shadow-lift, --tv-rim (iron rim, use in
+               box-shadow), --tv-inset (carved well), --tv-text-shadow,
+               --tv-text-engrave
+   Spacing     --tv-space-1 (4px) 2 (6) 3 (8) 4 (12) 5 (16) 6 (24)
+   Type        --tv-font-display (Cinzel: titles, big numbers)
+               --tv-font-ui (Marcellus SC: buttons, tabs, labels; weight 400 only)
+               --tv-font-body (Alegreya Sans: body text and numbers)
+               --tv-font-code (JetBrains Mono, digits and capitals only: save
+               codes and the classic roll number)
+               Body text gets font-size-adjust 0.5 so Alegreya reads as large as
+               the old Inter. Cinzel is unaffected by that value.
+   Motion      --tv-dur-press (press-in), --tv-dur-hover, --tv-dur-base,
+               --tv-ease-out, --tv-ease-spring, --tv-press-y (press travel).
+               All go to 0 under prefers-reduced-motion and body.motion-off.
+   Art (url()) --tv-grain-wood (192x96 oak grain tile), --tv-grain-fine (64x64 speckle),
+               --tv-corner-tl/-tr/-bl/-br (iron L-brackets with rivets, 24 units),
+               --tv-rivet, --tv-stud (divider centre), --tv-icon-close, --tv-icon-chevron
+   Layer lists --tv-corners (all four brackets, 22px, as background layers)
+               --tv-wood-surface (grain + gradient + base colour, as background layers)
+
+   CLASSES (one-line descriptions sit beside each rule below)
+   .tv-panel, .tv-panel--parchment, .tv-panel--plain, .tv-corners,
+   .tv-btn, .tv-btn--primary, .tv-btn--ghost, .tv-btn--danger, .tv-btn--sm,
+   .tv-plate, .tv-close, .tv-tabs, .tv-tab, .tv-seg, .tv-seg-btn, .tv-chip,
+   .tv-input, .tv-select, .tv-toggle, .tv-range, .tv-label, .tv-divider,
+   .tv-tooltip, .tv-title, .tv-num, .tv-grain
+
+   EXISTING CLASSES RESTYLED HERE (so screens pick up the look with no markup change)
+   page: html/body backdrop, .shell, .topbar, .room-pill, .acct-chip (background only)
+   buttons: .cta-btn (+.roll-btn), .cta-sm-btn, .secondary-btn, .ghost-btn,
+            .icon-btn, .text-link-btn, .tip-btn, .chip, .kbd-hint
+   groups: .auth-tabs/.seg-btn, .ruleset-toggle/.mini-seg, .filter-pills, .tier-picker
+   forms: .field-label, .field input/select, .join-row input, .pin-row input,
+          .redeem-row input, .perk-search, .save-code(-input), .wager-input,
+          .join-recovery-field input, .dice-style-field select, .preferences select,
+          .pref-row switch and range
+   surfaces: .panel-card, .recovery-panel, .mode-panel, .stage, .summary-bar,
+             .wager-drawer, .log-card, .lobby-quick-start, .motion-notice
+             (base wood + rim only; areas refine them)
+   modals: .modal, ::backdrop, .modal-card, .modal-head, .modal-foot,
+           .modal-tabs/.modal-tab, .ptab-sections/.ptab-sec, close buttons
+   misc: .muted-xs, .mode-desc, .divider, .form-error, .preferences h3,
+         .mono-num, .ach-toast, scrollbars, focus rings, ::selection
+
+   Not touched: the dice tray and canvas, #roll-number (only its font is pinned
+   to what it was), finishes, .outcome, calling cards and other cosmetics, the
+   brand mark.
+   ========================================================================== */
+
+/* ---------- Tokens ---------- */
+:root {
+  /* Wood: dark oiled oak, warm browns */
+  --tv-wood-950: #0d0805;
+  --tv-wood-900: #150d08;
+  --tv-wood-800: #1e130b;
+  --tv-wood-700: #2a1a0f;
+  --tv-wood-600: #3a2414;
+  --tv-wood-500: #4d311b;
+  --tv-wood-400: #6a4426;
+  --tv-wood-300: #8a5c34;
+  /* Iron: blackened, warm-tinted */
+  --tv-iron-900: #0b0806;
+  --tv-iron-800: #1a1612;
+  --tv-iron-700: #2b2620;
+  --tv-iron-600: #3e372f;
+  --tv-iron-500: #574e43;
+  --tv-iron-400: #7a6e60;
+  --tv-iron-300: #a39582;
+  --tv-iron-hi: #d6c7aa;
+  /* Gold */
+  --tv-gold-900: #3a240a;
+  --tv-gold-700: #6e4a14;
+  --tv-gold-600: #a8761f;
+  --tv-gold-500: #d4a03a;
+  --tv-gold-400: #e8bd5a;
+  --tv-gold-300: #f3d27e;
+  --tv-gold-200: #fbe7b5;
+  /* Parchment */
+  --tv-parch-100: #f4e7c9;
+  --tv-parch-200: #e6d3a8;
+  --tv-parch-300: #cfb27c;
+  --tv-ink: #2b1d10;
+  --tv-ink-muted: #5a4329;
+  /* Firelight */
+  --tv-fire: #ff9a3c;
+  --tv-ember: #e0601e;
+  --tv-candle: #ffd27a;
+  --tv-glow-warm: rgba(255, 150, 60, 0.16);
+  --tv-glow-gold: rgba(255, 196, 90, 0.28);
+  /* Text on wood and iron (all at least 4.5:1 on --tv-wood-700) */
+  --tv-text: #f2e6cf;
+  --tv-text-muted: #cdb895;
+  --tv-text-dim: #a08d70;
+  --tv-text-gold: #f0c66a;
+  --tv-text-on-gold: #2a1606;
+  --tv-label: #dcc08a;
+  --tv-danger: #ff6b5b;
+  --tv-success: #5fd08a;
+  /* Rarity, WoW order. Bright set for dark surfaces, ink set for parchment */
+  --tv-rarity-common: #b3aa9b;
+  --tv-rarity-uncommon: #3fd35b;
+  --tv-rarity-rare: #4aa3ff;
+  --tv-rarity-epic: #c27dff;
+  --tv-rarity-legendary: #ff8c1a;
+  --tv-rarity-mythic: #ff5c8a;
+  --tv-rarity-common-ink: #5b554c;
+  --tv-rarity-uncommon-ink: #16660f;
+  --tv-rarity-rare-ink: #0a56ad;
+  --tv-rarity-epic-ink: #6c22a8;
+  --tv-rarity-legendary-ink: #8a4200;
+  --tv-rarity-mythic-ink: #a3123f;
+  /* Surfaces */
+  --tv-bg: #120b07;
+  --tv-field: #140d08;
+  --tv-groove: #110a06;
+  /* Radii: small, physical */
+  --tv-radius-xs: 3px;
+  --tv-radius-sm: 5px;
+  --tv-radius-md: 7px;
+  --tv-radius-lg: 10px;
+  --tv-radius-panel: 8px;
+  --tv-radius-pill: 999px;
+  /* Shadows */
+  --tv-shadow-drop: 0 12px 28px rgba(0, 0, 0, 0.55), 0 3px 8px rgba(0, 0, 0, 0.45);
+  --tv-shadow-lift: 0 2px 0 var(--tv-iron-900), 0 4px 10px rgba(0, 0, 0, 0.45);
+  --tv-rim: 0 0 0 1px var(--tv-iron-900), inset 0 0 0 1px rgba(214, 190, 150, 0.10), inset 0 1px 0 rgba(255, 224, 176, 0.12), inset 0 -10px 26px rgba(0, 0, 0, 0.32);
+  --tv-inset: inset 0 2px 4px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(0, 0, 0, 0.35), 0 1px 0 rgba(255, 222, 170, 0.08);
+  --tv-text-shadow: 0 1px 0 rgba(0, 0, 0, 0.85), 0 0 2px rgba(0, 0, 0, 0.6);
+  --tv-text-engrave: 0 1px 0 rgba(255, 236, 190, 0.5);
+  /* Spacing */
+  --tv-space-1: 4px;
+  --tv-space-2: 6px;
+  --tv-space-3: 8px;
+  --tv-space-4: 12px;
+  --tv-space-5: 16px;
+  --tv-space-6: 24px;
+  /* Type */
+  --tv-font-display: 'Cinzel', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+  --tv-font-ui: 'Marcellus SC', 'Cinzel', 'Palatino Linotype', Georgia, serif;
+  --tv-font-body: 'Alegreya Sans', 'Gill Sans', 'Trebuchet MS', -apple-system, 'Segoe UI', sans-serif;
+  --tv-font-code: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* Motion */
+  --tv-dur-press: 60ms;
+  --tv-dur-hover: 160ms;
+  --tv-dur-base: 220ms;
+  --tv-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --tv-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --tv-press-y: 2px;
+  /* Art */
+  --tv-grain-wood: url("data:image/png;base64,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");
+  --tv-grain-fine: url("data:image/png;base64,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");
+  --tv-corner-tl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%236e6254'/%3E%3Cstop offset='.45' stop-color='%233b342c'/%3E%3Cstop offset='1' stop-color='%231a1511'/%3E%3C/linearGradient%3E%3CradialGradient id='r' cx='.35' cy='.32' r='.75'%3E%3Cstop offset='0' stop-color='%23efe2c6'/%3E%3Cstop offset='.4' stop-color='%239a8e7c'/%3E%3Cstop offset='1' stop-color='%232b2620'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cg transform='translate%280 0%29'%3E%3Cpath d='M0 4.5A4.5 4.5 0 0 1 4.5 0H18l4.5 3.5L18 7H7v11l-3.5 4.5L0 18z' fill='url%28%23g%29' stroke='%230b0806' stroke-width='.9'/%3E%3Cpath d='M1.1 17.5V4.6a3.5 3.5 0 0 1 3.5-3.5H17.6' fill='none' stroke='%23d6c7aa' stroke-opacity='.42' stroke-width='.7'/%3E%3Cpath d='M7.6 17.6V7.6h10' fill='none' stroke='%23000' stroke-opacity='.45' stroke-width='.8'/%3E%3Ccircle cx='3.7' cy='3.7' r='1.75' fill='url%28%23r%29' stroke='%230b0806' stroke-width='.45'/%3E%3Ccircle cx='13.6' cy='3.5' r='1.3' fill='url%28%23r%29' stroke='%230b0806' stroke-width='.4'/%3E%3Ccircle cx='3.5' cy='13.6' r='1.3' fill='url%28%23r%29' stroke='%230b0806' stroke-width='.4'/%3E%3C/g%3E%3C/svg%3E");
+  --tv-corner-tr: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%236e6254'/%3E%3Cstop offset='.45' stop-color='%233b342c'/%3E%3Cstop offset='1' stop-color='%231a1511'/%3E%3C/linearGradient%3E%3CradialGradient id='r' cx='.35' cy='.32' r='.75'%3E%3Cstop offset='0' stop-color='%23efe2c6'/%3E%3Cstop offset='.4' stop-color='%239a8e7c'/%3E%3Cstop offset='1' stop-color='%232b2620'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cg transform='translate%2824 0%29 scale%28-1 1%29'%3E%3Cpath d='M0 4.5A4.5 4.5 0 0 1 4.5 0H18l4.5 3.5L18 7H7v11l-3.5 4.5L0 18z' fill='url%28%23g%29' stroke='%230b0806' stroke-width='.9'/%3E%3Cpath d='M1.1 17.5V4.6a3.5 3.5 0 0 1 3.5-3.5H17.6' fill='none' stroke='%23d6c7aa' stroke-opacity='.42' stroke-width='.7'/%3E%3Cpath d='M7.6 17.6V7.6h10' fill='none' stroke='%23000' stroke-opacity='.45' stroke-width='.8'/%3E%3Ccircle cx='3.7' cy='3.7' r='1.75' fill='url%28%23r%29' stroke='%230b0806' stroke-width='.45'/%3E%3Ccircle cx='13.6' cy='3.5' r='1.3' fill='url%28%23r%29' stroke='%230b0806' stroke-width='.4'/%3E%3Ccircle cx='3.5' cy='13.6' r='1.3' fill='url%28%23r%29' stroke='%230b0806' stroke-width='.4'/%3E%3C/g%3E%3C/svg%3E");
+  --tv-corner-bl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%236e6254'/%3E%3Cstop offset='.45' stop-color='%233b342c'/%3E%3Cstop offset='1' stop-color='%231a1511'/%3E%3C/linearGradient%3E%3CradialGradient id='r' cx='.35' cy='.32' r='.75'%3E%3Cstop offset='0' stop-color='%23efe2c6'/%3E%3Cstop offset='.4' stop-color='%239a8e7c'/%3E%3Cstop offset='1' stop-color='%232b2620'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cg transform='translate%280 24%29 scale%281 -1%29'%3E%3Cpath d='M0 4.5A4.5 4.5 0 0 1 4.5 0H18l4.5 3.5L18 7H7v11l-3.5 4.5L0 18z' fill='url%28%23g%29' stroke='%230b0806' stroke-width='.9'/%3E%3Cpath d='M1.1 17.5V4.6a3.5 3.5 0 0 1 3.5-3.5H17.6' fill='none' stroke='%23d6c7aa' stroke-opacity='.42' stroke-width='.7'/%3E%3Cpath d='M7.6 17.6V7.6h10' fill='none' stroke='%23000' stroke-opacity='.45' stroke-width='.8'/%3E%3Ccircle cx='3.7' cy='3.7' r='1.75' fill='url%28%23r%29' stroke='%230b0806' stroke-width='.45'/%3E%3Ccircle cx='13.6' cy='3.5' r='1.3' fill='url%28%23r%29' stroke='%230b0806' stroke-width='.4'/%3E%3Ccircle cx='3.5' cy='13.6' r='1.3' fill='url%28%23r%29' stroke='%230b0806' stroke-width='.4'/%3E%3C/g%3E%3C/svg%3E");
+  --tv-corner-br: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%236e6254'/%3E%3Cstop offset='.45' stop-color='%233b342c'/%3E%3Cstop offset='1' stop-color='%231a1511'/%3E%3C/linearGradient%3E%3CradialGradient id='r' cx='.35' cy='.32' r='.75'%3E%3Cstop offset='0' stop-color='%23efe2c6'/%3E%3Cstop offset='.4' stop-color='%239a8e7c'/%3E%3Cstop offset='1' stop-color='%232b2620'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cg transform='translate%2824 24%29 scale%28-1 -1%29'%3E%3Cpath d='M0 4.5A4.5 4.5 0 0 1 4.5 0H18l4.5 3.5L18 7H7v11l-3.5 4.5L0 18z' fill='url%28%23g%29' stroke='%230b0806' stroke-width='.9'/%3E%3Cpath d='M1.1 17.5V4.6a3.5 3.5 0 0 1 3.5-3.5H17.6' fill='none' stroke='%23d6c7aa' stroke-opacity='.42' stroke-width='.7'/%3E%3Cpath d='M7.6 17.6V7.6h10' fill='none' stroke='%23000' stroke-opacity='.45' stroke-width='.8'/%3E%3Ccircle cx='3.7' cy='3.7' r='1.75' fill='url%28%23r%29' stroke='%230b0806' stroke-width='.45'/%3E%3Ccircle cx='13.6' cy='3.5' r='1.3' fill='url%28%23r%29' stroke='%230b0806' stroke-width='.4'/%3E%3Ccircle cx='3.5' cy='13.6' r='1.3' fill='url%28%23r%29' stroke='%230b0806' stroke-width='.4'/%3E%3C/g%3E%3C/svg%3E");
+  --tv-rivet: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cdefs%3E%3CradialGradient id='r' cx='.35' cy='.32' r='.75'%3E%3Cstop offset='0' stop-color='%23efe2c6'/%3E%3Cstop offset='.4' stop-color='%239a8e7c'/%3E%3Cstop offset='1' stop-color='%232b2620'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='5' cy='5' r='3.6' fill='url%28%23r%29' stroke='%230b0806' stroke-width='.8'/%3E%3C/svg%3E");
+  --tv-stud: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 12'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%236e6254'/%3E%3Cstop offset='.45' stop-color='%233b342c'/%3E%3Cstop offset='1' stop-color='%231a1511'/%3E%3C/linearGradient%3E%3CradialGradient id='r' cx='.35' cy='.32' r='.75'%3E%3Cstop offset='0' stop-color='%23efe2c6'/%3E%3Cstop offset='.4' stop-color='%239a8e7c'/%3E%3Cstop offset='1' stop-color='%232b2620'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath d='M14 .8 21 6l-7 5.2L7 6z' fill='url%28%23g%29' stroke='%230b0806' stroke-width='.8'/%3E%3Cpath d='M2 6h4M22 6h4' stroke='%230b0806' stroke-width='1.6' stroke-linecap='round'/%3E%3Ccircle cx='14' cy='6' r='1.8' fill='url%28%23r%29' stroke='%230b0806' stroke-width='.4'/%3E%3C/svg%3E");
+  --tv-icon-close: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke-linecap='round'%3E%3Cpath d='M4 4l8 8M12 4l-8 8' stroke='%230b0806' stroke-width='3.6'/%3E%3Cpath d='M4 4l8 8M12 4l-8 8' stroke='%23efe1c3' stroke-width='1.9'/%3E%3C/svg%3E");
+  --tv-icon-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.8 6 6.2l4.5-4.4' stroke='%230b0806' stroke-width='3'/%3E%3Cpath d='M1.5 1.8 6 6.2l4.5-4.4' stroke='%23e9bd5c' stroke-width='1.6'/%3E%3C/svg%3E");
+  /* Layer lists (drop straight into a background list) */
+  --tv-corners:
+    var(--tv-corner-tl) left top / 22px 22px no-repeat,
+    var(--tv-corner-tr) right top / 22px 22px no-repeat,
+    var(--tv-corner-bl) left bottom / 22px 22px no-repeat,
+    var(--tv-corner-br) right bottom / 22px 22px no-repeat;
+  --tv-wood-surface:
+    linear-gradient(180deg, rgba(255, 196, 130, 0.05), transparent 38%, rgba(0, 0, 0, 0.22)),
+    var(--tv-grain-wood) 0 0 / 192px 96px,
+    var(--tv-wood-700);
+}
+
+/* One night-tavern look: map the game's own colour variables onto the tokens,
+   for the default, light, dark and system-dark cases alike. */
+:root:is(:not([data-theme]), [data-theme]) {
+  color-scheme: dark;
+  --bg: var(--tv-bg);
+  --surface: var(--tv-wood-700);
+  --surface-2: var(--tv-wood-600);
+  --surface-log: #110a06;
+  --border: #4a3d2f;
+  --border-strong: #6d5b45;
+  --text: var(--tv-text);
+  --text-muted: var(--tv-text-muted);
+  --gold: #e2b252;
+  --gold-bright: var(--tv-gold-300);
+  --gold-soft: rgba(226, 178, 82, 0.14);
+  --danger: var(--tv-danger);
+  --danger-soft: rgba(255, 107, 91, 0.15);
+  --success: var(--tv-success);
+  --success-soft: rgba(95, 208, 138, 0.15);
+  --rarity-common: var(--tv-rarity-common);
+  --rarity-uncommon: var(--tv-rarity-uncommon);
+  --rarity-rare: var(--tv-rarity-rare);
+  --rarity-epic: var(--tv-rarity-epic);
+  --rarity-legendary: var(--tv-rarity-legendary);
+  --rarity-mythic: var(--tv-rarity-mythic);
+  --log-text: #efe3cc;
+  --log-muted: #a89679;
+  --log-roll: #f5c85b;
+  --log-emote: #f0954b;
+  --log-perk: #7cc8f0;
+  --cta-bg: var(--tv-gold-500);
+  --cta-text: var(--tv-text-on-gold);
+  --cta-border: var(--tv-gold-900);
+  --cta-hover: var(--tv-gold-400);
+  --radius-sm: var(--tv-radius-sm);
+  --radius-md: var(--tv-radius-md);
+  --radius-lg: var(--tv-radius-lg);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --shadow-lg: var(--tv-shadow-drop);
+  --font-display: var(--tv-font-display);
+  --font-sans: var(--tv-font-body);
+  /* "mono" text (gold, codes, chips) becomes the body face with tabular figures */
+  --font-mono: var(--tv-font-body);
+  --turn: #ffffff;
+  --odds-light: 62%;
+}
+
+/* Motion off: device setting (unless the game's Motion is set to On) or the game's Motion Off */
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-preview-motion="on"]) { --tv-dur-press: 0ms; --tv-dur-hover: 0ms; --tv-dur-base: 0ms; --tv-press-y: 0px; }
+}
+body.motion-off { --tv-dur-press: 0ms; --tv-dur-hover: 0ms; --tv-dur-base: 0ms; --tv-press-y: 0px; }
+
+/* ---------- Page ---------- */
+:root { background: var(--tv-bg); scrollbar-color: var(--tv-wood-400) var(--tv-wood-900); }
+body {
+  background: transparent;
+  color: var(--tv-text);
+  font-family: var(--tv-font-body);
+  font-size: 15px;
+  font-size-adjust: 0.5;
+  font-variant-numeric: lining-nums;
+  font-synthesis-weight: none;
+}
+/* Backdrop: smoky dark, fire glow low and to the side, candle high left, vignette, speckle */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 130% 70% at 50% 108%, rgba(255, 128, 40, 0.16), rgba(255, 128, 40, 0.05) 45%, transparent 70%),
+    radial-gradient(ellipse 60% 45% at 12% -4%, rgba(255, 186, 96, 0.09), transparent 70%),
+    radial-gradient(ellipse 50% 40% at 92% 30%, rgba(255, 150, 70, 0.05), transparent 70%),
+    radial-gradient(ellipse 85% 75% at 50% 45%, transparent 40%, rgba(0, 0, 0, 0.62) 100%),
+    var(--tv-grain-fine) 0 0 / 64px 64px,
+    linear-gradient(180deg, #1a100a, #120b07 55%, #160d07);
+}
+::selection { background: rgba(232, 189, 90, 0.38); color: #fff8e6; }
+:focus-visible { outline-color: var(--tv-gold-300); }
+input, textarea { caret-color: var(--tv-gold-300); }
+.mono-num { font-family: var(--tv-font-body); font-variant-numeric: tabular-nums lining-nums; }
+.gold-text { color: var(--tv-text-gold); }
+.muted-xs { font-size: 13px; color: var(--tv-text-muted); }
+.mode-desc { font-size: 13.5px; color: var(--tv-text-muted); }
+.form-error { color: var(--tv-danger); font-size: 13.5px; }
+.dr-fittings { font-family: var(--tv-font-body); }
+
+/* The roll number keeps the face it had (no change to the roll presentation) */
+.roll-number { font-size-adjust: none; }
+.stage:not(.has-dice) .roll-number.mono-num { font-family: var(--tv-font-code); font-variant-numeric: tabular-nums; }
+/* Save codes stay monospaced so each character is unambiguous */
+.save-code, .save-code-input { font-family: var(--tv-font-code); font-size-adjust: none; }
+
+/* ---------- Type styles ---------- */
+/* .tv-title: Cinzel heading in warm gold with a dark edge (use on existing headings) */
+.tv-title, .modal-head h2, .preferences h3 {
+  font-family: var(--tv-font-display);
+  font-weight: 700;
+  font-size-adjust: none;
+  color: var(--tv-gold-200);
+  letter-spacing: 0.03em;
+  text-shadow: var(--tv-text-shadow);
+}
+.preferences h3 { font-size: 15px; }
+/* .tv-label: small-caps field label */
+.tv-label, .field-label {
+  font-family: var(--tv-font-ui);
+  font-weight: 400;
+  font-size: 13px;
+  font-size-adjust: none;
+  letter-spacing: 0.05em;
+  text-transform: none;
+  color: var(--tv-label);
+}
+.field-label .muted { font-family: var(--tv-font-body); font-size: 12.5px; letter-spacing: 0; color: var(--tv-text-muted); }
+/* .tv-num: tabular lining figures for gold, counts and scores */
+.tv-num { font-family: var(--tv-font-body); font-variant-numeric: tabular-nums lining-nums; }
+/* .tv-grain: adds the oak grain over whatever background colour an element has */
+.tv-grain { background-image: var(--tv-grain-wood); background-size: 192px 96px; }
+
+/* ---------- Panels ---------- */
+/* .tv-panel: dark oiled wood with an iron rim and inner shadow */
+.tv-panel,
+.panel-card, .recovery-panel, .mode-panel, .stage, .summary-bar, .wager-drawer, .log-card,
+.lobby-quick-start, .motion-notice {
+  background: var(--tv-wood-surface);
+  border: 1px solid var(--tv-iron-500);
+  box-shadow: var(--tv-rim), var(--tv-shadow-drop);
+}
+/* Existing surfaces keep their 1px border so layouts do not shift; the outer rim comes from box-shadow */
+.tv-panel { border-width: 2px; border-color: var(--tv-iron-600); border-radius: var(--tv-radius-panel); color: var(--tv-text); }
+.panel-card, .recovery-panel, .mode-panel, .stage { border-radius: var(--tv-radius-panel); }
+.summary-bar, .wager-drawer, .log-card, .lobby-quick-start, .motion-notice { box-shadow: var(--tv-rim), 0 4px 12px rgba(0, 0, 0, 0.4); }
+/* .tv-panel--plain: the same wood without a drop shadow, for panels inside panels */
+.tv-panel--plain { box-shadow: var(--tv-rim); }
+/* .tv-panel--parchment: aged paper inset for long reading; switches text tokens to ink */
+.tv-panel--parchment {
+  --text: var(--tv-ink);
+  --text-muted: var(--tv-ink-muted);
+  --border: #b99c6a;
+  --gold: var(--tv-gold-700);
+  --rarity-common: var(--tv-rarity-common-ink);
+  --rarity-uncommon: var(--tv-rarity-uncommon-ink);
+  --rarity-rare: var(--tv-rarity-rare-ink);
+  --rarity-epic: var(--tv-rarity-epic-ink);
+  --rarity-legendary: var(--tv-rarity-legendary-ink);
+  --rarity-mythic: var(--tv-rarity-mythic-ink);
+  color: var(--tv-ink);
+  background:
+    radial-gradient(ellipse 90% 80% at 50% 40%, transparent 55%, rgba(120, 78, 30, 0.22) 100%),
+    var(--tv-grain-fine) 0 0 / 64px 64px,
+    linear-gradient(180deg, var(--tv-parch-100), var(--tv-parch-200));
+  border: 2px solid var(--tv-iron-600);
+  border-radius: var(--tv-radius-md);
+  box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 0 18px rgba(110, 70, 25, 0.28), 0 3px 8px rgba(0, 0, 0, 0.45);
+  text-shadow: none;
+}
+/* .tv-corners: four iron corner brackets laid over an element's edges (adds ::after) */
+.tv-corners, .panel-card, .recovery-panel, .modal-card { position: relative; }
+.tv-corners::after, .panel-card::after, .recovery-panel::after, .modal-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  border-radius: inherit;
+  background: var(--tv-corners);
+}
+
+/* ---------- Top bar ---------- */
+.topbar {
+  background:
+    linear-gradient(180deg, rgba(255, 200, 140, 0.07), transparent 45%, rgba(0, 0, 0, 0.28)),
+    var(--tv-grain-wood) 0 0 / 192px 96px,
+    var(--tv-wood-600);
+  border: 1px solid var(--tv-iron-500);
+  border-radius: var(--tv-radius-md);
+  box-shadow: var(--tv-rim), 0 4px 12px rgba(0, 0, 0, 0.45);
+}
+.room-pill {
+  background: var(--tv-field);
+  border: 1px solid var(--tv-iron-500);
+  border-radius: var(--tv-radius-sm);
+  box-shadow: var(--tv-inset);
+  color: var(--tv-text);
+}
+.acct-chip {
+  background: linear-gradient(180deg, var(--tv-wood-500), var(--tv-wood-700));
+  color: var(--tv-text);
+}
+
+/* ---------- Buttons ---------- */
+/* .tv-btn: secondary button, dark wood face, iron rim, gold small-caps label */
+.tv-btn,
+.secondary-btn:not([class*="frame-"]) {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--tv-iron-400);
+  border-radius: var(--tv-radius-sm);
+  background:
+    linear-gradient(180deg, rgba(255, 210, 150, 0.10), transparent 50%, rgba(0, 0, 0, 0.25)),
+    var(--tv-grain-wood) 0 0 / 192px 96px,
+    var(--tv-wood-500);
+  color: var(--tv-gold-300);
+  font-family: var(--tv-font-ui);
+  font-weight: 400;
+  font-size-adjust: none;
+  letter-spacing: 0.04em;
+  text-shadow: var(--tv-text-shadow);
+  box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 1px 0 rgba(255, 224, 176, 0.16), inset 0 -2px 0 rgba(0, 0, 0, 0.3), 0 3px 0 var(--tv-iron-900), 0 5px 10px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--tv-dur-press) ease-out, box-shadow var(--tv-dur-press) ease-out, filter var(--tv-dur-hover) ease;
+}
+.tv-btn { font-size: 15px; }
+.tv-btn:hover:not(:disabled),
+.secondary-btn:not([class*="frame-"]):hover:not(:disabled) {
+  border-color: var(--tv-gold-600);
+  background:
+    linear-gradient(180deg, rgba(255, 210, 150, 0.14), transparent 50%, rgba(0, 0, 0, 0.2)),
+    var(--tv-grain-wood) 0 0 / 192px 96px,
+    var(--tv-wood-500);
+  filter: brightness(1.08);
+}
+.tv-btn:active:not(:disabled),
+.secondary-btn:not([class*="frame-"]):active:not(:disabled) {
+  transform: translateY(var(--tv-press-y));
+  box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 2px 5px rgba(0, 0, 0, 0.55), 0 1px 0 var(--tv-iron-900), 0 2px 4px rgba(0, 0, 0, 0.4);
+  filter: brightness(0.95);
+}
+.tv-btn:disabled,
+.secondary-btn:not([class*="frame-"]):disabled { opacity: 0.55; filter: saturate(0.4); cursor: not-allowed; }
+.secondary-btn .gold-text { color: var(--tv-gold-200); }
+
+/* .tv-btn--primary: the one bright gold-and-iron action per screen (Roll, main CTA) */
+.tv-btn--primary,
+.cta-btn, .cta-sm-btn {
+  position: relative;
+  border: 1px solid var(--tv-gold-900);
+  background:
+    linear-gradient(180deg, rgba(255, 252, 230, 0.55), rgba(255, 252, 230, 0) 30%),
+    linear-gradient(180deg, #f7dc92 0%, #e6b44c 44%, #c68c2a 60%, #a8721f 100%);
+  color: var(--tv-text-on-gold);
+  font-family: var(--tv-font-ui);
+  font-weight: 400;
+  font-size-adjust: none;
+  letter-spacing: 0.04em;
+  text-shadow: var(--tv-text-engrave);
+  box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 1px 0 rgba(255, 248, 220, 0.85), inset 0 -2px 0 rgba(96, 58, 12, 0.45), 0 4px 0 #4a2c0c, 0 6px 14px rgba(0, 0, 0, 0.5), 0 0 22px rgba(255, 160, 60, 0.16);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--tv-dur-press) ease-out, box-shadow var(--tv-dur-press) ease-out, filter var(--tv-dur-hover) ease;
+}
+.tv-btn--primary { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 46px; padding: 10px 18px; border-radius: var(--tv-radius-sm); font-size: 16px; }
+.cta-btn, .cta-sm-btn { border-radius: var(--tv-radius-sm); }
+.cta-sm-btn { font-size: 13.5px; }
+.tv-btn--primary:hover:not(:disabled), .cta-btn:hover:not(:disabled), .cta-sm-btn:hover:not(:disabled) {
+  background:
+    linear-gradient(180deg, rgba(255, 252, 230, 0.6), rgba(255, 252, 230, 0) 30%),
+    linear-gradient(180deg, #fae3a2 0%, #ecbd58 44%, #cf9430 60%, #ae7822 100%);
+  filter: brightness(1.04);
+}
+.tv-btn--primary:active:not(:disabled), .cta-btn:active:not(:disabled), .cta-sm-btn:active:not(:disabled) {
+  transform: translateY(calc(var(--tv-press-y) + 1px));
+  box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 2px 6px rgba(80, 44, 6, 0.55), inset 0 -1px 0 rgba(96, 58, 12, 0.3), 0 1px 0 #4a2c0c, 0 2px 5px rgba(0, 0, 0, 0.45);
+  filter: brightness(0.96);
+}
+.tv-btn--primary:disabled, .cta-btn:disabled, .cta-sm-btn:disabled {
+  opacity: 0.62;
+  filter: saturate(0.35) brightness(0.8);
+  cursor: not-allowed;
+  transform: none;
+}
+.cta-btn .kbd-hint {
+  background: rgba(58, 32, 6, 0.16);
+  border: 1px solid rgba(58, 32, 6, 0.28);
+  color: var(--tv-text-on-gold);
+  font-family: var(--tv-font-body);
+  text-shadow: none;
+}
+.cta-btn .mono-num { font-weight: 700; }
+.kbd-hint { border-radius: var(--tv-radius-xs); }
+
+/* .tv-btn--ghost: quiet action, no face, thin iron outline */
+.tv-btn--ghost,
+.ghost-btn {
+  border: 1px solid rgba(163, 149, 130, 0.38);
+  border-radius: var(--tv-radius-sm);
+  background: rgba(10, 6, 3, 0.28);
+  color: var(--tv-text);
+  font-family: var(--tv-font-ui);
+  font-weight: 400;
+  font-size-adjust: none;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  text-shadow: var(--tv-text-shadow);
+  box-shadow: inset 0 1px 0 rgba(255, 224, 176, 0.06);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--tv-dur-press) ease-out, background-color var(--tv-dur-hover) ease, border-color var(--tv-dur-hover) ease;
+}
+.ghost-btn { font-size: 13px; }
+.tv-btn--ghost { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 7px 12px; font-size: 14px; }
+a.ghost-btn { display: inline-flex; align-items: center; justify-content: center; }
+.tv-btn--ghost:hover, .ghost-btn:hover { background: rgba(255, 196, 110, 0.08); border-color: var(--tv-gold-600); color: var(--tv-gold-200); }
+.tv-btn--ghost:active, .ghost-btn:active { transform: translateY(1px); background: rgba(0, 0, 0, 0.3); }
+/* .tv-btn--danger: destructive action, oxblood face */
+.tv-btn--danger,
+.ghost-btn.is-danger {
+  border-color: #8f2a1f;
+  background: linear-gradient(180deg, #6e1c13, #3f0c07);
+  color: #ffd9cf;
+}
+.tv-btn--danger:hover, .ghost-btn.is-danger:hover { border-color: var(--tv-danger); background: linear-gradient(180deg, #82241a, #4a0f09); color: #fff0ea; }
+/* .tv-btn--sm: compact size for rows and footers */
+.tv-btn--sm { min-height: 36px; padding: 6px 11px; font-size: 13.5px; }
+
+/* .tv-plate: small square iron plate for icon buttons */
+.tv-plate,
+.icon-btn {
+  position: relative;
+  border: 1px solid var(--tv-iron-900);
+  border-radius: var(--tv-radius-sm);
+  background: linear-gradient(180deg, #5a5147 0%, #3a332c 48%, #26211c 100%);
+  color: #ecdfc4;
+  box-shadow: inset 0 1px 0 rgba(255, 238, 205, 0.28), inset 0 -2px 0 rgba(0, 0, 0, 0.35), 0 2px 0 var(--tv-iron-900), 0 3px 6px rgba(0, 0, 0, 0.4);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--tv-dur-press) ease-out, box-shadow var(--tv-dur-press) ease-out, filter var(--tv-dur-hover) ease;
+}
+.tv-plate { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; }
+.tv-plate:hover, .icon-btn:hover { color: var(--tv-gold-200); background: linear-gradient(180deg, #655b50 0%, #423a32 48%, #2b251f 100%); }
+.tv-plate:active, .icon-btn:active {
+  transform: translateY(1px);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.55), 0 1px 0 var(--tv-iron-900);
+}
+.icon-btn[aria-pressed='false'] { color: var(--tv-text-dim); }
+/* Small plates get a taller touch target without overlapping their neighbours */
+.icon-btn::before, .tv-plate::before { content: ''; position: absolute; inset: -7px 0; }
+
+/* .tv-close: iron plate with a drawn X; hides any text glyph inside */
+.tv-close,
+.modal-head > .icon-btn,
+#btn-motion-dismiss {
+  width: 36px;
+  height: 36px;
+  font-size: 0;
+  color: transparent;
+  text-shadow: none;
+  background:
+    var(--tv-icon-close) center / 15px 15px no-repeat,
+    linear-gradient(180deg, #5a5147 0%, #3a332c 48%, #26211c 100%);
+}
+.tv-close:hover, .modal-head > .icon-btn:hover, #btn-motion-dismiss:hover {
+  color: transparent;
+  background:
+    var(--tv-icon-close) center / 15px 15px no-repeat,
+    linear-gradient(180deg, #6a5f53 0%, #463d34 48%, #2d2620 100%);
+}
+.tv-close { position: relative; display: inline-flex; border: 1px solid var(--tv-iron-900); border-radius: var(--tv-radius-sm); box-shadow: inset 0 1px 0 rgba(255, 238, 205, 0.28), 0 2px 0 var(--tv-iron-900); cursor: pointer; }
+
+/* Text-only and help buttons */
+.text-link-btn { color: var(--tv-text-gold); font-family: var(--tv-font-body); font-size: 13.5px; text-underline-offset: 3px; }
+.text-link-btn:hover { color: var(--tv-gold-200); text-decoration: underline; }
+.tip-btn {
+  border: 1px solid var(--tv-iron-900);
+  background: radial-gradient(circle at 35% 30%, #7a6e60, #3a332c 60%, #1f1a15);
+  color: #f2e6cf;
+  font-family: var(--tv-font-ui);
+  font-weight: 400;
+  font-size-adjust: none;
+  box-shadow: inset 0 1px 0 rgba(255, 238, 205, 0.3), 0 1px 2px rgba(0, 0, 0, 0.6);
+  opacity: 1;
+}
+.tip-btn[aria-expanded='true'] {
+  border-color: var(--tv-gold-900);
+  background: radial-gradient(circle at 35% 30%, #fbe7b5, #e0aa45 55%, #9a6a1c);
+  color: var(--tv-text-on-gold);
+}
+
+/* ---------- Chips ---------- */
+/* .tv-chip: small wooden token for presets, toggles and quick actions */
+.tv-chip,
+.chip {
+  position: relative;
+  border: 1px solid var(--tv-iron-500);
+  border-radius: var(--tv-radius-pill);
+  background: linear-gradient(180deg, var(--tv-wood-500), var(--tv-wood-700));
+  color: var(--tv-text);
+  font-family: var(--tv-font-body);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums lining-nums;
+  text-decoration: none;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.7);
+  box-shadow: 0 0 0 1px rgba(11, 8, 6, 0.8), inset 0 1px 0 rgba(255, 224, 176, 0.14), 0 2px 0 var(--tv-iron-900);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--tv-dur-press) ease-out, box-shadow var(--tv-dur-press) ease-out, border-color var(--tv-dur-hover) ease;
+}
+.tv-chip { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 4px 11px; font-size: 13px; }
+.chip { font-size: 12.5px; }
+a.chip { display: inline-flex; align-items: center; }
+.tv-chip:hover:not(:disabled), .chip:hover:not(:disabled) { border-color: var(--tv-gold-600); }
+.tv-chip:active:not(:disabled), .chip:active:not(:disabled) { transform: translateY(1px); box-shadow: 0 0 0 1px rgba(11, 8, 6, 0.8), inset 0 2px 3px rgba(0, 0, 0, 0.5); }
+.tv-chip.is-active, .chip.is-active {
+  border-color: var(--tv-gold-900);
+  background: linear-gradient(180deg, #f5d88c, #dca843 55%, #b07a22);
+  color: var(--tv-text-on-gold);
+  text-shadow: var(--tv-text-engrave);
+  box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 1px 0 rgba(255, 248, 220, 0.7), 0 2px 0 #4a2c0c, 0 0 10px rgba(255, 170, 60, 0.18);
+}
+.tv-chip:disabled, .chip:disabled { opacity: 0.6; cursor: default; }
+
+/* ---------- Segmented groups ---------- */
+/* .tv-seg: carved groove that holds .tv-seg-btn options; the chosen one is a raised gold plate */
+.tv-seg,
+.auth-tabs, .ruleset-toggle, .filter-pills, .tier-picker {
+  background: var(--tv-groove);
+  border: 1px solid var(--tv-iron-900);
+  border-radius: var(--tv-radius-md);
+  box-shadow: var(--tv-inset);
+}
+.tv-seg { display: inline-flex; gap: 3px; padding: 3px; }
+/* .tv-seg-btn: one option inside .tv-seg; add .is-active for the chosen one */
+.tv-seg-btn,
+.seg-btn, .mini-seg {
+  border: 1px solid transparent;
+  border-radius: var(--tv-radius-sm);
+  background: transparent;
+  color: var(--tv-text-muted);
+  font-family: var(--tv-font-ui);
+  font-weight: 400;
+  font-size-adjust: none;
+  letter-spacing: 0.04em;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.8);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--tv-dur-hover) ease, color var(--tv-dur-hover) ease, transform var(--tv-dur-press) ease-out;
+}
+.tv-seg-btn { min-height: 36px; padding: 6px 12px; font-size: 14px; }
+.seg-btn { font-size: 13.5px; }
+.mini-seg { font-size: 12.5px; }
+.tv-seg-btn:hover:not(.is-active):not(:disabled), .seg-btn:hover:not(.is-active):not(:disabled), .mini-seg:hover:not(.is-active) { color: var(--tv-text); background: rgba(255, 200, 130, 0.06); }
+.tv-seg-btn:active:not(:disabled), .seg-btn:active:not(:disabled), .mini-seg:active { transform: translateY(1px); }
+.tv-seg-btn.is-active, .seg-btn.is-active, .mini-seg.is-active {
+  border-color: var(--tv-gold-900);
+  background: linear-gradient(180deg, #f3d488, #d9a440 55%, #a8721f);
+  color: var(--tv-text-on-gold);
+  text-shadow: var(--tv-text-engrave);
+  box-shadow: inset 0 1px 0 rgba(255, 248, 220, 0.7), 0 1px 0 var(--tv-iron-900), 0 2px 4px rgba(0, 0, 0, 0.5);
+}
+
+/* ---------- Tabs ---------- */
+/* .tv-tabs: row of wooden bookmark tabs over an iron rule; .tv-tab.is-active joins the panel below */
+.tv-tabs,
+.modal-tabs {
+  display: flex;
+  gap: 2px;
+  padding: 6px 8px 0;
+  border-bottom: 0;
+  background: linear-gradient(to top, var(--tv-iron-600) 0 1px, transparent 1px), rgba(0, 0, 0, 0.22);
+}
+.ptab-nav .ptab-groups { padding: 6px 6px 0; border-bottom: 0; }
+/* .tv-tab: one tab; inactive tabs sit back, dark and quiet */
+.tv-tab,
+.modal-tab {
+  position: relative;
+  border: 1px solid var(--tv-iron-700);
+  border-bottom: 0;
+  border-radius: var(--tv-radius-sm) var(--tv-radius-sm) 0 0;
+  background: linear-gradient(180deg, var(--tv-wood-700), var(--tv-wood-800));
+  color: var(--tv-text-muted);
+  font-family: var(--tv-font-ui);
+  font-weight: 400;
+  font-size-adjust: none;
+  letter-spacing: 0.03em;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.8);
+  box-shadow: inset 0 1px 0 rgba(255, 224, 176, 0.08);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: color var(--tv-dur-hover) ease, background-color var(--tv-dur-hover) ease;
+}
+.tv-tab { padding: 8px 12px; font-size: 14px; }
+.modal-tab { font-size: 13px; }
+.tv-tab:hover:not(.is-active), .modal-tab:hover:not(.is-active) { color: var(--tv-text); }
+.tv-tab.is-active, .modal-tab.is-active {
+  border-color: var(--tv-iron-500);
+  background:
+    linear-gradient(180deg, rgba(255, 210, 150, 0.12), transparent 70%),
+    var(--tv-grain-wood) 0 0 / 192px 96px,
+    var(--tv-wood-600);
+  color: var(--tv-gold-300);
+  box-shadow: inset 0 1px 0 rgba(255, 224, 176, 0.18), inset 0 2px 0 var(--tv-gold-600);
+}
+.ptab-gear svg { color: currentColor; }
+/* Section row under the Collection tabs: same wood as the active tab, small tokens */
+.ptab-sections {
+  border-top: 0;
+  background:
+    var(--tv-grain-wood) 0 0 / 192px 96px,
+    var(--tv-wood-600);
+  box-shadow: inset 0 -1px 0 var(--tv-iron-700);
+}
+.ptab-sec {
+  border: 1px solid var(--tv-iron-500);
+  background: linear-gradient(180deg, var(--tv-wood-700), var(--tv-wood-800));
+  color: var(--tv-text-muted);
+  font-size: 12.5px;
+  box-shadow: 0 1px 0 var(--tv-iron-900);
+}
+.ptab-sec:hover:not(.is-active) { color: var(--tv-text); }
+.ptab-sec.is-active {
+  border-color: var(--tv-gold-900);
+  background: linear-gradient(180deg, #f3d488, #d9a440 55%, #a8721f);
+  color: var(--tv-text-on-gold);
+}
+
+/* ---------- Fields ---------- */
+/* .tv-input: engraved dark well for text, number and password entry */
+.tv-input,
+.field input, .join-row input, .pin-row input[type='password'], .redeem-row input,
+.perk-search, .join-recovery-field input {
+  border: 1px solid var(--tv-iron-500);
+  border-radius: var(--tv-radius-sm);
+  background: linear-gradient(180deg, #0c0704, var(--tv-field) 40%);
+  color: var(--tv-text);
+  box-shadow: var(--tv-inset);
+  outline: none;
+  transition: border-color var(--tv-dur-hover) ease, box-shadow var(--tv-dur-hover) ease;
+}
+.tv-input { width: 100%; min-height: 44px; padding: 9px 12px; font: inherit; }
+.tv-input::placeholder,
+.field input::placeholder, .join-row input::placeholder, .pin-row input::placeholder,
+.redeem-row input::placeholder, .perk-search::placeholder, .chat-form input::placeholder { color: var(--tv-text-dim); opacity: 1; }
+.tv-input:focus,
+.field input:focus, .join-row input:focus, .pin-row input[type='password']:focus, .redeem-row input:focus,
+.perk-search:focus, .join-recovery-field input:focus,
+.field select:focus, .dice-style-field select:focus, .preferences select:focus, .tv-select:focus {
+  border-color: var(--tv-gold-500);
+  box-shadow: var(--tv-inset), 0 0 0 2px rgba(232, 189, 90, 0.28);
+}
+/* Wager entry: the label is the well, the input sits inside it */
+.wager-input {
+  border: 1px solid var(--tv-iron-500);
+  border-radius: var(--tv-radius-sm);
+  background: var(--tv-field);
+  box-shadow: var(--tv-inset);
+  color: var(--tv-text-muted);
+}
+.wager-input:focus-within { border-color: var(--tv-gold-500); }
+.wager-input input { color: var(--tv-text); font-variant-numeric: tabular-nums lining-nums; }
+.save-code {
+  background: var(--tv-field);
+  border: 1px solid var(--tv-iron-500);
+  box-shadow: var(--tv-inset);
+  color: var(--tv-gold-300);
+}
+/* .tv-select: dropdown in the same well, gold chevron */
+.tv-select,
+.field select, .dice-style-field select, .preferences select {
+  -webkit-appearance: none;
+  appearance: none;
+  border: 1px solid var(--tv-iron-500);
+  border-radius: var(--tv-radius-sm);
+  background:
+    var(--tv-icon-chevron) right 11px center / 12px 8px no-repeat,
+    linear-gradient(180deg, var(--tv-wood-600), var(--tv-wood-800));
+  color: var(--tv-text);
+  padding-right: 32px;
+  box-shadow: inset 0 1px 0 rgba(255, 224, 176, 0.12), 0 1px 0 var(--tv-iron-900);
+  cursor: pointer;
+  outline: none;
+}
+.tv-select { min-height: 44px; padding: 8px 32px 8px 12px; font: inherit; }
+select option { background: var(--tv-wood-800); color: var(--tv-text); }
+
+/* .tv-toggle: on/off switch (use on input type=checkbox role=switch); warms to firelight when on */
+.tv-toggle,
+.pref-row input[type='checkbox'][role='switch'] {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: none;
+  width: 48px;
+  height: 28px;
+  margin: 0;
+  border: 1px solid var(--tv-iron-900);
+  border-radius: var(--tv-radius-pill);
+  background:
+    radial-gradient(circle at 35% 32%, #b3a690 0 1.5px, transparent 2.5px) left 3px center / 20px 20px no-repeat,
+    radial-gradient(circle at 50% 50%, #6e6356 0, #4a4137 55%, #2a241e 100%) left 3px center / 20px 20px no-repeat,
+    linear-gradient(180deg, #0b0704, #1e140c);
+  box-shadow: var(--tv-inset);
+  cursor: pointer;
+  transition: background-position var(--tv-dur-base) var(--tv-ease-out), box-shadow var(--tv-dur-base) ease;
+}
+.tv-toggle:checked,
+.pref-row input[type='checkbox'][role='switch']:checked {
+  background:
+    radial-gradient(circle at 35% 32%, #fff4d6 0 1.5px, transparent 2.5px) right 3px center / 20px 20px no-repeat,
+    radial-gradient(circle at 50% 50%, #f6d68a 0, #d9a440 55%, #8a5a16 100%) right 3px center / 20px 20px no-repeat,
+    linear-gradient(180deg, #5a2c0c, #a24f14);
+  box-shadow: var(--tv-inset), 0 0 10px rgba(255, 140, 50, 0.35);
+}
+.tv-toggle:focus-visible, .pref-row input[type='checkbox'][role='switch']:focus-visible { outline: 2px solid var(--tv-gold-300); outline-offset: 2px; }
+
+/* .tv-range: slider with a dark groove and a gold coin thumb */
+.tv-range,
+.pref-row input[type='range'] {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+.tv-range { height: 36px; }
+.tv-range::-webkit-slider-runnable-track, .pref-row input[type='range']::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: var(--tv-radius-pill);
+  background: linear-gradient(180deg, #0b0704, #22170e);
+  border: 1px solid var(--tv-iron-900);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 222, 170, 0.08);
+}
+.tv-range::-moz-range-track, .pref-row input[type='range']::-moz-range-track {
+  height: 8px;
+  border-radius: var(--tv-radius-pill);
+  background: linear-gradient(180deg, #0b0704, #22170e);
+  border: 1px solid var(--tv-iron-900);
+}
+.tv-range::-moz-range-progress, .pref-row input[type='range']::-moz-range-progress {
+  height: 8px;
+  border-radius: var(--tv-radius-pill);
+  background: linear-gradient(180deg, #e8bd5a, #a8761f);
+}
+.tv-range::-webkit-slider-thumb, .pref-row input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -7px;
+  border-radius: 50%;
+  border: 1px solid var(--tv-gold-900);
+  background: radial-gradient(circle at 36% 30%, #fff1c4, #e6b44c 45%, #8f5f18 100%);
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.6), inset 0 0 0 2px rgba(120, 76, 14, 0.35);
+}
+.tv-range::-moz-range-thumb, .pref-row input[type='range']::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid var(--tv-gold-900);
+  background: radial-gradient(circle at 36% 30%, #fff1c4, #e6b44c 45%, #8f5f18 100%);
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.6);
+}
+.tv-range:focus-visible, .pref-row input[type='range']:focus-visible { outline: 2px solid var(--tv-gold-300); outline-offset: 2px; }
+.pref-row output { color: var(--tv-text-gold); font-variant-numeric: tabular-nums lining-nums; }
+.pref-row small { color: var(--tv-text-muted); }
+
+/* ---------- Dividers ---------- */
+/* .tv-divider: iron rule with a riveted stud in the middle (use on an hr or empty div) */
+.tv-divider {
+  display: block;
+  height: 12px;
+  margin: var(--tv-space-3) 0;
+  border: 0;
+  background:
+    var(--tv-stud) center / 28px 12px no-repeat,
+    linear-gradient(180deg, transparent 5px, var(--tv-iron-900) 5px 7px, rgba(255, 222, 170, 0.08) 7px 8px, transparent 8px) center / 100% 12px no-repeat;
+}
+.divider { color: var(--tv-text-muted); font-family: var(--tv-font-ui); font-size-adjust: none; letter-spacing: 0.05em; }
+.divider::before, .divider::after { height: 2px; background: linear-gradient(180deg, var(--tv-iron-900) 0 1px, rgba(255, 222, 170, 0.08) 1px); }
+.acct-section + .acct-section { border-top: 0; background: linear-gradient(180deg, var(--tv-iron-900) 0 1px, rgba(255, 222, 170, 0.07) 1px 2px, transparent 2px) top / 100% 2px no-repeat; }
+
+/* ---------- Tooltips ---------- */
+/* .tv-tooltip: dark iron plate with a thin gold edge, for floating details */
+.tv-tooltip {
+  padding: 9px 11px;
+  border: 1px solid var(--tv-gold-700);
+  border-radius: var(--tv-radius-sm);
+  background: linear-gradient(180deg, #221a13, #120c08);
+  color: var(--tv-text);
+  font-size: 14px;
+  line-height: 1.4;
+  box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 1px 0 rgba(255, 224, 176, 0.1), var(--tv-shadow-drop);
+}
+
+/* ---------- Modals ---------- */
+.modal { color: var(--tv-text); }
+.modal::backdrop { background: radial-gradient(ellipse at 50% 60%, rgba(20, 10, 4, 0.62), rgba(6, 3, 1, 0.84)); }
+.modal-card {
+  background: var(--tv-wood-surface);
+  border: 1px solid var(--tv-iron-500);
+  border-radius: var(--tv-radius-lg);
+  box-shadow: var(--tv-rim), 0 18px 48px rgba(0, 0, 0, 0.7), 0 0 0 1px var(--tv-iron-900);
+}
+.modal-head {
+  background:
+    linear-gradient(180deg, rgba(255, 210, 150, 0.09), transparent 70%),
+    var(--tv-grain-wood) 0 0 / 192px 96px,
+    var(--tv-wood-600);
+  border-bottom: 0;
+  box-shadow: inset 0 -1px 0 var(--tv-iron-900), 0 1px 0 rgba(255, 222, 170, 0.07);
+}
+.modal-foot {
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.25), transparent 60%),
+    var(--tv-grain-wood) 0 0 / 192px 96px,
+    var(--tv-wood-800);
+  border-top: 0;
+  box-shadow: inset 0 1px 0 var(--tv-iron-900), inset 0 2px 0 rgba(255, 222, 170, 0.06);
+}
+.profile-preview-bar { background: rgba(0, 0, 0, 0.18); border-bottom-color: var(--tv-iron-700); }
+.ptab-nav { border-bottom-color: var(--tv-iron-700); }
+.xp-bar-track { background: var(--tv-groove); border-color: var(--tv-iron-900); box-shadow: var(--tv-inset); }
+.xp-bar-fill { background: linear-gradient(180deg, #f3d488, #c68c2a); }
+/* Bottom sheets on phones: square to the screen edge, brackets only on top */
+@media (max-width: 560px) {
+  .sheet-modal .modal-card { border-radius: var(--tv-radius-lg) var(--tv-radius-lg) 0 0; }
+  .sheet-modal .modal-card::after {
+    background:
+      var(--tv-corner-tl) left top / 22px 22px no-repeat,
+      var(--tv-corner-tr) right top / 22px 22px no-repeat;
+  }
+}
+/* Open: a short rise, only when motion is on */
+@keyframes tv-modal-in { from { opacity: 0; transform: translateY(14px) scale(0.985); } }
+:where(body:not(.motion-off)) .modal[open] > .modal-card { animation: tv-modal-in var(--tv-dur-base) var(--tv-ease-out); }
+
+/* ---------- Toasts ---------- */
+.ach-toast {
+  background:
+    linear-gradient(180deg, rgba(255, 210, 150, 0.08), transparent 60%),
+    var(--tv-grain-wood) 0 0 / 192px 96px,
+    var(--tv-wood-700);
+  border-color: var(--tv-gold-600);
+  border-radius: var(--tv-radius-md);
+  color: var(--tv-text);
+  box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 1px 0 rgba(255, 224, 176, 0.12), var(--tv-shadow-drop);
+}
+
+/* ---------- Focus ---------- */
+:is(.tv-btn, .tv-btn--primary, .tv-btn--ghost, .tv-plate, .tv-chip, .tv-seg-btn, .tv-tab, .tv-close,
+    .cta-btn, .cta-sm-btn, .secondary-btn, .ghost-btn, .icon-btn, .chip, .seg-btn, .mini-seg, .modal-tab, .ptab-sec):focus-visible {
+  outline: 2px solid var(--tv-gold-300);
+  outline-offset: 2px;
+}
+
+/* ---------- Help page ---------- */
+/* body.tv-help: the rules page in the same tavern look */
+body.tv-help { font-size: 17px; line-height: 1.6; }
+.tv-help h1, .tv-help h2 { font-family: var(--tv-font-display); font-size-adjust: none; color: var(--tv-gold-200); text-shadow: var(--tv-text-shadow); letter-spacing: 0.02em; }
+.tv-help .badge { font-family: var(--tv-font-ui); font-size-adjust: none; text-transform: none; letter-spacing: 0.06em; color: var(--tv-gold-400); }
+.tv-help a { color: var(--tv-gold-300); }
+.tv-help a:hover { color: var(--tv-gold-200); }
+.tv-help .muted, .tv-help footer { color: var(--tv-text-muted); }
+.tv-help .skip { background: var(--tv-wood-700); }
+.tv-help .top, .tv-help section, .tv-help footer { border-color: var(--tv-iron-600); }
+.tv-help main {
+  padding: clamp(14px, 3vw, 24px);
+  background: var(--tv-wood-surface);
+  border: 2px solid var(--tv-iron-600);
+  border-radius: var(--tv-radius-panel);
+  box-shadow: var(--tv-rim), var(--tv-shadow-drop);
+  position: relative;
+}
+.tv-help main::after { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; background: var(--tv-corners); }
+.tv-help main section:first-child { border-top: 0; padding-top: 0; }
+.tv-help main section:last-child { margin-bottom: 0; }
+.tv-help footer { margin-top: 1.35rem; }
