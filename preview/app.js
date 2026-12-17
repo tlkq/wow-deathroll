@@ -227,7 +227,7 @@
     skipTimer = setTimeout(advanceSong, 190);
   }
   function syncAudio() {
-    const audible = prefs.soundOn && !document.hidden && prefs.ambience > 0;
+    const audible = activeAccount() && prefs.soundOn && !document.hidden && prefs.ambience > 0;
     if (effectsBus) effectsBus.gain.value = prefs.soundOn ? prefs.effects / 100 : 0;
     const ctx = audible ? getAudio() : null;
     if (ctx && !tavernMusic) setupPlaylist(ctx);
@@ -320,7 +320,7 @@
     haptics: prefs.haptics !== false, turnAlerts: prefs.turnAlerts === true, confirmLeave: prefs.confirmLeave !== false
   });
   function unlockAudio() {
-    if (!prefs.soundOn || document.hidden) return;
+    if (!activeAccount() || !prefs.soundOn || document.hidden) return;
     if (!prefs.ambience) {
       if (audioCtx?.state !== 'running') getAudio();
     } else if (audioCtx?.state !== 'running' || !tavernMusic || tavernMusic.paused) {
@@ -519,6 +519,8 @@
   const activeAccount = () => (ui.activeAcctKey && accounts[ui.activeAcctKey]) ? accounts[ui.activeAcctKey] : null;
   const setActiveAccount = (key) => {
     ui.activeAcctKey = key;
+    // Use the login gesture directly so mobile browsers can start playback.
+    syncAudio();
     if(key) cloud?.changed(key,0);
     else cloud?.switched();
     if (key) sessionStorage.setItem(SESSION_ACCT_KEY, key);
@@ -5181,6 +5183,7 @@
 
   try { initTransfers(); } catch (err) { console.warn('Character transfers unavailable', err); }
   if (!activeAccount()) { const back = returningChar(); if (back) setActiveAccount(back); }
+  else syncAudio();
   if (ui.inviteCode && resumeHostedRoom(ui.inviteCode)) runPendingClaim();
   else if (activeAccount()) {
     const open = sessionStorage.getItem(OPEN_RUN_KEY);
