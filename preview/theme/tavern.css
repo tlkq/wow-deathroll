@@ -114,7 +114,7 @@
   --tv-text-muted: #cdb895;
   --tv-text-dim: #a08d70;
   --tv-text-gold: #f0c66a;
-  --tv-text-on-gold: #2a1606;
+  --tv-text-on-gold: #fffaf0;
   --tv-label: #dcc08a;
   --tv-danger: #ff6b5b;
   --tv-success: #5fd08a;
@@ -148,7 +148,7 @@
   --tv-rim: 0 0 0 1px var(--tv-iron-900), inset 0 0 0 1px rgba(214, 190, 150, 0.10), inset 0 1px 0 rgba(255, 224, 176, 0.12), inset 0 -10px 26px rgba(0, 0, 0, 0.32);
   --tv-inset: inset 0 2px 4px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(0, 0, 0, 0.35), 0 1px 0 rgba(255, 222, 170, 0.08);
   --tv-text-shadow: 0 1px 0 rgba(0, 0, 0, 0.85), 0 0 2px rgba(0, 0, 0, 0.6);
-  --tv-text-engrave: 0 1px 0 rgba(255, 236, 190, 0.5);
+  --tv-text-engrave: 0 1px 0 #3a1d04, 0 0 2px rgba(46, 22, 2, 0.95), 0 0 5px rgba(46, 22, 2, 0.55);
   /* Spacing */
   --tv-space-1: 4px;
   --tv-space-2: 6px;
@@ -965,19 +965,14 @@ body.tv-help { font-size: 17px; line-height: 1.6; }
 .tv-help main section:last-child { margin-bottom: 0; }
 .tv-help footer { margin-top: 1.35rem; }
 
-/* ---------- Preview test: white labels on gold ---------- */
-/* Off unless the page (or a container on the comparison page) has .tv-labels-white.
-   Swaps the dark engraved label on every gold face for white with a dark brown edge,
-   so it stays readable on the bright gold. */
-.tv-labels-white {
-  --tv-text-on-gold: #fffaf0;
-  --tv-text-engrave: 0 1px 0 #3a1d04, 0 0 2px rgba(46, 22, 2, 0.95), 0 0 5px rgba(46, 22, 2, 0.55);
-}
-.tv-labels-white .tip-btn[aria-expanded='true'],
-.tv-labels-white .ptab-sec.is-active,
-.tv-labels-white .perk-chip-info:hover,
-.tv-labels-white .perk-chip-info.is-selected,
-.tv-labels-white .cta-btn .kbd-hint {
+/* ---------- White labels on gold ---------- */
+/* Every gold face (main buttons, Roll, chosen chips and tabs) carries a white label
+   with a dark brown edge, so it stays readable on the bright gold. */
+.tip-btn[aria-expanded='true'],
+.ptab-sec.is-active,
+.perk-chip-info:hover,
+.perk-chip-info.is-selected,
+.cta-btn .kbd-hint {
   text-shadow: var(--tv-text-engrave);
 }
 

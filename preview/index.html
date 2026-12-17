@@ -5,14 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <title>Deathroll Preview — Cosmetics, Accounts &amp; Roguelike Perks</title>
   <link rel="icon" type="image/svg+xml" href="brand/logo-a-mark.svg" />
-  <script>
-    /* Preview test: ?labels=white or ?labels=gold switches the label colour on the gold buttons and sticks on this device */
-    try {
-      var lbl = new URLSearchParams(location.search).get('labels');
-      if (lbl === 'white' || lbl === 'gold') localStorage.setItem('deathroll_preview_labels', lbl);
-      if (localStorage.getItem('deathroll_preview_labels') === 'white') document.documentElement.classList.add('tv-labels-white');
-    } catch (e) {}
-  </script>
   <meta name="description" content="Mobile-first 2–3 player World of Warcraft Deathroll with shareable room links, player backgrounds, emblems, titles, achievements, and 64 roguelike perks." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -32,7 +24,7 @@
   <link rel="stylesheet" href="recovery.css?v=launch-fixes1" />
   <link rel="stylesheet" href="../assets/gamemaster/regalia.css?v=embers2" />
   <link rel="stylesheet" href="rivals.css?v=1" />
-  <link rel="stylesheet" href="theme/tavern.css?v=solid1" />
+  <link rel="stylesheet" href="theme/tavern.css?v=white1" />
   <link rel="stylesheet" href="brand/brand.css?v=center1" />
   <link rel="stylesheet" href="theme/home.css?v=plate1" />
   <link rel="stylesheet" href="theme/table.css?v=tavern1" />
