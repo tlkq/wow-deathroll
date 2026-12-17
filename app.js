@@ -3658,7 +3658,6 @@
       const shownFrames = onlyUnlocked ? visibleFrames.filter((f) => acct.unlockedFrames.includes(f.id)) : visibleFrames;
       el.profileTabBody.innerHTML = `
         ${filterBarHtml('Emblems', ownedEmblems, visibleEmblems.length)}
-        ${ART ? '<a class="cosmetics-fitting-link" href="cosmetics.html" target="_blank" rel="noopener">Open the cosmetics fitting room</a>' : ''}
         <div class="cosmetic-grid">${shownEmblems.map(([id, e]) => {
           const unlocked = acct.unlockedEmblems.includes(id);
           const eq = acct.equippedEmblem === id;
