@@ -5150,7 +5150,7 @@
     const open = el.wagerDrawer.hidden;
     el.wagerDrawer.hidden = !open;
     el.btnToggleWager.setAttribute('aria-expanded', String(open));
-    el.btnToggleWager.textContent = open ? 'Settings ▴' : 'Settings ▾';
+    el.btnToggleWager.textContent = 'Settings';
   });
 
   el.tableDiceStyle.addEventListener('change', () => {

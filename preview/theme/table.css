@@ -1,0 +1,620 @@
+/* Deathroll tavern theme: the table screen.
+   Summary bar, settings drawer, seats, tavern log, the frame around the roll,
+   the action dock and the perk draft cards. Loaded after tavern.css and
+   brand.css; uses the foundation tokens only.
+
+   Not touched here: the dice tray's contents, the dice canvas, #roll-number,
+   finishes, .outcome and the seats' own cosmetics (backgrounds, emblems,
+   borders, names, titles). The seats are framed from outside. */
+
+/* ---------- Summary bar: one plank with iron end straps ---------- */
+.summary-bar {
+  border-radius: var(--tv-radius-sm);
+  background:
+    linear-gradient(90deg, var(--tv-iron-900) 0 1px, var(--tv-iron-500) 1px 3px, var(--tv-iron-900) 3px 4px, transparent 4px) left / 4px 100% no-repeat,
+    linear-gradient(270deg, var(--tv-iron-900) 0 1px, var(--tv-iron-500) 1px 3px, var(--tv-iron-900) 3px 4px, transparent 4px) right / 4px 100% no-repeat,
+    linear-gradient(180deg, rgba(255, 200, 140, 0.07), transparent 45%, rgba(0, 0, 0, 0.28)),
+    var(--tv-grain-wood) 0 0 / 192px 96px,
+    var(--tv-wood-600);
+}
+#summary-text { color: var(--tv-text-gold); font-weight: 700; text-shadow: var(--tv-text-shadow); }
+.summary-presence { color: var(--tv-text-muted); }
+/* Small chips keep their size but take a taller touch area */
+.summary-actions .chip::before { content: ''; position: absolute; inset: -6px -2px; }
+/* Settings: a drawn chevron in place of a text arrow; it turns when the drawer is open */
+#btn-toggle-wager { display: inline-flex; align-items: center; gap: 6px; }
+#btn-toggle-wager::after {
+  content: '';
+  width: 10px;
+  height: 7px;
+  background: var(--tv-icon-chevron) center / contain no-repeat;
+  transition: transform var(--tv-dur-base) var(--tv-ease-out);
+}
+#btn-toggle-wager[aria-expanded='true']::after { transform: rotate(180deg); }
+
+/* ---------- Settings drawer: a recessed tray under the plank ---------- */
+.wager-drawer {
+  border-color: var(--tv-iron-700);
+  border-radius: var(--tv-radius-sm);
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.4), transparent 26px),
+    var(--tv-grain-wood) 0 0 / 192px 96px,
+    var(--tv-wood-800);
+  box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 2px 6px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(214, 190, 150, 0.06), 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+.wager-drawer .dice-style-field > span {
+  font-family: var(--tv-font-ui);
+  font-weight: 400;
+  font-size-adjust: none;
+  letter-spacing: 0.04em;
+  color: var(--tv-label);
+}
+@media (pointer: coarse) {
+  .wager-drawer .chip { min-height: 36px; }
+}
+
+/* ---------- Seats: a dark bench the calling cards sit in ---------- */
+.seats-row:not(:empty) {
+  padding: 4px;
+  border: 1px solid var(--tv-iron-900);
+  border-radius: var(--tv-radius-md);
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.22)),
+    var(--tv-grain-wood) 0 0 / 192px 96px,
+    var(--tv-wood-800);
+  box-shadow: var(--tv-inset);
+}
+/* Whose turn: a candle-gold ring and a warm halo that shows past wide border art */
+.seats-row .calling-card.seat.is-turn:not(.is-dead):not(.is-winner) {
+  box-shadow: 0 0 0 2px var(--tv-candle), 0 0 0 3px rgba(11, 8, 6, 0.85), 0 0 10px 4px rgba(255, 170, 70, 0.45);
+}
+.seats-row .calling-card.seat.is-winner {
+  box-shadow: 0 0 0 2px var(--tv-success), 0 0 0 3px rgba(11, 8, 6, 0.85), 0 0 14px rgba(95, 208, 138, 0.42);
+}
+/* Status plaques: Rolling (gold), Win (green), Dead (oxblood) */
+.seat-tag {
+  border: 1px solid var(--tv-iron-900);
+  border-radius: var(--tv-radius-xs);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 210, 0.35), 0 1px 0 rgba(0, 0, 0, 0.6);
+}
+.tag-turn {
+  border-color: var(--tv-gold-900);
+  background: linear-gradient(180deg, var(--tv-gold-300), var(--tv-gold-500) 55%, var(--tv-gold-600));
+  color: var(--tv-text-on-gold);
+  text-shadow: var(--tv-text-engrave);
+}
+.tag-win {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tv-success) 50%, #000), color-mix(in srgb, var(--tv-success) 30%, #000));
+  color: var(--tv-text);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+}
+.tag-dead {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tv-danger) 55%, #000), color-mix(in srgb, var(--tv-danger) 32%, #000));
+  color: var(--tv-text);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+}
+/* Perk notes beside a name: small iron-edged tabs */
+.note {
+  border-radius: var(--tv-radius-xs);
+  background: rgba(13, 8, 5, 0.9);
+  border-color: color-mix(in srgb, var(--tv-danger) 80%, #000);
+  color: var(--tv-text);
+  box-shadow: inset 0 1px 0 rgba(255, 224, 176, 0.08);
+}
+.note.is-good { border-color: color-mix(in srgb, var(--tv-success) 78%, #000); }
+.seat-net { color: var(--tv-text-gold); }
+/* The perk row on a seat: an iron-rimmed slot with a larger touch area */
+.seat .cc-perks {
+  position: relative;
+  border-color: rgba(163, 149, 130, 0.45);
+  border-radius: var(--tv-radius-xs);
+  background: rgba(10, 6, 4, 0.72);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+.seat .cc-perks:hover:not(:disabled) { border-color: var(--tv-gold-500); background: rgba(10, 6, 4, 0.85); }
+.seat .cc-perks:not(:disabled)::before { content: ''; position: absolute; inset: -8px -6px; }
+/* An open chair: dashed outline in the bench */
+.seat-empty {
+  border: 1px dashed rgba(163, 149, 130, 0.5);
+  border-radius: var(--tv-radius-md);
+  background: rgba(8, 5, 3, 0.35);
+  color: var(--tv-text-muted);
+  font-family: var(--tv-font-ui);
+  font-weight: 400;
+  font-size: 14px;
+  font-size-adjust: none;
+  letter-spacing: 0.03em;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5);
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--tv-dur-press) ease-out, border-color var(--tv-dur-hover) ease, color var(--tv-dur-hover) ease;
+}
+.seat-empty:hover { border-color: var(--tv-gold-600); color: var(--tv-gold-200); }
+.seat-empty:active { transform: translateY(1px); background: rgba(0, 0, 0, 0.4); }
+
+/* ---------- Tavern log: a dark board in a wooden frame ---------- */
+.log-card {
+  position: relative;
+  padding: 6px;
+  border-radius: var(--tv-radius-panel);
+}
+.log-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  border-radius: inherit;
+  background:
+    var(--tv-corner-tl) left top / 18px 18px no-repeat,
+    var(--tv-corner-tr) right top / 18px 18px no-repeat,
+    var(--tv-corner-bl) left bottom / 18px 18px no-repeat,
+    var(--tv-corner-br) right bottom / 18px 18px no-repeat;
+}
+.log-card .desk-log-title {
+  padding: 3px 10px 8px;
+  border-bottom: 0;
+  font-family: var(--tv-font-display);
+  font-size: 14px;
+  font-weight: 700;
+  font-size-adjust: none;
+  letter-spacing: 0.06em;
+  color: var(--tv-gold-200);
+  text-shadow: var(--tv-text-shadow);
+}
+.chat-log {
+  border: 1px solid var(--tv-iron-900);
+  border-radius: var(--tv-radius-sm);
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.3), transparent 18px),
+    var(--tv-grain-fine) 0 0 / 64px 64px,
+    var(--surface-log);
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.7), inset 0 0 0 1px rgba(255, 222, 170, 0.04), 0 1px 0 rgba(255, 222, 170, 0.08);
+  font-family: var(--tv-font-body);
+  font-size: 13px;
+  scrollbar-color: var(--tv-wood-400) transparent;
+}
+.log-time { font-variant-numeric: tabular-nums lining-nums; }
+.log-badge {
+  border: 1px solid currentColor;
+  border-radius: var(--tv-radius-xs);
+  font-family: var(--tv-font-ui);
+  font-weight: 400;
+  font-size-adjust: none;
+  letter-spacing: 0.05em;
+}
+.chat-form { gap: 6px; margin-top: 6px; border-top: 0; }
+.chat-form input {
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid var(--tv-iron-500);
+  border-radius: var(--tv-radius-sm);
+  background: linear-gradient(180deg, var(--tv-iron-900), var(--tv-field) 40%);
+  color: var(--tv-text);
+  font-family: var(--tv-font-body);
+  box-shadow: var(--tv-inset);
+  transition: border-color var(--tv-dur-hover) ease, box-shadow var(--tv-dur-hover) ease;
+}
+.chat-form input:focus { border-color: var(--tv-gold-500); box-shadow: var(--tv-inset), 0 0 0 2px rgba(232, 189, 90, 0.28); }
+.send-btn {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--tv-iron-400);
+  border-radius: var(--tv-radius-sm);
+  background:
+    linear-gradient(180deg, rgba(255, 210, 150, 0.10), transparent 50%, rgba(0, 0, 0, 0.25)),
+    var(--tv-grain-wood) 0 0 / 192px 96px,
+    var(--tv-wood-500);
+  color: var(--tv-gold-300);
+  font-family: var(--tv-font-ui);
+  font-weight: 400;
+  font-size: 14px;
+  font-size-adjust: none;
+  letter-spacing: 0.04em;
+  text-shadow: var(--tv-text-shadow);
+  box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 1px 0 rgba(255, 224, 176, 0.16), 0 2px 0 var(--tv-iron-900);
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--tv-dur-press) ease-out, box-shadow var(--tv-dur-press) ease-out, filter var(--tv-dur-hover) ease;
+}
+.send-btn:hover { border-color: var(--tv-gold-600); filter: brightness(1.08); }
+.send-btn:active { transform: translateY(var(--tv-press-y)); box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 2px 5px rgba(0, 0, 0, 0.55); }
+.send-btn:focus-visible { outline: 2px solid var(--tv-gold-300); outline-offset: 2px; }
+/* On phones the log opens in its own sheet: the sheet is the frame, the board sits inside */
+#pocket-log .log-card { padding: 10px 12px 12px; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+#pocket-log .log-card::after { content: none; }
+#pocket-log .chat-log { font-size: 15px; padding: 10px 12px; }
+#pocket-log .chat-form input, #pocket-log .send-btn { min-height: 44px; }
+/* A friend's line shown over the table for a moment */
+.said {
+  border-color: var(--tv-gold-700);
+  border-radius: var(--tv-radius-md);
+  background:
+    linear-gradient(180deg, rgba(255, 210, 150, 0.07), transparent 60%),
+    var(--tv-grain-wood) 0 0 / 192px 96px,
+    var(--tv-wood-800);
+  color: var(--tv-text);
+  box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 1px 0 rgba(255, 224, 176, 0.1), var(--tv-shadow-drop);
+}
+
+/* ---------- Roll stage: the frame around the roll (the roll itself is untouched) ---------- */
+.stage {
+  --tbl-corner: 22px;
+  position: relative;
+  box-shadow: 0 0 0 1px var(--tv-iron-900), 0 0 0 2px rgba(122, 110, 96, 0.4), inset 0 0 0 1px rgba(214, 190, 150, 0.10), inset 0 1px 0 rgba(255, 224, 176, 0.12), inset 0 -10px 26px rgba(0, 0, 0, 0.32), var(--tv-shadow-drop);
+}
+.stage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  border-radius: inherit;
+  background:
+    var(--tv-corner-tl) left top / var(--tbl-corner) var(--tbl-corner) no-repeat,
+    var(--tv-corner-tr) right top / var(--tbl-corner) var(--tbl-corner) no-repeat,
+    var(--tv-corner-bl) left bottom / var(--tbl-corner) var(--tbl-corner) no-repeat,
+    var(--tv-corner-br) right bottom / var(--tbl-corner) var(--tbl-corner) no-repeat;
+}
+/* Iron rails above and below the dice tray: drawn outside it, so the tray and die are unchanged */
+.stage.has-dice .dice-tray {
+  box-shadow: 0 -1px 0 var(--tv-iron-900), 0 -2px 0 var(--tv-iron-600), 0 -3px 0 rgba(255, 222, 170, 0.07),
+              0 1px 0 var(--tv-iron-900), 0 2px 0 var(--tv-iron-600), 0 3px 0 rgba(255, 222, 170, 0.07);
+}
+/* Danger rises: the rim warms like iron in a fire */
+.stage[data-danger="high"] {
+  border-color: color-mix(in srgb, var(--tv-danger) 70%, var(--tv-iron-900));
+  box-shadow: 0 0 0 1px var(--tv-iron-900), 0 0 0 2px rgba(224, 96, 30, 0.45), inset 0 0 0 1px rgba(255, 140, 80, 0.12), inset 0 0 26px rgba(224, 96, 30, 0.16), inset 0 -10px 26px rgba(0, 0, 0, 0.32), var(--tv-shadow-drop);
+}
+.stage[data-danger="dead"] {
+  background: linear-gradient(180deg, rgba(255, 107, 91, 0.12), transparent 50%), var(--tv-wood-surface);
+}
+.stage[data-result="win"], .stage[data-result="neutral"] {
+  border-color: var(--tv-gold-500);
+  background: linear-gradient(180deg, rgba(255, 196, 90, 0.15), transparent 55%), var(--tv-wood-surface);
+  box-shadow: 0 0 0 1px var(--tv-iron-900), 0 0 0 2px rgba(232, 189, 90, 0.5), inset 0 0 0 1px rgba(255, 224, 176, 0.14), inset 0 -10px 26px rgba(0, 0, 0, 0.32), 0 0 18px rgba(255, 170, 60, 0.18), var(--tv-shadow-drop);
+}
+.stage[data-result="lose"] { border-color: var(--tv-danger); }
+/* Range, lethal odds and pot: engraved labels over an iron rule */
+.stage-meta {
+  border-bottom: 0;
+  box-shadow: 0 1px 0 var(--tv-iron-900), 0 2px 0 rgba(255, 222, 170, 0.07);
+}
+.meta-key {
+  font-family: var(--tv-font-ui);
+  font-weight: 400;
+  font-size-adjust: none;
+  letter-spacing: 0.03em;
+  color: var(--tv-label);
+}
+.stage-meta strong { color: var(--tv-text); font-weight: 700; font-variant-numeric: tabular-nums lining-nums; text-shadow: var(--tv-text-shadow); }
+.stage-meta strong.gold-text { color: var(--tv-text-gold); }
+/* Turn banner */
+.stage .turn-banner {
+  font-family: var(--tv-font-ui);
+  font-weight: 400;
+  font-size: 15px;
+  font-size-adjust: none;
+  letter-spacing: 0.04em;
+  color: var(--tv-gold-200);
+  text-shadow: var(--tv-text-shadow);
+}
+.stage[data-result] .turn-banner {
+  font-family: var(--tv-font-display);
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: 0.06em;
+}
+.stage[data-result="win"] .turn-banner, .stage[data-result="neutral"] .turn-banner { color: var(--tv-gold-300); }
+.stage[data-result="lose"] .turn-banner { color: var(--tv-danger); }
+.roll-warning { color: var(--tv-text-gold); }
+.roll-warning.is-danger { color: var(--tv-danger); }
+.roll-subline { color: var(--tv-text-muted); }
+/* Gauntlet rule strip inside the frame (and in the draft sheet) */
+.boss-rule {
+  border-left: 3px solid var(--tv-gold-500);
+  border-radius: var(--tv-radius-xs);
+  background: linear-gradient(90deg, rgba(212, 160, 58, 0.16), rgba(212, 160, 58, 0.04));
+  box-shadow: inset 0 0 0 1px rgba(214, 190, 150, 0.08);
+  color: var(--tv-text);
+}
+.boss-rule strong { color: var(--tv-text-gold); }
+/* The fuse: a carved groove, a gold cord that burns down, an ember at its end */
+.decay-track {
+  height: 7px;
+  border: 1px solid var(--tv-iron-900);
+  border-radius: var(--tv-radius-pill);
+  background: linear-gradient(180deg, var(--tv-iron-900), var(--tv-wood-800));
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 222, 170, 0.08);
+}
+.decay-fill {
+  position: relative;
+  background: linear-gradient(90deg, var(--tv-gold-700), var(--tv-gold-500) 60%, var(--tv-gold-300));
+  box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.45);
+}
+.decay-fill::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: -2px;
+  width: 12px;
+  background: radial-gradient(ellipse at 65% 50%, var(--tv-parch-100) 0 14%, var(--tv-fire) 42%, transparent 72%);
+}
+.stage[data-danger="high"] .decay-fill, .stage[data-danger="dead"] .decay-fill {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--tv-danger) 40%, #000), var(--tv-ember) 60%, var(--tv-fire));
+}
+.decay-ticks { color: var(--tv-text-muted); font-variant-numeric: tabular-nums lining-nums; }
+.decay-ticks #rolls-count { font-family: var(--tv-font-ui); font-size-adjust: none; letter-spacing: 0.04em; color: var(--tv-label); }
+.decay-ticks #start-max-label { color: var(--tv-text-gold); }
+
+/* ---------- Action dock ---------- */
+/* No flat band: a short fade only where the dock floats over the page */
+.action-dock { background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--tv-bg) 90%, transparent) 12px); }
+/* Roll (and Rematch): the bright gold-and-iron action, riveted at both ends */
+.action-dock .cta-btn {
+  border-color: var(--tv-gold-900);
+  background:
+    var(--tv-rivet) left 9px center / 10px 10px no-repeat,
+    var(--tv-rivet) right 9px center / 10px 10px no-repeat,
+    linear-gradient(180deg, rgba(255, 252, 230, 0.55), rgba(255, 252, 230, 0) 30%),
+    linear-gradient(180deg, #f7dc92 0%, #e6b44c 44%, #c68c2a 60%, #a8721f 100%);
+  box-shadow: 0 0 0 1px var(--tv-iron-900), 0 0 0 2px var(--tv-iron-500), inset 0 1px 0 rgba(255, 248, 220, 0.85), inset 0 -2px 0 rgba(96, 58, 12, 0.45), 0 4px 0 var(--tv-iron-900), 0 6px 14px rgba(0, 0, 0, 0.5), 0 0 22px rgba(255, 160, 60, 0.18);
+}
+.action-dock .cta-btn:hover:not(:disabled) {
+  background:
+    var(--tv-rivet) left 9px center / 10px 10px no-repeat,
+    var(--tv-rivet) right 9px center / 10px 10px no-repeat,
+    linear-gradient(180deg, rgba(255, 252, 230, 0.6), rgba(255, 252, 230, 0) 30%),
+    linear-gradient(180deg, #fae3a2 0%, #ecbd58 44%, #cf9430 60%, #ae7822 100%);
+}
+.action-dock .cta-btn:active:not(:disabled) {
+  box-shadow: 0 0 0 1px var(--tv-iron-900), 0 0 0 2px var(--tv-iron-500), inset 0 2px 6px rgba(80, 44, 6, 0.55), inset 0 -1px 0 rgba(96, 58, 12, 0.3), 0 1px 0 var(--tv-iron-900), 0 2px 5px rgba(0, 0, 0, 0.45);
+}
+.action-dock .roll-btn { font-size: 17px; }
+.action-dock .roll-btn .mono-num {
+  font-family: var(--tv-font-display);
+  font-weight: 700;
+  font-size-adjust: none;
+  letter-spacing: 0.06em;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+/* Perk tokens: iron-rimmed wooden tiles; ready ones carry a gold rim */
+.perk-chip, .perks-scroll.is-grid .perk-chip {
+  border: 1px solid var(--tv-iron-500);
+  border-radius: var(--tv-radius-sm);
+  background:
+    linear-gradient(180deg, rgba(255, 210, 150, 0.08), transparent 45%, rgba(0, 0, 0, 0.3)),
+    var(--tv-grain-wood) 0 0 / 192px 96px,
+    var(--tv-wood-600);
+  color: var(--tv-text);
+  box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 1px 0 rgba(255, 224, 176, 0.12), 0 2px 0 var(--tv-iron-900);
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--tv-dur-press) ease-out, box-shadow var(--tv-dur-press) ease-out, border-color var(--tv-dur-hover) ease;
+}
+.perk-chip.is-usable, .perks-scroll.is-grid .perk-chip.is-usable {
+  border: 1px solid var(--tv-gold-500);
+  background:
+    linear-gradient(180deg, rgba(255, 214, 140, 0.16), transparent 50%, rgba(0, 0, 0, 0.25)),
+    var(--tv-grain-wood) 0 0 / 192px 96px,
+    var(--tv-wood-500);
+  box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 0 0 1px rgba(243, 210, 126, 0.22), inset 0 1px 0 rgba(255, 224, 176, 0.2), 0 2px 0 var(--tv-iron-900), 0 0 10px rgba(255, 170, 60, 0.18);
+}
+.perks-scroll.is-grid .perk-chip.is-usable .perk-chip-meta { color: var(--tv-text-gold); }
+.perk-chip-meta { color: var(--tv-text-muted); }
+.perk-chip.is-selected, .perks-scroll.is-grid .perk-chip.is-selected {
+  box-shadow: 0 0 0 2px var(--tv-gold-300), inset 0 1px 0 rgba(255, 224, 176, 0.16), 0 2px 0 var(--tv-iron-900);
+}
+.perk-chip:active, .perks-scroll.is-grid .perk-chip:active { transform: translateY(1px); box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 2px 4px rgba(0, 0, 0, 0.55); }
+.perk-chip.is-spent { opacity: 0.5; filter: saturate(0.4); }
+.perk-chip:focus-visible, .perk-chip-info:focus-visible, .mini-gold-btn:focus-visible, .build-line:focus-visible { outline: 2px solid var(--tv-gold-300); outline-offset: 2px; }
+/* Inspect button on a perk: a small round iron stud */
+.perk-chip-info, .perks-scroll.is-grid .perk-chip-info {
+  border: 1px solid var(--tv-iron-900);
+  background: radial-gradient(circle at 35% 30%, var(--tv-iron-400), var(--tv-iron-700) 60%, var(--tv-iron-900));
+  color: var(--tv-text);
+  font-family: var(--tv-font-ui);
+  font-weight: 400;
+  font-size-adjust: none;
+  box-shadow: inset 0 1px 0 rgba(255, 238, 205, 0.3), 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+.perk-chip-info:hover, .perk-chip-info.is-selected,
+.perks-scroll.is-grid .perk-chip-info:hover, .perks-scroll.is-grid .perk-chip-info.is-selected {
+  border-color: var(--tv-gold-900);
+  background: radial-gradient(circle at 35% 30%, var(--tv-gold-200), var(--tv-gold-500) 55%, var(--tv-gold-600));
+  color: var(--tv-text-on-gold);
+}
+/* Draft / Swap: a wooden button with a gold label (Roll stays the only bright one) */
+.mini-gold-btn {
+  min-height: 36px;
+  border: 1px solid var(--tv-gold-600);
+  border-radius: var(--tv-radius-sm);
+  background:
+    linear-gradient(180deg, rgba(255, 210, 150, 0.12), transparent 50%, rgba(0, 0, 0, 0.25)),
+    var(--tv-grain-wood) 0 0 / 192px 96px,
+    var(--tv-wood-500);
+  color: var(--tv-gold-300);
+  font-family: var(--tv-font-ui);
+  font-weight: 400;
+  font-size: 13.5px;
+  font-size-adjust: none;
+  letter-spacing: 0.04em;
+  text-shadow: var(--tv-text-shadow);
+  box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 1px 0 rgba(255, 224, 176, 0.16), 0 2px 0 var(--tv-iron-900);
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--tv-dur-press) ease-out, box-shadow var(--tv-dur-press) ease-out, filter var(--tv-dur-hover) ease;
+}
+.mini-gold-btn:hover { filter: brightness(1.1); }
+.mini-gold-btn:active { transform: translateY(var(--tv-press-y)); box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 2px 5px rgba(0, 0, 0, 0.55); }
+.purist-pill {
+  border-color: var(--tv-gold-700);
+  border-radius: var(--tv-radius-xs);
+  background: rgba(10, 6, 3, 0.4);
+  color: var(--tv-text-gold);
+}
+/* Build summary: a slim carved strip */
+.build-line {
+  border: 1px solid var(--tv-iron-700);
+  border-radius: var(--tv-radius-sm);
+  background: rgba(10, 6, 3, 0.4);
+  box-shadow: var(--tv-inset);
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color var(--tv-dur-hover) ease;
+}
+.build-line:hover { border-color: var(--tv-gold-700); }
+.build-casts { color: var(--tv-text-gold); }
+.build-casts.is-waiting { color: var(--tv-text-muted); }
+/* Perk details: a dark plate with a thin gold edge */
+.perk-tooltip {
+  border: 1px solid var(--tv-gold-700);
+  border-radius: var(--tv-radius-md);
+  background:
+    linear-gradient(180deg, rgba(255, 210, 150, 0.06), transparent 40%),
+    var(--tv-grain-wood) 0 0 / 192px 96px,
+    var(--tv-wood-800);
+  color: var(--tv-text);
+  box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 1px 0 rgba(255, 224, 176, 0.1), var(--tv-shadow-drop);
+}
+.perk-tip-desc { font-size: 14.5px; line-height: 1.45; color: var(--tv-text); }
+.perk-tip-status { color: var(--tv-text-muted); }
+.perk-tip-link { color: var(--tv-gold-300); font-family: var(--tv-font-ui); font-weight: 400; font-size-adjust: none; letter-spacing: 0.03em; }
+.perk-tip-link:hover { color: var(--tv-gold-200); text-decoration: underline; text-underline-offset: 3px; }
+/* Close: the iron plate with a drawn X (the text mark inside is hidden) */
+.perk-tip-close {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--tv-iron-900);
+  border-radius: var(--tv-radius-sm);
+  background:
+    var(--tv-icon-close) center / 12px 12px no-repeat,
+    linear-gradient(180deg, var(--tv-iron-500) 0%, var(--tv-iron-600) 48%, var(--tv-iron-700) 100%);
+  color: transparent;
+  font-size: 0;
+  box-shadow: inset 0 1px 0 rgba(255, 238, 205, 0.28), 0 2px 0 var(--tv-iron-900);
+  transition: transform var(--tv-dur-press) ease-out;
+}
+.perk-tip-close::before { content: ''; position: absolute; inset: -8px; }
+.perk-tip-close:active { transform: translateY(1px); }
+.perk-tip-cast-btn {
+  border: 1px solid var(--tv-gold-900);
+  border-radius: var(--tv-radius-sm);
+  background: linear-gradient(180deg, var(--tv-gold-300), var(--tv-gold-500) 55%, var(--tv-gold-600));
+  color: var(--tv-text-on-gold);
+  font-family: var(--tv-font-ui);
+  font-weight: 400;
+  font-size: 13.5px;
+  font-size-adjust: none;
+  letter-spacing: 0.04em;
+  text-shadow: var(--tv-text-engrave);
+  box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 1px 0 rgba(255, 248, 220, 0.7), 0 2px 0 var(--tv-iron-900);
+  transition: transform var(--tv-dur-press) ease-out;
+}
+.perk-tip-cast-btn:active { transform: translateY(var(--tv-press-y)); }
+.perk-tip-seat-row { border-color: var(--tv-iron-700); border-radius: var(--tv-radius-sm); background: rgba(0, 0, 0, 0.28); }
+
+/* ---------- Perk draft: each choice is a wooden card ---------- */
+.draft-grid { gap: 10px; }
+.draft-card {
+  position: relative;
+  border: 1px solid var(--tv-iron-500);
+  border-left: 3px solid var(--school, var(--tv-iron-500));
+  border-radius: var(--tv-radius-md);
+  background:
+    linear-gradient(180deg, rgba(255, 210, 150, 0.07), transparent 40%, rgba(0, 0, 0, 0.28)),
+    var(--tv-grain-wood) 0 0 / 192px 96px,
+    var(--tv-wood-600);
+  color: var(--tv-text);
+  box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 1px 0 rgba(255, 224, 176, 0.12), 0 3px 0 var(--tv-iron-900), 0 5px 10px rgba(0, 0, 0, 0.4);
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--tv-dur-press) ease-out, box-shadow var(--tv-dur-press) ease-out, border-color var(--tv-dur-hover) ease;
+}
+@media (hover: hover) {
+  .draft-card:hover {
+    border-color: var(--tv-gold-600);
+    border-left-color: var(--school, var(--tv-gold-600));
+    background:
+      linear-gradient(180deg, rgba(255, 214, 140, 0.13), transparent 45%, rgba(0, 0, 0, 0.24)),
+      var(--tv-grain-wood) 0 0 / 192px 96px,
+      var(--tv-wood-600);
+  }
+}
+.draft-card:active { transform: translateY(var(--tv-press-y)); box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 2px 5px rgba(0, 0, 0, 0.5), 0 1px 0 var(--tv-iron-900); }
+.draft-card:focus-visible { outline: 2px solid var(--tv-gold-300); outline-offset: 2px; }
+.draft-card.is-forged {
+  border-color: var(--tv-gold-500);
+  border-left-color: var(--school, var(--tv-gold-500));
+  background:
+    linear-gradient(180deg, rgba(255, 214, 140, 0.16), transparent 50%, rgba(0, 0, 0, 0.24)),
+    var(--tv-grain-wood) 0 0 / 192px 96px,
+    var(--tv-wood-500);
+  box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 0 0 1px rgba(243, 210, 126, 0.25), 0 3px 0 var(--tv-iron-900), 0 5px 10px rgba(0, 0, 0, 0.4), 0 0 14px rgba(255, 180, 70, 0.22);
+}
+.draft-card .perk-ico.is-large { box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 2px 4px rgba(0, 0, 0, 0.5); }
+.draft-name {
+  font-family: var(--tv-font-display);
+  font-weight: 700;
+  font-size: 16px;
+  font-size-adjust: none;
+  letter-spacing: 0.02em;
+  color: var(--tv-gold-200);
+  text-shadow: var(--tv-text-shadow);
+}
+.draft-card .draft-desc { font-size: 15px; line-height: 1.45; color: var(--tv-text); }
+.draft-card .draft-type { font-size: 13px; color: var(--tv-text-muted); }
+.draft-link {
+  font-size: 13.5px;
+  border: 1px solid rgba(214, 190, 150, 0.12);
+  border-left: 2px solid var(--tv-gold-600);
+  border-radius: var(--tv-radius-xs);
+  background: rgba(0, 0, 0, 0.28);
+  color: var(--tv-text);
+}
+#draft-scroll-cue {
+  border: 1px solid var(--tv-gold-700);
+  border-radius: var(--tv-radius-sm);
+  background: linear-gradient(180deg, var(--tv-wood-600), var(--tv-wood-800));
+  color: var(--tv-gold-200);
+  font-family: var(--tv-font-ui);
+  font-weight: 400;
+  font-size: 12.5px;
+  font-size-adjust: none;
+  letter-spacing: 0.04em;
+  box-shadow: 0 0 0 1px var(--tv-iron-900), 0 3px 8px rgba(0, 0, 0, 0.5);
+}
+/* The cue's arrow is drawn, not typed */
+#draft-scroll-cue > span[aria-hidden] {
+  display: inline-block;
+  width: 10px;
+  height: 7px;
+  margin-left: 5px;
+  vertical-align: 1px;
+  font-size: 0;
+  background: var(--tv-icon-chevron) center / contain no-repeat;
+}
+
+/* ---------- Layout fits ---------- */
+/* Portrait phones: tight vertical budget, smaller brackets, thinner bench */
+@media (max-width: 899px) and (orientation: portrait) {
+  .stage { --tbl-corner: 18px; }
+  .action-dock { background: none; }
+  .stage .turn-banner { font-size: 14.5px; }
+}
+@media (max-width: 899px) and (orientation: portrait) and (max-height: 740px) {
+  .stage { --tbl-corner: 16px; }
+  .seats-row:not(:empty) { padding: 3px; }
+}
+@media (max-width: 899px) and (orientation: portrait) and (max-height: 620px) {
+  .stage { --tbl-corner: 14px; }
+  .seats-row:not(:empty) { padding: 2px; }
+  .stage .turn-banner { font-size: 13.5px; }
+  .decay-track { height: 6px; }
+}
+/* Wide screens: the side rail has room for a deeper bench and a bigger Roll label */
+@media (min-width: 900px) and (min-height: 520px) and (hover: hover),
+       (min-width: 1100px) and (min-height: 600px) {
+  .action-dock { background: none; }
+  .seats-row:not(:empty) { padding: 8px; }
+  .stage .turn-banner { font-size: 16px; }
+  .stage[data-result] .turn-banner { font-size: 17px; }
+  .action-dock .roll-btn { font-size: 19px; }
+  .chat-log { font-size: 13.5px; }
+}
