@@ -1236,12 +1236,13 @@
     el.btnTheme.hidden = Boolean(acct);
     $('btn-settings').hidden = !acct;
     if (!acct) return;
+    $('lobby-gold').textContent = formatNum(Math.round(acct.gold));
     if (!el.viewLobby.hidden) {
       renderCallingCard(el.lobbyCallingCard, {
         name: acct.name, cls: acct.cls, title: acct.equippedTitle, emblem: acct.equippedEmblem,
         card: acct.equippedCard, frame: acct.equippedFrame, level: acct.level, paragon: acct.paragon,
         playtester: acct.playtester, creator: acct.creator,
-        subtitle: `${WOW_CLASSES[acct.cls].label} · ${formatGold(acct.gold)} · ${achievementPoints(acct)} pts`
+        subtitle: `${WOW_CLASSES[acct.cls].label} · ${achievementPoints(acct)} pts`
       });
     }
   }
@@ -3863,8 +3864,9 @@
       name: acct.name, cls: acct.cls, title: acct.equippedTitle, emblem: acct.equippedEmblem,
       card: acct.equippedCard, frame: acct.equippedFrame, level: acct.level, paragon: acct.paragon,
       playtester: acct.playtester, creator: acct.creator,
-      subtitle: `${WOW_CLASSES[acct.cls].label} · ${formatGold(acct.gold)}`
+      subtitle: WOW_CLASSES[acct.cls].label
     });
+    $('profile-gold').textContent = formatNum(Math.round(acct.gold));
     const xpNeeded = xpRequiredFor(acct);
     el.profileLevelLine.textContent = acct.level >= MAX_BASE_LEVEL
       ? `Level 50 · Paragon ${acct.paragon || 0} · ${formatNum(acct.xp)} / ${formatNum(xpNeeded)} XP`
@@ -4352,7 +4354,6 @@
           <strong>Azeroth Cosmetic Vault</strong>
           <div class="muted-xs">Cosmetics only · ${ownedCount}/${catalog.length} owned</div>
         </div>
-        <span class="shop-balance mono-num">${formatGold(acct.gold)}</span>
       </div>
       ${inActiveRound ? '<div class="shop-locked-note">Gold Shop purchases are closed during an active round — finish your roll first.</div>' : ''}
       <div class="filter-pills is-wrap">
@@ -4633,7 +4634,7 @@
       card: ui.selectedStarterCard,
       frame: 'common',
       level: 1, paragon: 0,
-      subtitle: `${WOW_CLASSES[el.signupClass.value || 'shaman'].label} · 1,000g`
+      subtitle: WOW_CLASSES[el.signupClass.value || 'shaman'].label
     });
   }
 
