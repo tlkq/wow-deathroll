@@ -2,7 +2,8 @@
   const portrait=matchMedia('(max-width:899px) and (orientation:portrait)');
   const rail=document.querySelector('.table-rail'), log=rail.querySelector('.log-card');
   const button=document.createElement('button');
-  button.type='button';button.textContent='Log';button.className='chip';
+  button.type='button';button.className='icon-btn tool-btn';button.title='Log';
+  button.innerHTML='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5h16v10H10l-4.5 3.5V15.5H4z"></path><path d="M8 9h8M8 12h5"></path></svg>';
   const label=(n)=>button.setAttribute('aria-label',n?'Open tavern log and chat, new message':'Open tavern log and chat');
   label();
   document.querySelector('.summary-actions').prepend(button);

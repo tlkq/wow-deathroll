@@ -19,8 +19,23 @@
 }
 #summary-text { color: var(--tv-text-gold); font-weight: 700; text-shadow: var(--tv-text-shadow); }
 .summary-presence { color: var(--tv-text-muted); }
-/* Small chips keep their size but take a taller touch area */
-.summary-actions .chip::before { content: ''; position: absolute; inset: -6px -2px; }
+/* Log, Index and Settings: small iron plates like the sound and gear buttons */
+.summary-actions .tool-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: 36px;
+  height: 32px;
+  padding: 0 9px;
+  font-family: var(--tv-font-body);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.7);
+}
+.summary-actions .tool-btn:has(svg) { width: 36px; padding: 0; }
+.summary-actions .tool-btn svg { display: block; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.7)); }
 /* Settings: a drawn chevron in place of a text arrow; it turns when the drawer is open */
 #btn-toggle-wager { display: inline-flex; align-items: center; gap: 6px; }
 #btn-toggle-wager::after {
