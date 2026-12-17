@@ -26,3 +26,17 @@
   .topbar .brand-link .brand-title img { height: 17px; }
   .topbar .brand-link .brand-crest img { width: 24px; height: 24px; }
 }
+
+/* Logo in the middle of the top bar. The two sides share the leftover width
+   equally, so the logo sits at the true center whenever both sides fit; on a
+   narrow phone the right-hand buttons keep their room and the left side gives
+   way first, as it did before. */
+.topbar > .top-left { flex: 1 1 0; min-width: 0; justify-content: flex-start; }
+.topbar > .top-right { flex: 1 1 0; min-width: auto; justify-content: flex-end; }
+.topbar > .brand-link { flex: none; justify-content: center; }
+
+/* The Preview tag shortens to "P" on phones so it never clips */
+@media (max-width: 430px) {
+  .preview-pill .pv-rest { display: none; }
+  .preview-pill { min-width: 1.6em; text-align: center; }
+}

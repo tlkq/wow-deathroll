@@ -964,3 +964,19 @@ body.tv-help { font-size: 17px; line-height: 1.6; }
 .tv-help main section:first-child { border-top: 0; padding-top: 0; }
 .tv-help main section:last-child { margin-bottom: 0; }
 .tv-help footer { margin-top: 1.35rem; }
+
+/* ---------- Preview test: white labels on gold ---------- */
+/* Off unless the page (or a container on the comparison page) has .tv-labels-white.
+   Swaps the dark engraved label on every gold face for white with a dark brown edge,
+   so it stays readable on the bright gold. */
+.tv-labels-white {
+  --tv-text-on-gold: #fffaf0;
+  --tv-text-engrave: 0 1px 0 #3a1d04, 0 0 2px rgba(46, 22, 2, 0.95), 0 0 5px rgba(46, 22, 2, 0.55);
+}
+.tv-labels-white .tip-btn[aria-expanded='true'],
+.tv-labels-white .ptab-sec.is-active,
+.tv-labels-white .perk-chip-info:hover,
+.tv-labels-white .perk-chip-info.is-selected,
+.tv-labels-white .cta-btn .kbd-hint {
+  text-shadow: var(--tv-text-engrave);
+}

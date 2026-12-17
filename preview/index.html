@@ -5,6 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <title>Deathroll Preview — Cosmetics, Accounts &amp; Roguelike Perks</title>
   <link rel="icon" type="image/svg+xml" href="brand/logo-a-mark.svg" />
+  <script>
+    /* Preview test: ?labels=white or ?labels=gold switches the label colour on the gold buttons and sticks on this device */
+    try {
+      var lbl = new URLSearchParams(location.search).get('labels');
+      if (lbl === 'white' || lbl === 'gold') localStorage.setItem('deathroll_preview_labels', lbl);
+      if (localStorage.getItem('deathroll_preview_labels') === 'white') document.documentElement.classList.add('tv-labels-white');
+    } catch (e) {}
+  </script>
   <meta name="description" content="Mobile-first 2–3 player World of Warcraft Deathroll with shareable room links, player backgrounds, emblems, titles, achievements, and 64 roguelike perks." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -24,8 +32,8 @@
   <link rel="stylesheet" href="recovery.css?v=launch-fixes1" />
   <link rel="stylesheet" href="../assets/gamemaster/regalia.css?v=embers2" />
   <link rel="stylesheet" href="rivals.css?v=1" />
-  <link rel="stylesheet" href="theme/tavern.css?v=tavern1" />
-  <link rel="stylesheet" href="brand/brand.css?v=1" />
+  <link rel="stylesheet" href="theme/tavern.css?v=labels1" />
+  <link rel="stylesheet" href="brand/brand.css?v=center1" />
   <link rel="stylesheet" href="theme/home.css?v=tavern1" />
   <link rel="stylesheet" href="theme/table.css?v=tavern1" />
   <link rel="stylesheet" href="theme/dialogs.css?v=tavern1" />
@@ -35,17 +43,18 @@
     <!-- Compact Single-Row Mobile-First Top Bar -->
     <header class="topbar" role="banner">
       <div class="top-left">
-        <a href="../" class="brand-link" title="Back to Production" aria-label="Deathroll">
-          <span class="brand-crest" aria-hidden="true"><img src="brand/logo-a-mark.svg" alt="" width="26" height="26" /></span>
-          <span class="brand-title"><img src="brand/logo-a.svg" alt="Deathroll" width="155" height="24" /></span>
-        </a>
-        <span id="preview-badge" class="preview-pill">Preview</span>
+        <span id="preview-badge" class="preview-pill" title="Preview">P<span class="pv-rest">review</span></span>
         <button id="room-pill" class="room-pill" type="button" hidden title="Tap to copy invite link">
           <span class="status-dot" id="conn-dot"></span>
           <span id="room-code-badge" class="mono-num">A7K4P</span>
           <span id="copy-tag" class="copy-tag">Copy</span>
         </button>
       </div>
+
+      <a href="../" class="brand-link" title="Back to Production" aria-label="Deathroll">
+        <span class="brand-crest" aria-hidden="true"><img src="brand/logo-a-mark.svg" alt="" width="26" height="26" /></span>
+        <span class="brand-title"><img src="brand/logo-a.svg" alt="Deathroll" width="155" height="24" /></span>
+      </a>
 
       <div class="top-right">
         <button id="btn-account" class="acct-chip" type="button" hidden aria-label="Open profile and cosmetics">
