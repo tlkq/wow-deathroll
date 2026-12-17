@@ -1,0 +1,77 @@
+/* The Last Eclipse. Keep the sun circular on every aspect ratio. */
+.gm-horizon {
+  position: absolute; inset: 0; display: block; overflow: hidden; border-radius: inherit;
+  background: #100a19 url(eclipse.webp) 61% 50% / cover no-repeat;
+}
+.gm-horizon::before {
+  content: ""; position: absolute; width: 15.65%; aspect-ratio: 1; left: 61.05%; top: 50%;
+  transform: translate(-50%, -50%); background: url(corona.webp) center / contain;
+  mask-image: radial-gradient(circle, #000 37%, transparent 69%);
+  -webkit-mask-image: radial-gradient(circle, #000 37%, transparent 69%);
+}
+.gm-horizon::after {
+  content: ""; position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 43% 44%, #dcafff88, transparent 18%),
+    radial-gradient(ellipse at 91% 33%, #af69f688, transparent 15%);
+  mix-blend-mode: screen; opacity: 0;
+}
+.calling-card.gm-sky .cc-bg { overflow: hidden; border-radius: inherit; }
+.calling-card.gm-sky .cc-scrim {
+  background: linear-gradient(90deg, #070411aa, #0b0519db 31%, #11031d99 45%, transparent 56%, transparent 67%, #12082161);
+}
+.calling-card.frame-creator.has-cosmetic-border:where(:not(.is-turn, .is-winner)) { box-shadow: 0 0 13px #712fba60; }
+.gm-ravens .cosmetic-edge {
+  border: 0 solid transparent;
+  border-image: url(ravens.webp) 78 177 54 177 / 26px 59px 18px 59px / 18px 10px 8px stretch;
+}
+.gm-ravens::before, .gm-ravens::after {
+  content: ""; position: absolute; z-index: 1; top: -12px; width: 22px; height: 12px;
+  background: radial-gradient(ellipse, white 3%, #e19aff 10%, #ac36ff85 26%, transparent 68%);
+  opacity: .55;
+}
+.gm-ravens::before { left: 20px; }
+.gm-ravens::after { right: 20px; }
+.gm-current {
+  position: absolute; inset: 0 41px auto; height: 5px; overflow: hidden;
+}
+.gm-current::before, .gm-current::after {
+  content: ""; position: absolute; width: 50%; height: 100%; opacity: 0;
+  background: linear-gradient(90deg, transparent, #bd63ff, #ffefd7 96%, transparent);
+  mask-image: linear-gradient(transparent, black 50%, transparent);
+}
+.gm-current::after { right: 0; transform: scaleX(-1); }
+body .calling-card:not(.is-dead) .cc-emblem:has(.gm-jewel) {
+  background: none; border: none; overflow: visible; box-shadow: none; animation: none;
+}
+.gm-jewel { display: block; position: relative; width: 100%; height: 100%; }
+.gm-jewel img { object-fit: contain; filter: drop-shadow(0 1px 2px #080012) drop-shadow(0 0 4px #a048ff88); }
+.gm-jewel::after {
+  content: ""; position: absolute; inset: 40% 12% 10%;
+  background: radial-gradient(ellipse, white, #e6acffb0 12%, #bc3aff50 37%, transparent 70%);
+  opacity: .45;
+}
+.calling-card .cc-dev {
+  color: #ffecaf; border: 1px solid #d39955; border-radius: 3px;
+  background: linear-gradient(#492366, #190d32); text-shadow: 0 1px 2px #120826;
+}
+.calling-card .cc-title.gm-title { font-family: Cinzel, Georgia, serif; font-weight: 900; }
+@media (max-width: 380px) {
+  .gm-sky .seat-line .cc-dev { padding-inline: 3px; font-size: 9px; }
+  .gm-sky .seat-line .cc-title.gm-title { letter-spacing: 0; font-size: 11px; }
+}
+@keyframes gm-revolve { to { transform: translate(-50%, -50%) rotate(1turn); } }
+@keyframes gm-tempest { 0%, 22%, 35%, 100% { opacity: 0; } 25% { opacity: .86; } 28% { opacity: .22; } 30% { opacity: .55; } }
+@keyframes gm-awaken { 0%, 35%, 100% { opacity: .35; } 13%, 24% { opacity: 1; } }
+@keyframes gm-converge {
+  0%, 12%, 32%, 100% { opacity: 0; }
+  12% { translate: var(--travel, -100%) 0; }
+  22% { opacity: .9; }
+  28%, 32% { translate: 0 0; opacity: 0; }
+}
+:root[data-preview-motion="on"] body:not(.motion-off) .calling-card:not(.is-dead) {
+  .gm-horizon::before { animation: gm-revolve 22s linear infinite; }
+  .gm-horizon::after { animation: gm-tempest 7s ease-in-out infinite; }
+  .gm-ravens::before, .gm-ravens::after, .gm-jewel::after { animation: gm-awaken 7s ease-in-out infinite; }
+  .gm-current::before, .gm-current::after { animation: gm-converge 7s ease-in-out infinite; }
+  .gm-current::after { --travel: 100%; }
+}

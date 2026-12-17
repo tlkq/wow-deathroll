@@ -161,6 +161,38 @@
     return audioCtx;
   }
   // A quiet hearth and occasional plucked strings. Build once per page, on demand.
+  // Distant, wordless conversation. Pitch contours drive a pair of damped
+  // vowel resonances per syllable. Render into the ambience buffer just once.
+  function addTavernVoices(data, rate) {
+    const vowels = [[420, 1020], [610, 1340], [380, 1690], [520, 930]];
+    const tau = 2 * Math.PI / rate;
+    const decay = Math.exp(-Math.PI * 115 / rate);
+    for (const start of [7.2, 18.8, 26.3]) {
+      for (const pitch of [106, 174, 129, 202]) {
+        let time = start + Math.random() * 1.2;
+        const count = 5 + Math.floor(Math.random() * 5);
+        for (let word = 0; word < count; word++) {
+          const [a, b] = vowels[Math.floor(Math.random() * vowels.length)];
+          const f1 = 2 * decay * Math.cos(tau * a), f2 = 2 * decay * Math.cos(tau * b);
+          const hz = pitch * (.88 + Math.random() * .25);
+          const length = Math.floor(rate * (.11 + Math.random() * .16));
+          const offset = Math.floor(time * rate);
+          let phase = 0, x = 0, y = 0, u = 0, v = 0;
+          for (let j = 0; j < length; j++) {
+            const t = j / length;
+            phase += hz / rate * (1.04 - .11 * t + .025 * Math.sin(6 * t));
+            const excitation = phase >= 1 ? 1 : (Math.random() - .5) * .045;
+            if (phase >= 1) phase--;
+            const next = excitation + f1 * x - decay * decay * y;
+            const upper = excitation + f2 * u - decay * decay * v;
+            y = x; x = next; v = u; u = upper;
+            data[offset + j] += (x + .68 * u) * (48000 / rate) * .00049 * Math.sin(Math.PI * t);
+          }
+          time += length / rate + (Math.random() < .2 ? .19 : .018);
+        }
+      }
+    }
+  }
   function tavernLoop(ctx) {
     const rate = ctx.sampleRate, buffer = ctx.createBuffer(1, 32 * rate, rate);
     const data = buffer.getChannelData(0);
@@ -171,7 +203,7 @@
       air += .002 * (low - air);
       if (Math.random() < 4 / rate) crackle = Math.random() * .04;
       crackle *= .996;
-      data[i] = ((low - air) * .18 + noise * crackle) * Math.min(1, i / 1500, (data.length - i) / 1500);
+      data[i] = ((low - air) * .06 + noise * crackle * .48) * Math.min(1, i / 1500, (data.length - i) / 1500);
     }
     for (const [start, hz] of [[2,147],[2.45,220],[3,294],[4.5,330],[6,294],[15,196],[15.5,247],[16,294],[18,220],[25,147],[26,220]]) {
       for (let i = 0; i < rate * 3; i++) {
@@ -180,6 +212,7 @@
           * (Math.sin(a) + .36 * Math.sin(2.002 * a) + .15 * Math.sin(3 * a));
       }
     }
+    addTavernVoices(data, rate);
     return buffer;
   }
   function syncAudio() {

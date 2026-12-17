@@ -949,8 +949,14 @@ button, input, select { font: inherit; color: inherit; }
 .motion-off :is(.calling-card[class*="frame-"], .frame-swatch)::after,
 .motion-off :is(.frame-legendary, .frame-voidwhisper, .frame-stormforged, .frame-celestial, .frame-brutosaur) { animation: none; }
 
-/* An outline sits outside every frame's own glow, so the turn marker reads on all five. */
-.calling-card.is-turn { outline: 2.5px solid var(--turn); outline-offset: 2px; }
+/* Outer shadows paint below the card's border and all overhanging artwork.
+   Keep a soft white halo visible past wide feathers, scales and metalwork. */
+.calling-card.is-turn:not(.is-dead):not(.is-winner) {
+  box-shadow: 0 0 0 2px var(--turn), 0 0 8px 3px rgb(255 255 255 / 38%);
+}
+@media (forced-colors: active) {
+  .calling-card.is-turn .seat-tag { border: 2px solid Highlight; }
+}
 :root { --turn: #1c1712; }
 :root[data-theme='dark'] { --turn: #ffffff; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { --turn: #ffffff; } }

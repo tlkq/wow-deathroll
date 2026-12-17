@@ -173,6 +173,7 @@
   }
 
   function background(id) {
+    if (id === 'creator') return '<span class="gm-horizon" aria-hidden="true"></span>';
     const art = backgrounds.get(id);
     if (!art) return '';
     if (id === 'karazhan' && art.base === paintedStill) return karazhanPainted(art);
@@ -219,6 +220,7 @@
   }
 
   function emblem(id) {
+    if (id === 'creator') return '<span class="gm-jewel" aria-hidden="true">' + image({src: new URL(window.DR_CATALOG.EMBLEMS.creator.img, document.baseURI).href}) + '</span>';
     const art = emblems.get(id);
     if (!art) return '';
     const layers = [{ src: art.base }, ...(art.layers || [])];
@@ -227,6 +229,7 @@
   }
 
   function borderClasses(id) {
+    if (id === 'creator') return ' has-cosmetic-border cosmetic-border-mythic';
     const art = borders.get(id);
     return art ? ` has-cosmetic-border cosmetic-border-${art.tier}` : '';
   }
@@ -254,6 +257,7 @@
   }
 
   function border(id) {
+    if (id === 'creator') return '<span class="cosmetic-border gm-ravens" aria-hidden="true"><span class="cosmetic-edge"></span><span class="gm-current"></span></span>';
     const art = borders.get(id);
     if (!art) return '';
     const { edge } = art;

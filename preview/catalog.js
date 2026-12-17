@@ -90,7 +90,7 @@ window.DR_CATALOG = (() => {
     argus:         { id: 'argus',         name: 'Shattered Argus',  rarity: 'mythic', starter: false, hint: 'Unlock: Immortal Legend (250 total wins)',                banner: { bg: 'linear-gradient(115deg,#180909 0%,#52160c 46%,#9e2b11 78%,#24592c 100%)', accent: '#fb923c', icon: 'combustion' } },
 
     // 1-of-1 Exclusives (hidden from non-holders)
-    creator:       { id: 'creator', name: 'The Last Eclipse', rarity: 'mythic', starter: false, exclusive: true, hint: '1-of-1 · Gamemaster', img: `${ASSET_ROOT}/cards/gamemaster.svg` },
+    creator:       { id: 'creator', name: 'The Last Eclipse', rarity: 'mythic', starter: false, exclusive: true, hint: '1-of-1 · Gamemaster', img: `${ASSET_ROOT}/gamemaster/eclipse.webp` },
     playtester:    { id: 'playtester',    name: 'Playtester\'s Die',     rarity: 'legendary', starter: false, exclusive: true, hint: '1-of-1 · Private claim code',          img: cardImg('playtester') },
     ceilingfan:    { id: 'ceilingfan',    name: 'Ceiling Fan',           rarity: 'legendary', starter: false, exclusive: true, hint: '1-of-1 · Private claim code',          img: cardImg('ceilingfan') }
   };
@@ -169,7 +169,7 @@ window.DR_CATALOG = (() => {
 
     // 1-of-1 Exclusives (hidden from non-holders)
     playtester:   { name: 'Prismatic Die',  rarity: 'legendary', starter: false, exclusive: true, hint: '1-of-1 · Private claim code',     img: embImg('playtester') },
-    creator:      { name: 'Crown of Fate', rarity: 'mythic', starter: false, exclusive: true, hint: '1-of-1 · Gamemaster', img: `${ASSET_ROOT}/emblems/gamemaster.svg` },
+    creator:      { name: 'Crown of Fate', rarity: 'mythic', starter: false, exclusive: true, hint: '1-of-1 · Gamemaster', img: `${ASSET_ROOT}/gamemaster/crown.webp` },
     stone:        { name: 'A Stone',        rarity: 'legendary', starter: false, exclusive: true, hint: '1-of-1 · Private claim code',     img: embImg('stone') }
   };
 
