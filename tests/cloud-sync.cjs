@@ -37,7 +37,7 @@ const { PGlite } = require("@electric-sql/pglite");
   const signup = async (p, n, pin = "") => { if (!(await p.isVisible("#signup-name"))) await p.evaluate(() => document.querySelector("#tab-signup").click()); await p.fill("#signup-name", n); await p.fill("#signup-pin", pin); await p.locator("#form-signup [type=submit]").click(); };
   const acct = (p, k = "raider") => p.evaluate(([s, k]) => JSON.parse(localStorage[s] || "{}")[k], [S, k]);
   const edit = (p, gold) => p.evaluate(([s, g]) => { const a = JSON.parse(localStorage[s]); a.raider.gold = g; localStorage[s] = JSON.stringify(a); }, [S, gold]);
-  const account = async (p) => { await p.click("#btn-account"); await p.click("[data-ptab=account]"); };
+  const account = async (p) => { await p.click("#btn-settings"); await p.click("[data-ptab=account]"); };
   const enter = async (p, code) => { await p.evaluate(() => document.querySelector("#tab-signin").click()); await p.locator(".save-code-input").filter({ visible: true }).first().fill(code); await press(p, "Load character"); };
   const row = async () => { await db.exec("reset role"); const x = (await db.query("select revision, snapshot from deathroll_private.saves order by updated_at desc limit 1")).rows[0]; await db.exec("set role anon"); return x; };
   try {

@@ -657,3 +657,32 @@ body.tv-help main::after { inset: -8px; border-radius: var(--tv-radius-md); }
 .tv-help main section { border-color: var(--tv-parch-300); }
 .tv-help main section:focus { outline-color: var(--tv-gold-700); }
 .tv-help main li + li { margin-top: 0.35rem; }
+
+/* Your name plate opens the Collection: a small iron stud with a gold arrow on its
+   right edge shows it can be tapped, and it brightens and presses like a button. */
+.lobby .card-button { position: relative; }
+.lobby .card-button::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  z-index: 5;
+  width: 28px;
+  height: 28px;
+  margin-top: -14px;
+  border-radius: 50%;
+  pointer-events: none;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9.5 6.5 15 12l-5.5 5.5' fill='none' stroke='%230b0806' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M9.5 6.5 15 12l-5.5 5.5' fill='none' stroke='%23e8bd5a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 18px 18px no-repeat,
+    radial-gradient(circle at 38% 30%, #5d554b, #2b251f 62%, #15110d);
+  box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 1px 0 rgba(255, 224, 176, 0.18), 0 2px 6px rgba(0, 0, 0, 0.6);
+  opacity: 0.92;
+  transition: transform var(--tv-dur-hover) ease, opacity var(--tv-dur-hover) ease;
+}
+.lobby .card-button:hover::after { opacity: 1; transform: translateX(2px); }
+@media (max-width: 460px) {
+  .lobby .card-button::after { right: 9px; width: 24px; height: 24px; margin-top: -12px; background-size: 15px 15px, auto; }
+}
+/* Your own seat at the table opens the Collection too */
+.seat[data-mine] { cursor: pointer; }
+.seat[data-mine]:focus-visible { outline: 2px solid var(--tv-gold-300); outline-offset: 2px; }

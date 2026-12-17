@@ -600,7 +600,6 @@
   const el = {
     topbar: document.querySelector('.topbar'),
     roomPill: $('room-pill'), connDot: $('conn-dot'), roomCodeBadge: $('room-code-badge'), copyTag: $('copy-tag'),
-    btnAccount: $('btn-account'), acctPillEmblem: $('acct-pill-emblem'), acctPillLvl: $('acct-pill-lvl'), acctPillGold: $('acct-pill-gold'),
     btnSound: $('btn-sound'), iconSoundOn: $('icon-sound-on'), iconSoundOff: $('icon-sound-off'),
     btnTheme: $('btn-theme'), btnLeave: $('btn-leave'),
     viewAuth: $('view-auth'), viewLobby: $('view-lobby'), viewTable: $('view-table'),
@@ -1234,18 +1233,9 @@
 
   function renderTopbarAccount() {
     const acct = activeAccount();
-    el.btnAccount.hidden = !acct;
     el.btnTheme.hidden = Boolean(acct);
     $('btn-settings').hidden = !acct;
     if (!acct) return;
-    const emb = EMBLEMS[acct.equippedEmblem] || EMBLEMS.die;
-    el.acctPillEmblem.innerHTML = emblemHtml(emb, acct.equippedEmblem);
-    if (el.acctPillLvl) {
-      el.acctPillLvl.textContent = levelBadgeText(acct.level, acct.paragon);
-      el.acctPillLvl.classList.toggle('is-paragon', (acct.paragon || 0) > 0);
-    }
-    el.acctPillGold.textContent = formatGold(acct.gold);
-    el.btnAccount.className = `acct-chip frame-${acct.equippedFrame || 'common'}`;
     if (!el.viewLobby.hidden) {
       renderCallingCard(el.lobbyCallingCard, {
         name: acct.name, cls: acct.cls, title: acct.equippedTitle, emblem: acct.equippedEmblem,
@@ -3338,7 +3328,18 @@
         <span class="seat-net mono-num"></span>
       </div>
       <button type="button" class="cc-perks" title="Tap to inspect perks" aria-label="Inspect ${escapeHtml(p.name)}'s perks"></button>`;
-    if (ui.mode === 'online' && !p.me && p.rivalId) {
+    if (p.me) {
+      // Your own name plate at the table opens your Collection, as it does in the lobby
+      node.dataset.mine = '1';
+      node.tabIndex = 0;
+      node.setAttribute('aria-label', 'Open your collection');
+      const openMine = () => { closePerkTooltip(); openProfile('cards'); };
+      node.addEventListener('click', openMine);
+      node.addEventListener('keydown', e => {
+        if (e.target !== node || !['Enter', ' '].includes(e.key)) return;
+        e.preventDefault(); e.stopPropagation(); openMine();
+      });
+    } else if (ui.mode === 'online' && p.rivalId) {
       node.dataset.rival = p.rivalId;
       node.tabIndex = 0;
       node.setAttribute('aria-label', 'View rivalry with ' + p.name);
@@ -5290,7 +5291,6 @@
     revealProfileTabs();
   }
   $('btn-settings').addEventListener('click', () => openProfile('settings'));
-  el.btnAccount.addEventListener('click', () => openProfile());
   el.btnOpenProfile.addEventListener('click', () => openProfile('cards'));
   $('btn-motion-settings').addEventListener('click', () => {
     $('motion-notice').hidden = true;
