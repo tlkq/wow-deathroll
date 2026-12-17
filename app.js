@@ -146,7 +146,7 @@
   }
 
   // --- Web Audio ---
-  let audioCtx = null, effectsBus, hearth, ambienceBus;
+  let audioCtx = null, effectsBus, tavernMusic, ambienceBus;
   function getAudio() {
     if (!prefs.soundOn) return null;
     if (!audioCtx) {
@@ -157,79 +157,34 @@
       effectsBus.gain.value = prefs.effects / 100;
       effectsBus.connect(audioCtx.destination);
     }
-    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    if (audioCtx.state === 'suspended' || audioCtx.state === 'interrupted') audioCtx.resume().catch(() => {});
     return audioCtx;
   }
-  // A quiet hearth and occasional plucked strings. Build once per page, on demand.
-  // Distant, wordless conversation. Pitch contours drive a pair of damped
-  // vowel resonances per syllable. Render into the ambience buffer just once.
-  function addTavernVoices(data, rate) {
-    const vowels = [[420, 1020], [610, 1340], [380, 1690], [520, 930]];
-    const tau = 2 * Math.PI / rate;
-    const decay = Math.exp(-Math.PI * 115 / rate);
-    for (const start of [7.2, 18.8, 26.3]) {
-      for (const pitch of [106, 174, 129, 202]) {
-        let time = start + Math.random() * 1.2;
-        const count = 5 + Math.floor(Math.random() * 5);
-        for (let word = 0; word < count; word++) {
-          const [a, b] = vowels[Math.floor(Math.random() * vowels.length)];
-          const f1 = 2 * decay * Math.cos(tau * a), f2 = 2 * decay * Math.cos(tau * b);
-          const hz = pitch * (.88 + Math.random() * .25);
-          const length = Math.floor(rate * (.11 + Math.random() * .16));
-          const offset = Math.floor(time * rate);
-          let phase = 0, x = 0, y = 0, u = 0, v = 0;
-          for (let j = 0; j < length; j++) {
-            const t = j / length;
-            phase += hz / rate * (1.04 - .11 * t + .025 * Math.sin(6 * t));
-            const excitation = phase >= 1 ? 1 : (Math.random() - .5) * .045;
-            if (phase >= 1) phase--;
-            const next = excitation + f1 * x - decay * decay * y;
-            const upper = excitation + f2 * u - decay * decay * v;
-            y = x; x = next; v = u; u = upper;
-            data[offset + j] += (x + .68 * u) * (48000 / rate) * .00049 * Math.sin(Math.PI * t);
-          }
-          time += length / rate + (Math.random() < .2 ? .19 : .018);
-        }
-      }
-    }
-  }
-  function tavernLoop(ctx) {
-    const rate = ctx.sampleRate, buffer = ctx.createBuffer(1, 32 * rate, rate);
-    const data = buffer.getChannelData(0);
-    let low = 0, air = 0, crackle = 0;
-    for (let i = 0; i < data.length; i++) {
-      const noise = Math.random() * 2 - 1;
-      low += .024 * (noise - low);
-      air += .002 * (low - air);
-      if (Math.random() < 4 / rate) crackle = Math.random() * .04;
-      crackle *= .996;
-      data[i] = ((low - air) * .06 + noise * crackle * .48) * Math.min(1, i / 1500, (data.length - i) / 1500);
-    }
-    for (const [start, hz] of [[2,147],[2.45,220],[3,294],[4.5,330],[6,294],[15,196],[15.5,247],[16,294],[18,220],[25,147],[26,220]]) {
-      for (let i = 0; i < rate * 3; i++) {
-        const t = i / rate, a = t * 2 * Math.PI * hz;
-        data[Math.round(start * rate) + i] += .028 * Math.min(1, t * 100) * Math.exp(-2.6 * t)
-          * (Math.sin(a) + .36 * Math.sin(2.002 * a) + .15 * Math.sin(3 * a));
-      }
-    }
-    addTavernVoices(data, rate);
-    return buffer;
-  }
+  // Stream the CC0 track only when enabled. Use Web Audio for volume on iOS.
   function syncAudio() {
     const audible = prefs.soundOn && !document.hidden && prefs.ambience > 0;
     if (effectsBus) effectsBus.gain.value = prefs.soundOn ? prefs.effects / 100 : 0;
-    if (audible && !hearth) {
-      const ctx = getAudio();
-      if (!ctx) return;
-      hearth = ctx.createBufferSource();
-      hearth.buffer = tavernLoop(ctx);
-      hearth.loop = true;
+    const ctx = audible ? getAudio() : null;
+    if (ctx && !tavernMusic) {
+      tavernMusic = new Audio('audio/the-bards-tale.mp3');
+      tavernMusic.loop = true;
+      const musicGain = ctx.createGain();
+      musicGain.gain.value = .16;
       ambienceBus = ctx.createGain();
       ambienceBus.gain.value = 0;
-      hearth.connect(ambienceBus).connect(ctx.destination);
-      hearth.start();
+      ctx.createMediaElementSource(tavernMusic).connect(musicGain).connect(ambienceBus).connect(ctx.destination);
     }
-    if (ambienceBus) ambienceBus.gain.setTargetAtTime(audible ? prefs.ambience / 100 : 0, audioCtx.currentTime, .05);
+    if (!tavernMusic) return;
+    if (!audible) {
+      ambienceBus.gain.cancelScheduledValues(audioCtx.currentTime);
+      ambienceBus.gain.value = 0;
+      tavernMusic.pause();
+      return;
+    }
+    ambienceBus.gain.setTargetAtTime(prefs.ambience / 100, audioCtx.currentTime, .05);
+    if (tavernMusic.paused) tavernMusic.play().catch(() => {
+      // Autoplay can be blocked until a gesture. unlockAudio retries synchronously.
+    });
   }
   function playTick(pitch = 420) {
     const ctx = getAudio(); if (!ctx) return;
@@ -296,15 +251,24 @@
   const prefs = loadPrefs();
   Object.assign(prefs, {
     effects: Number.isFinite(prefs.effects) ? Math.min(100, Math.max(0, prefs.effects)) : 100,
-    ambience: Number.isFinite(prefs.ambience) ? Math.min(100, Math.max(0, prefs.ambience)) : 0,
+    ambience: Number.isFinite(prefs.ambience) ? Math.min(100, Math.max(0, prefs.ambience)) : 35,
     haptics: prefs.haptics !== false, turnAlerts: prefs.turnAlerts === true, confirmLeave: prefs.confirmLeave !== false
   });
   function unlockAudio() {
-    if (prefs.soundOn) { getAudio(); syncAudio(); }
+    if (!prefs.soundOn || document.hidden) return;
+    if (!prefs.ambience) {
+      if (audioCtx?.state !== 'running') getAudio();
+    } else if (audioCtx?.state !== 'running' || !tavernMusic || tavernMusic.paused) {
+      syncAudio();
+    }
   }
-  document.addEventListener('pointerdown', unlockAudio, { once: true });
-  document.addEventListener('keydown', unlockAudio, { once: true });
+  // Try on arrival and on return from the background. On iOS a touch can
+  // unlock playback at touchend even when pointerdown came too early.
+  window.addEventListener('pageshow', syncAudio);
   document.addEventListener('visibilitychange', syncAudio);
+  for (const event of ['touchend', 'click', 'keydown']) {
+    document.addEventListener(event, unlockAudio, { capture: true, passive: true });
+  }
   const savePrefs = () => { try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch {} };
 
   const STAT_KEYS = [
@@ -2241,8 +2205,8 @@
   const DICE_STYLE_KEY = IS_PREVIEW ? 'wow_deathroll_preview_dice_style_v1' : 'wow_deathroll_dice_style_v1';
   const legacyDiceStyle = prefs.dice === false ? 'classic' : 'animated';
   const validDiceStyle = (style) => style === 'animated' || style === 'classic' ? style : legacyDiceStyle;
-  const validMotionMode = (mode) => mode === 'on' || mode === 'off' ? mode : 'device';
-  let motionMode = 'device', motionNoticeSeen = false, diceStyle = legacyDiceStyle;
+  const validMotionMode = (mode) => mode === 'device' || mode === 'off' ? mode : 'on';
+  let motionMode = 'on', motionNoticeSeen = false, diceStyle = legacyDiceStyle;
   try {
     motionMode = validMotionMode(localStorage.getItem(MOTION_KEY));
     diceStyle = validDiceStyle(localStorage.getItem(DICE_STYLE_KEY));
@@ -4141,7 +4105,8 @@
         <h3>Audio &amp; feedback</h3>
         <button class="chip" id="settings-muted" ${prefs.soundOn ? 'hidden' : ''}>Sound muted · Unmute</button>
         ${slider('effects', 'Sound effects')}
-        ${slider('ambience', 'Tavern ambience')}
+        ${slider('ambience', 'Tavern music')}
+        <p class="mode-desc">The Bard’s Tale · RandomMind · <a href="https://opengameart.org/content/medieval-the-bards-tale" target="_blank" rel="noopener">CC0</a></p>
         ${navigator.vibrate ? toggle('haptics', 'Haptic feedback', 'Vibrate on victory or defeat.') : ''}
       </section>
       <section class="acct-section preferences">

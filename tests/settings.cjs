@@ -39,8 +39,8 @@ const assert = require('node:assert/strict');
         await p.setViewportSize({ width, height: 780 });
         assert.ok(await p.locator('.topbar').evaluate(bar => bar.scrollWidth <= bar.clientWidth + 1));
       }
-      assert.equal(await p.inputValue('[data-volume=ambience]'), prefix ? '35' : '0');
-      assert.equal(await p.inputValue('#preview-motion'), prefix ? 'on' : 'device');
+      assert.equal(await p.inputValue('[data-volume=ambience]'), '35');
+      assert.equal(await p.inputValue('#preview-motion'), 'on');
       await p.selectOption('#settings-theme', 'dark');
       await p.selectOption('#preview-motion', 'off');
       await p.selectOption('#preview-dice-style', 'classic');
