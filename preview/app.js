@@ -157,16 +157,15 @@
       effectsBus.gain.value = prefs.effects / 100;
       effectsBus.connect(audioCtx.destination);
     }
-    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    if (audioCtx.state === 'suspended' || audioCtx.state === 'interrupted') audioCtx.resume().catch(() => {});
     return audioCtx;
   }
   // Stream the CC0 track only when enabled. Use Web Audio for volume on iOS.
   function syncAudio() {
     const audible = prefs.soundOn && !document.hidden && prefs.ambience > 0;
     if (effectsBus) effectsBus.gain.value = prefs.soundOn ? prefs.effects / 100 : 0;
-    if (audible && !tavernMusic) {
-      const ctx = getAudio();
-      if (!ctx) return;
+    const ctx = audible ? getAudio() : null;
+    if (ctx && !tavernMusic) {
       tavernMusic = new Audio('audio/the-bards-tale.mp3');
       tavernMusic.loop = true;
       const musicGain = ctx.createGain();
@@ -183,9 +182,8 @@
       return;
     }
     ambienceBus.gain.setTargetAtTime(prefs.ambience / 100, audioCtx.currentTime, .05);
-    if (tavernMusic.paused) tavernMusic.play().catch(error => {
-      // Safari may require another gesture after switching apps.
-      if (error.name === 'NotAllowedError') document.addEventListener('click', syncAudio, { once: true });
+    if (tavernMusic.paused) tavernMusic.play().catch(() => {
+      // Autoplay can be blocked until a gesture. unlockAudio retries synchronously.
     });
   }
   function playTick(pitch = 420) {
@@ -251,18 +249,42 @@
     catch { return { soundOn: true, theme: null, defaultRule: 'perks', tier: 'normal' }; }
   }
   const prefs = loadPrefs();
+  // Preview music has its own level so it never turns on live's ambient loop.
+  const MUSIC_KEY = 'wow_deathroll_preview_music_v1';
+  let musicLevel = prefs.ambience;
+  try {
+    const saved = localStorage.getItem(MUSIC_KEY);
+    if (saved !== null) musicLevel = Number(saved);
+  } catch {}
   Object.assign(prefs, {
     effects: Number.isFinite(prefs.effects) ? Math.min(100, Math.max(0, prefs.effects)) : 100,
-    ambience: Number.isFinite(prefs.ambience) ? Math.min(100, Math.max(0, prefs.ambience)) : 0,
+    ambience: Number.isFinite(musicLevel) ? Math.min(100, Math.max(0, musicLevel)) : 35,
     haptics: prefs.haptics !== false, turnAlerts: prefs.turnAlerts === true, confirmLeave: prefs.confirmLeave !== false
   });
   function unlockAudio() {
-    if (prefs.soundOn) { getAudio(); syncAudio(); }
+    if (!prefs.soundOn || document.hidden) return;
+    if (!prefs.ambience) {
+      if (audioCtx?.state !== 'running') getAudio();
+    } else if (audioCtx?.state !== 'running' || !tavernMusic || tavernMusic.paused) {
+      syncAudio();
+    }
   }
-  document.addEventListener('pointerdown', unlockAudio, { once: true });
-  document.addEventListener('keydown', unlockAudio, { once: true });
+  // Try on arrival and on return from the background. On iOS a touch can
+  // unlock playback at touchend even when pointerdown came too early.
+  window.addEventListener('pageshow', syncAudio);
   document.addEventListener('visibilitychange', syncAudio);
-  const savePrefs = () => { try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch {} };
+  for (const event of ['touchend', 'click', 'keydown']) {
+    document.addEventListener(event, unlockAudio, { capture: true, passive: true });
+  }
+  const savePrefs = () => {
+    try {
+      const { ambience, ...shared } = prefs;
+      const live = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
+      if (Number.isFinite(live?.ambience)) shared.ambience = live.ambience;
+      localStorage.setItem(MUSIC_KEY, String(ambience));
+      localStorage.setItem(PREFS_KEY, JSON.stringify(shared));
+    } catch {}
+  };
 
   const STAT_KEYS = [
     'goldEarned', 'goldSpent', 'pvpWins', 'pvp3Wins', 'perkWins', 'bossesSlain', 'gauntletClears',
@@ -2198,8 +2220,8 @@
   const DICE_STYLE_KEY = IS_PREVIEW ? 'wow_deathroll_preview_dice_style_v1' : 'wow_deathroll_dice_style_v1';
   const legacyDiceStyle = prefs.dice === false ? 'classic' : 'animated';
   const validDiceStyle = (style) => style === 'animated' || style === 'classic' ? style : legacyDiceStyle;
-  const validMotionMode = (mode) => mode === 'on' || mode === 'off' ? mode : 'device';
-  let motionMode = 'device', motionNoticeSeen = false, diceStyle = legacyDiceStyle;
+  const validMotionMode = (mode) => mode === 'device' || mode === 'off' ? mode : 'on';
+  let motionMode = 'on', motionNoticeSeen = false, diceStyle = legacyDiceStyle;
   try {
     motionMode = validMotionMode(localStorage.getItem(MOTION_KEY));
     diceStyle = validDiceStyle(localStorage.getItem(DICE_STYLE_KEY));
