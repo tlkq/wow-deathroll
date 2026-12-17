@@ -36,7 +36,7 @@
   <link rel="stylesheet" href="brand/brand.css?v=center1" />
   <link rel="stylesheet" href="theme/home.css?v=tavern1" />
   <link rel="stylesheet" href="theme/table.css?v=tavern1" />
-  <link rel="stylesheet" href="theme/dialogs.css?v=tavern1" />
+  <link rel="stylesheet" href="theme/dialogs.css?v=scroll1" />
 </head>
 <body>
   <div class="shell">
@@ -387,6 +387,7 @@
         <button id="btn-close-profile" type="button" class="icon-btn" aria-label="Close">✕</button>
       </div>
 
+      <div id="profile-scroll" class="profile-scroll">
       <div class="profile-preview-bar">
         <div id="modal-calling-card" class="calling-card frame-common"></div>
         <div class="xp-row">
@@ -398,7 +399,7 @@
 
       <nav class="ptab-nav" aria-label="Collection menu">
         <div class="modal-tabs ptab-groups" role="tablist" aria-label="Menu">
-          <button type="button" role="tab" class="modal-tab is-active" data-pgroup="collection">Collection</button>
+          <button type="button" role="tab" class="modal-tab is-active" data-pgroup="collection">Customize</button>
           <button type="button" role="tab" class="modal-tab" data-pgroup="progress">Progress</button>
           <button type="button" role="tab" class="modal-tab" data-pgroup="shop">Shop &amp; Perks</button>
           <button type="button" role="tab" class="modal-tab" data-ptab="account">Account</button>
@@ -424,6 +425,7 @@
       </nav>
 
       <div id="profile-tab-body" class="modal-body"></div>
+      </div>
 
       <div class="modal-foot">
         <button id="btn-signout" type="button" class="ghost-btn">Sign Out</button>
@@ -493,7 +495,7 @@
   <script src="cosmetics/manifest.js?v=cels2" defer></script>
   <script src="cosmetics/render.js?v=cels2" defer></script>
   <script src="rivals.js?v=tavern1" defer></script>
-  <script src="app.js?v=tavern1" defer></script>
+  <script src="app.js?v=scroll1" defer></script>
   <script src="compact.js?v=2" defer></script>
 </body>
 </html>

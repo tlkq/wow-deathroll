@@ -638,7 +638,7 @@
     btnDouble: $('btn-double'), doubleWager: $('double-wager'), btnShareDaily: $('btn-share-daily'),
     chatLog: $('chat-log'), chatForm: $('chat-form'), chatInput: $('chat-input'),
     modalProfile: $('modal-profile'), profileLevelLine: $('profile-level-line'), modalCallingCard: $('modal-calling-card'),
-    profileXpFill: $('profile-xp-fill'), profileStatsMini: $('profile-stats-mini'), profileTabBody: $('profile-tab-body'),
+    profileXpFill: $('profile-xp-fill'), profileStatsMini: $('profile-stats-mini'), profileTabBody: $('profile-tab-body'), profileScroll: $('profile-scroll'),
     profileTabs: document.querySelectorAll('#modal-profile [data-ptab]'), profileGroups: document.querySelectorAll('#modal-profile [data-pgroup]'), profileSections: $('profile-sections'), btnCloseProfile: $('btn-close-profile'), btnDoneProfile: $('btn-done-profile'), btnSignout: $('btn-signout'),
     modalDraft: $('modal-draft'), draftTitle: $('draft-title'), draftSub: $('draft-sub'), draftChoices: $('draft-choices'),
     btnCloseDraft: $('btn-close-draft'), btnDraftBack: $('btn-draft-back'), btnSkipDraft: $('btn-skip-draft'), btnRerollDraft: $('btn-reroll-draft'),
@@ -5286,6 +5286,7 @@
     renderProfileModal();
     el.modalProfile.showModal();
     el.profileTabBody.scrollTop = 0;
+    if (el.profileScroll) el.profileScroll.scrollTop = 0;
     revealProfileTabs();
   }
   $('btn-settings').addEventListener('click', () => openProfile('settings'));
@@ -5312,7 +5313,12 @@
     const changed = tab !== ui.activeProfileTab;
     ui.activeProfileTab = tab;
     renderProfileModal();
-    if (changed) el.profileTabBody.scrollTop = 0;
+    if (changed) {
+      el.profileTabBody.scrollTop = 0;
+      // Start the new tab's list just under the tabs; the character banner stays scrolled away if it already was.
+      const sc = el.profileScroll, nav = sc && sc.querySelector('.ptab-nav');
+      if (nav) sc.scrollTop = Math.min(sc.scrollTop, nav.offsetTop);
+    }
     revealProfileTabs();
   }
   el.profileTabs.forEach((t) => t.addEventListener('click', () => showProfileTab(t.dataset.ptab)));
