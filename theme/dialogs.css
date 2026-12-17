@@ -1,0 +1,1019 @@
+/* Deathroll tavern theme: dialogs and pop-ups.
+   Loaded after theme/tavern.css, brand/brand.css, home.css and table.css.
+   Tones: every dialog body is smooth dark leather with a slate header strip and
+   footer. Rows, tiles and lists inside are stone; section plaques, tab strips,
+   tags and price buttons are slate. Gold faces and close plates keep the foundation look.
+   Cosmetics themselves (backgrounds, emblem art, border art, title lettering) are
+   drawn by cosmetics/render.js and its CSS; this file only frames them. */
+
+/* ---------- Every dialog: leather body, slate head and foot ---------- */
+.modal .modal-card {
+  border-color: var(--tv-iron-500);
+  background:
+    var(--tv-leather-surface);
+  box-shadow: var(--tv-rim), inset 0 0 0 1px rgba(0, 0, 0, 0.35), 0 18px 48px rgba(0, 0, 0, 0.7), 0 0 0 1px var(--tv-iron-900);
+}
+.modal .modal-head {
+  background: var(--tv-slate-surface);
+  box-shadow: inset 0 1px 0 rgba(196, 202, 208, 0.10), inset 0 -1px 0 var(--tv-iron-900), 0 1px 0 rgba(214, 170, 120, 0.10), 0 3px 6px -2px rgba(0, 0, 0, 0.5);
+}
+.modal .modal-foot {
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.24), transparent 55%),
+    var(--tv-slate-900);
+  box-shadow: inset 0 1px 0 var(--tv-iron-900), inset 0 2px 0 rgba(196, 202, 208, 0.07);
+}
+
+#modal-profile {
+  /* Small drawn marks (inline SVG, no text glyphs) */
+  --dlg-seal: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cdefs%3E%3CradialGradient id='g' cx='.38' cy='.3' r='.8'%3E%3Cstop offset='0' stop-color='%23fff1c4'/%3E%3Cstop offset='.45' stop-color='%23e6b44c'/%3E%3Cstop offset='1' stop-color='%238f5f18'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='10' cy='10' r='8.6' fill='url%28%23g%29' stroke='%232a1606' stroke-width='1.2'/%3E%3Ccircle cx='10' cy='10' r='6.6' fill='none' stroke='%236e4a14' stroke-opacity='.55' stroke-width='.8'/%3E%3Cpath d='M6.1 10.3 8.7 12.9 13.9 7.4' fill='none' stroke='%232a1606' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --dlg-lock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cdefs%3E%3ClinearGradient id='b' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23a39582'/%3E%3Cstop offset='.5' stop-color='%23574e43'/%3E%3Cstop offset='1' stop-color='%232b2620'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M6.4 9V6.6a3.6 3.6 0 0 1 7.2 0V9' fill='none' stroke='%230b0806' stroke-width='3.4'/%3E%3Cpath d='M6.4 9V6.6a3.6 3.6 0 0 1 7.2 0V9' fill='none' stroke='%23a39582' stroke-width='1.6'/%3E%3Crect x='3.6' y='8.6' width='12.8' height='9' rx='1.6' fill='url%28%23b%29' stroke='%230b0806' stroke-width='1.1'/%3E%3Cpath d='M10 11.6v2.6' stroke='%230b0806' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E");
+  --dlg-coin: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cdefs%3E%3CradialGradient id='g' cx='.36' cy='.3' r='.85'%3E%3Cstop offset='0' stop-color='%23fbe7b5'/%3E%3Cstop offset='.42' stop-color='%23e8bd5a'/%3E%3Cstop offset='1' stop-color='%23a8761f'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='10' cy='10' r='8.4' fill='url%28%23g%29' stroke='%233a240a' stroke-width='1.3'/%3E%3Ccircle cx='10' cy='10' r='5.6' fill='none' stroke='%236e4a14' stroke-opacity='.7' stroke-width='1'/%3E%3Cpath d='M7.4 6.6a4.6 4.6 0 0 1 4.4-.9' fill='none' stroke='%23fff8e6' stroke-opacity='.8' stroke-width='1' stroke-linecap='round'/%3E%3C/svg%3E");
+  --dlg-tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.4 6.4 11.8 13 4.6' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --dlg-gem: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23fbe7b5'/%3E%3Cstop offset='.5' stop-color='%23d4a03a'/%3E%3Cstop offset='1' stop-color='%236e4a14'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M8 1.2 14.4 8 8 14.8 1.6 8z' fill='url%28%23g%29' stroke='%232a1606' stroke-width='1'/%3E%3Cpath d='M8 3.4 12.2 8 8 12.6 3.8 8z' fill='none' stroke='%23fff8e6' stroke-opacity='.45' stroke-width='.7'/%3E%3C/svg%3E");
+  --dlg-shield-iron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 32' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%233e372f'/%3E%3Cstop offset='1' stop-color='%231a1612'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M2 2h36v17c0 6-9 10.5-18 11-9-.5-18-5-18-11z' fill='url%28%23g%29' stroke='%230b0806' stroke-width='1.6'/%3E%3Cpath d='M3.6 3.4h32.8' stroke='%23d6c7aa' stroke-opacity='.25' stroke-width='1'/%3E%3C/svg%3E");
+  --dlg-shield-gold: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 32' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23f7dc92'/%3E%3Cstop offset='.5' stop-color='%23d4a03a'/%3E%3Cstop offset='1' stop-color='%238f5f18'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M2 2h36v17c0 6-9 10.5-18 11-9-.5-18-5-18-11z' fill='url%28%23g%29' stroke='%233a240a' stroke-width='1.6'/%3E%3Cpath d='M3.6 3.4h32.8' stroke='%23fff8e6' stroke-opacity='.6' stroke-width='1'/%3E%3C/svg%3E");
+  /* Flagstone, used for rows and tiles: cool against the leather, so the art stands out */
+  --dlg-board:
+    linear-gradient(180deg, rgba(255, 235, 210, 0.045), transparent 42%, rgba(0, 0, 0, 0.2)),
+    var(--tv-stone-700);
+  --dlg-board-edge: inset 0 1px 0 rgba(255, 235, 210, 0.07), 0 1px 0 rgba(0, 0, 0, 0.55);
+  /* Raised slate plaque, used for section headers */
+  --dlg-plaque:
+    linear-gradient(180deg, rgba(200, 215, 230, 0.09), transparent 55%, rgba(0, 0, 0, 0.24)),
+    var(--tv-slate-700);
+  /* Dark well behind emblem and border art */
+  --dlg-well: linear-gradient(180deg, var(--tv-stone-900), var(--tv-iron-900));
+}
+
+/* Rarity hook for tiles, rows and shop items (class added in app.js) */
+#modal-profile .rar-common { --rar: var(--tv-rarity-common); }
+#modal-profile .rar-uncommon { --rar: var(--tv-rarity-uncommon); }
+#modal-profile .rar-rare { --rar: var(--tv-rarity-rare); }
+#modal-profile .rar-epic { --rar: var(--tv-rarity-epic); }
+#modal-profile .rar-legendary { --rar: var(--tv-rarity-legendary); }
+#modal-profile .rar-mythic { --rar: var(--tv-rarity-mythic); }
+
+/* ---------- Header ---------- */
+#modal-profile .modal-head { padding: 10px 12px 10px 16px; }
+#modal-profile .modal-head h2 { font-size: 19px; line-height: 1.15; }
+#profile-level-line {
+  margin-top: 3px !important;
+  font-family: var(--tv-font-body);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums lining-nums;
+  color: var(--tv-text-muted);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.8);
+}
+
+/* ---------- Preview bar: a recessed shelf that holds the calling card ---------- */
+#modal-profile .profile-preview-bar {
+  gap: 9px;
+  padding: 11px 14px 10px;
+  border-bottom: 0;
+  background:
+    radial-gradient(ellipse 70% 120% at 50% 0%, rgba(255, 170, 80, 0.07), transparent 70%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.34), rgba(0, 0, 0, 0.16));
+  box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.5), inset 0 -1px 0 var(--tv-iron-900), 0 1px 0 rgba(255, 222, 170, 0.06);
+}
+#modal-profile .xp-row { gap: 10px; }
+/* XP bar: iron-banded groove, gold fill with a lit top edge, faint tenths */
+#modal-profile .xp-bar-track {
+  position: relative;
+  height: 10px;
+  border: 1px solid var(--tv-iron-900);
+  border-radius: var(--tv-radius-xs);
+  background: linear-gradient(180deg, #0b0704, var(--tv-groove));
+  box-shadow: var(--tv-inset), 0 0 0 1px rgba(163, 149, 130, 0.18);
+}
+#modal-profile .xp-bar-track::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), rgba(0, 0, 0, 0.45) calc(10% - 1px) 10%);
+}
+#modal-profile .xp-bar-fill {
+  border-radius: 0;
+  background:
+    linear-gradient(180deg, rgba(255, 248, 220, 0.55), transparent 45%),
+    linear-gradient(90deg, var(--tv-gold-600), var(--tv-gold-400) 80%, var(--tv-gold-300));
+  box-shadow: 1px 0 0 var(--tv-gold-200), 0 0 8px rgba(255, 170, 60, 0.3);
+}
+#profile-stats-mini {
+  flex-shrink: 0;
+  font-family: var(--tv-font-body);
+  font-size: 13.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums lining-nums;
+  color: var(--tv-text-muted);
+}
+
+/* ---------- Group row: slate bookmark tabs ---------- */
+#modal-profile .ptab-nav { border-bottom: 0; }
+#modal-profile .ptab-groups .modal-tab {
+  border-color: var(--tv-slate-600);
+  background: linear-gradient(180deg, var(--tv-slate-700), var(--tv-slate-800));
+  box-shadow: inset 0 1px 0 rgba(196, 202, 208, 0.08);
+}
+#modal-profile .ptab-groups .modal-tab.is-active {
+  border-color: var(--tv-slate-400);
+  background:
+    linear-gradient(180deg, rgba(200, 215, 230, 0.10), transparent 70%),
+    var(--tv-slate-600);
+  box-shadow: inset 0 1px 0 rgba(196, 202, 208, 0.16), inset 0 2px 0 var(--tv-gold-600);
+}
+#modal-profile .ptab-groups { padding-top: 7px; }
+#modal-profile .ptab-groups .modal-tab { min-height: 40px; font-size: 13px; letter-spacing: 0.02em; }
+#modal-profile .ptab-groups .modal-tab.is-active { color: var(--tv-gold-200); }
+@media (max-width: 389px) {
+  #modal-profile .ptab-groups .modal-tab { padding-inline: 5px; font-size: 12.5px; letter-spacing: 0.01em; }
+}
+#modal-profile .ptab-gear { min-width: 40px; }
+#modal-profile .ptab-gear svg { width: 18px; height: 18px; }
+
+/* ---------- Section row: small slate tokens on the active tab's board ---------- */
+#modal-profile .ptab-sections {
+  gap: 5px;
+  padding: 7px 8px 8px;
+  background: linear-gradient(180deg, transparent 40%, rgba(0, 0, 0, 0.18)), var(--tv-slate-600);
+  box-shadow: inset 0 -1px 0 var(--tv-iron-900);
+}
+#modal-profile .ptab-sec {
+  min-height: 34px;
+  padding: 4px 9px;
+  border-color: var(--tv-slate-950);
+  border-radius: var(--tv-radius-sm);
+  background: linear-gradient(180deg, var(--tv-slate-700), var(--tv-slate-900));
+  color: var(--tv-text-muted);
+  font-family: var(--tv-font-ui);
+  font-weight: 400;
+  font-size: 13px;
+  font-size-adjust: none;
+  letter-spacing: 0.02em;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.8);
+  box-shadow: inset 0 1px 0 rgba(196, 202, 208, 0.10), 0 2px 0 var(--tv-iron-900);
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--tv-dur-press) ease-out, box-shadow var(--tv-dur-press) ease-out, color var(--tv-dur-hover) ease;
+}
+@media (max-width: 429px) { #modal-profile .ptab-sec { padding-inline: 7px; } }
+@media (max-width: 389px) { #modal-profile .ptab-sections { gap: 4px; } #modal-profile .ptab-sec { padding-inline: 6px; } }
+#modal-profile .ptab-sec:active { transform: translateY(calc(var(--tv-press-y) / 2)); box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.5), 0 1px 0 var(--tv-iron-900); }
+#modal-profile .ptab-sec:hover:not(.is-active) { color: var(--tv-text); border-color: var(--tv-slate-400); }
+#modal-profile .ptab-sec.is-active {
+  border-color: var(--tv-gold-900);
+  background: linear-gradient(180deg, #f3d488, #d9a440 55%, #a8721f);
+  color: var(--tv-text-on-gold);
+  text-shadow: var(--tv-text-engrave);
+  box-shadow: inset 0 1px 0 rgba(255, 248, 220, 0.7), 0 2px 0 #4a2c0c, 0 2px 5px rgba(0, 0, 0, 0.45);
+}
+
+/* ---------- Body ---------- */
+#modal-profile .modal-body {
+  gap: 11px;
+  padding: 13px 14px 16px;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.22), transparent 18px);
+  font-size: 15px;
+}
+#modal-profile .modal-body .field-label { font-size: 14px; color: var(--tv-label); }
+#modal-profile .modal-body .field-label .mono-num { margin-left: 4px; font-family: var(--tv-font-body); font-weight: 700; color: var(--tv-text-gold); }
+#modal-profile .muted-xs { font-size: 13px; line-height: 1.4; }
+#modal-profile .mode-desc { font-size: 14px; line-height: 1.45; }
+#modal-profile .perk-search { min-height: 44px; padding: 9px 12px; font-size: 15px; }
+#modal-profile .filter-pills { padding: 3px; gap: 3px; }
+#modal-profile .mini-seg { min-height: 34px; padding: 5px 10px; font-size: 13px; }
+#modal-profile .mini-seg .ico { width: 16px; height: 16px; vertical-align: -3px; }
+#modal-profile .perk-index-empty { font-size: 14.5px; color: var(--tv-text-muted); }
+
+/* Toolbar over the big lists */
+#modal-profile .coll-view { gap: 10px; }
+#modal-profile .coll-tools { gap: 7px 10px; }
+
+/* Equipped item, pinned: a gold-trimmed tray */
+#modal-profile .coll-pinned {
+  gap: 7px;
+  padding: 7px 8px 9px;
+  border: 1px solid var(--tv-gold-700);
+  border-radius: var(--tv-radius-md);
+  background: linear-gradient(180deg, rgba(232, 189, 90, 0.10), rgba(232, 189, 90, 0.03));
+  box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 1px 0 rgba(255, 236, 190, 0.12);
+}
+#modal-profile .coll-pinned-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--tv-font-ui);
+  font-weight: 400;
+  font-size: 13px;
+  font-size-adjust: none;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  color: var(--tv-gold-300);
+  text-shadow: var(--tv-text-shadow);
+}
+#modal-profile .coll-pinned-label::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--tv-gold-700), transparent);
+}
+
+/* ---------- Collapsible sections: rarity plaques ---------- */
+#modal-profile .coll-sections { gap: 7px; }
+#modal-profile .coll-sec {
+  position: relative;
+  border: 1px solid var(--tv-iron-900);
+  border-radius: var(--tv-radius-sm);
+  background: rgba(0, 0, 0, 0.26);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35);
+}
+#modal-profile .coll-sec > summary {
+  position: relative;
+  gap: 10px;
+  min-height: 46px;
+  padding: 6px 12px 6px 17px;
+  border-radius: inherit;
+  background: var(--dlg-plaque);
+  box-shadow: inset 0 1px 0 rgba(196, 202, 208, 0.12), inset 0 0 0 1px rgba(138, 145, 153, 0.12);
+  -webkit-tap-highlight-color: transparent;
+  transition: filter var(--tv-dur-hover) ease;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#modal-profile .coll-sec > summary:hover { filter: brightness(1.07); }
+#modal-profile .coll-sec[open] > summary {
+  border-radius: var(--tv-radius-sm) var(--tv-radius-sm) 0 0;
+  box-shadow: inset 0 1px 0 rgba(196, 202, 208, 0.12), inset 0 0 0 1px rgba(138, 145, 153, 0.12), 0 1px 0 var(--tv-iron-900), 0 2px 0 rgba(214, 170, 120, 0.06);
+}
+/* Rarity edge: a coloured enamel strip down the left of the plaque */
+#modal-profile .coll-sec > summary::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 6px;
+  bottom: 6px;
+  width: 5px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--sec) 70%, white), var(--sec) 35%, color-mix(in srgb, var(--sec) 55%, black));
+  box-shadow: 0 0 0 1px var(--tv-iron-900), 0 0 6px color-mix(in srgb, var(--sec) 30%, transparent);
+}
+/* Chevron: gold, points right when shut, down when open */
+#modal-profile .coll-sec > summary::after {
+  width: 12px;
+  height: 8px;
+  margin: 0;
+  border: 0;
+  background: var(--tv-icon-chevron) center / 12px 8px no-repeat;
+  transform: rotate(-90deg);
+  transition: transform var(--tv-dur-base) var(--tv-ease-out);
+}
+#modal-profile .coll-sec[open] > summary::after { transform: none; margin: 0; }
+#modal-profile .coll-sec > summary:focus-visible { outline: 2px solid var(--tv-gold-300); outline-offset: 1px; border-radius: var(--tv-radius-sm); }
+#modal-profile .coll-sec-name {
+  font-family: var(--tv-font-ui);
+  font-weight: 400;
+  font-size: 15px;
+  font-size-adjust: none;
+  letter-spacing: 0.03em;
+  color: var(--sec);
+  text-shadow: var(--tv-text-shadow);
+  white-space: nowrap;
+}
+#modal-profile .coll-sec-bar {
+  height: 7px;
+  border: 1px solid var(--tv-iron-900);
+  border-radius: var(--tv-radius-xs);
+  background: var(--tv-groove);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 222, 170, 0.07);
+}
+#modal-profile .coll-sec-bar i {
+  opacity: 1;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--sec) 60%, white), var(--sec) 50%, color-mix(in srgb, var(--sec) 70%, black));
+}
+/* Count: a small iron tag */
+#modal-profile .coll-sec-count {
+  min-width: 46px;
+  padding: 3px 7px;
+  border: 1px solid var(--tv-iron-600);
+  border-radius: var(--tv-radius-xs);
+  background: var(--tv-field);
+  box-shadow: var(--tv-inset);
+  font-family: var(--tv-font-body);
+  font-size: 13.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums lining-nums;
+  text-align: center;
+  color: var(--tv-text);
+}
+#modal-profile .coll-sec-body { padding: 9px 8px 10px; }
+#modal-profile .coll-empty { padding: 4px 2px; }
+
+/* ---------- Item slots: backgrounds, emblems, borders ---------- */
+#modal-profile .coll-grid, #modal-profile .coll-bg-grid { gap: 6px; }
+
+/* Shared slot behaviour: press, focus, equipped seal, locked padlock */
+#modal-profile :is(.coll-tile, .coll-bg) {
+  position: relative;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--tv-dur-press) ease-out, filter var(--tv-dur-hover) ease;
+}
+#modal-profile :is(.coll-tile, .coll-bg):not(:disabled):hover { filter: brightness(1.1); }
+#modal-profile :is(.coll-tile, .coll-bg):not(:disabled):active { transform: translateY(calc(var(--tv-press-y) / 2)); filter: brightness(0.94); }
+#modal-profile :is(.coll-tile, .coll-bg):focus-visible { outline: 2px solid var(--tv-candle); outline-offset: 2px; }
+#modal-profile :is(.coll-tile, .coll-bg).is-equipped { outline: 2px solid var(--tv-gold-300); outline-offset: 1px; }
+#modal-profile :is(.coll-tile, .coll-bg).is-equipped::after,
+#modal-profile :is(.coll-tile, .coll-bg):disabled::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  z-index: 2;
+  width: 17px;
+  height: 17px;
+  pointer-events: none;
+  background: var(--dlg-seal) center / contain no-repeat;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.7));
+}
+#modal-profile :is(.coll-tile, .coll-bg):disabled::after { width: 15px; height: 15px; background-image: var(--dlg-lock); opacity: 0.95; }
+#modal-profile :is(.coll-tile, .coll-bg):disabled { opacity: 1; cursor: default; }
+
+/* Emblem and border tiles: a dark plate with the art set in a rarity-rimmed well */
+#modal-profile .grid-card.coll-tile {
+  gap: 4px;
+  padding: 7px 4px 7px;
+  border: 1px solid var(--tv-stone-500);
+  border-radius: var(--tv-radius-sm);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--rar, var(--tv-iron-500)) 9%, transparent), transparent 60%),
+    var(--dlg-board);
+  box-shadow: var(--dlg-board-edge), inset 0 -2px 0 color-mix(in srgb, var(--rar, var(--tv-iron-500)) 55%, transparent);
+  color: var(--tv-text);
+  font-size: 12px;
+  line-height: 1.2;
+}
+#modal-profile .coll-tile .grid-emb {
+  border: 1px solid color-mix(in srgb, var(--rar, var(--tv-iron-400)) 75%, black);
+  border-radius: var(--tv-radius-sm);
+  background: radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--rar, var(--tv-gold-500)) 14%, transparent), transparent 72%), var(--dlg-well);
+  box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 0 0 1px rgba(0, 0, 0, 0.6), inset 0 0 10px color-mix(in srgb, var(--rar, var(--tv-iron-400)) 22%, transparent);
+}
+#modal-profile .coll-tile .coll-name { font-weight: 700; font-size: 12.5px; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.85); }
+#modal-profile .coll-tile .coll-status { font-size: 11.5px; line-height: 1.25; color: var(--tv-text-muted); }
+#modal-profile .coll-tile.is-equipped {
+  border-color: var(--tv-gold-600);
+  background:
+    linear-gradient(180deg, rgba(232, 189, 90, 0.16), transparent 70%),
+    var(--dlg-board);
+}
+#modal-profile .coll-tile.is-equipped .coll-status { color: var(--tv-gold-300); font-weight: 700; }
+/* Border tiles: the miniature border sits on a dark slot like the emblem well */
+#modal-profile .coll-tile.equip-frame { padding-top: 9px; }
+#modal-profile .coll-tile.equip-frame .frame-swatch { margin-bottom: 3px; }
+/* Locked: art goes to a dark silhouette, the name and how to earn it stay readable */
+#modal-profile .coll-tile:disabled { background: linear-gradient(rgba(0, 0, 0, 0.24), rgba(0, 0, 0, 0.24)), var(--dlg-board); box-shadow: var(--dlg-board-edge); border-color: var(--tv-stone-600); }
+#modal-profile .coll-tile:disabled :is(.grid-emb > *, .frame-swatch) { filter: grayscale(1) brightness(0.36) contrast(1.15); }
+#modal-profile .coll-tile:disabled .grid-emb { border-color: var(--tv-iron-700); box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 2px 6px rgba(0, 0, 0, 0.7); }
+#modal-profile .coll-tile:disabled .coll-name { opacity: 0.86; }
+#modal-profile .coll-tile:disabled .coll-status { color: var(--tv-text-dim); }
+
+/* Background tiles: the painting stays as it is; frame it with iron, light it on equip */
+#modal-profile .cc-picker-item.coll-bg {
+  min-height: 58px;
+  padding: 7px 9px;
+  border-radius: var(--tv-radius-sm);
+  box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 0 0 1px rgba(0, 0, 0, 0.55), inset 0 0 14px color-mix(in srgb, var(--rar, transparent) 26%, transparent), 0 2px 5px rgba(0, 0, 0, 0.45);
+  contain-intrinsic-size: auto 58px;
+}
+#modal-profile .coll-bg .coll-name { font-size: 13.5px; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95), 0 0 4px rgba(0, 0, 0, 0.7); }
+#modal-profile .coll-bg .coll-status { font-size: 12px; color: rgba(242, 230, 207, 0.86); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95); }
+#modal-profile .coll-bg.is-equipped .coll-status { color: var(--tv-gold-300); }
+#modal-profile .coll-bg:disabled .cc-bg { filter: grayscale(0.9) brightness(0.38); }
+#modal-profile .coll-bg:disabled .cc-scrim { background: linear-gradient(90deg, rgba(8, 5, 3, 0.82), rgba(8, 5, 3, 0.5) 70%, rgba(8, 5, 3, 0.35)); }
+#modal-profile .coll-bg:disabled .coll-name { opacity: 0.86; }
+#modal-profile .coll-bg:disabled .coll-status { color: var(--tv-text-muted); }
+
+/* ---------- Rows: titles, achievements, ledgers ---------- */
+#modal-profile .coll-view .cosmetic-list { gap: 6px; }
+#modal-profile :is(.cosmetic-item, .ach-item) {
+  position: relative;
+  gap: 10px;
+  min-height: 52px;
+  padding: 8px 10px 8px 13px;
+  border: 1px solid var(--tv-stone-600);
+  border-radius: var(--tv-radius-sm);
+  background: var(--dlg-board);
+  box-shadow: var(--dlg-board-edge), inset 3px 0 0 var(--rar, var(--tv-iron-600));
+}
+#modal-profile .cosmetic-item strong { font-size: 15px; }
+#modal-profile .title-rarity-pill {
+  margin-left: 7px;
+  font-family: var(--tv-font-ui);
+  font-weight: 400;
+  font-size: 12.5px;
+  font-size-adjust: none;
+  letter-spacing: 0.04em;
+  text-transform: capitalize;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.8);
+}
+#modal-profile .cosmetic-item .muted-xs { margin-top: 2px; }
+#modal-profile .cosmetic-item.is-equipped {
+  border-color: var(--tv-gold-700);
+  background: linear-gradient(90deg, rgba(232, 189, 90, 0.13), transparent 70%), var(--dlg-board);
+  box-shadow: var(--dlg-board-edge), inset 3px 0 0 var(--tv-gold-400), 0 0 0 1px rgba(232, 189, 90, 0.18);
+}
+#modal-profile .cosmetic-item.is-locked { opacity: 1; background: linear-gradient(180deg, rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0.28)), var(--dlg-board); }
+#modal-profile .cosmetic-item.is-locked > div:first-child { opacity: 0.84; }
+#modal-profile .cosmetic-item.is-locked > span.muted-xs {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--tv-text-muted);
+}
+#modal-profile .cosmetic-item.is-locked > span.muted-xs::before {
+  content: '';
+  width: 15px;
+  height: 15px;
+  background: var(--dlg-lock) center / contain no-repeat;
+}
+#modal-profile .equip-title { flex-shrink: 0; min-height: 36px; min-width: 76px; padding-inline: 12px; font-size: 13.5px; }
+
+/* Achievements */
+#modal-profile .ach-item { --rar: var(--tv-iron-600); }
+#modal-profile .ach-item strong { font-size: 15px; }
+#modal-profile .ach-item .ico.inline { width: 16px; height: 16px; vertical-align: -2px; color: var(--tv-gold-400); }
+#modal-profile .ach-item .muted-xs { font-size: 13.5px; }
+#modal-profile .ach-item .muted-xs.gold-text { color: var(--tv-text-gold); }
+#modal-profile .ach-item.is-unlocked {
+  --rar: var(--tv-gold-400);
+  border-color: var(--tv-gold-900);
+  background: linear-gradient(90deg, rgba(232, 189, 90, 0.10), transparent 65%), var(--dlg-board);
+}
+/* Points: a small shield, iron until earned, gold with a tick once earned */
+#modal-profile .ach-pts {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  flex-shrink: 0;
+  min-width: 40px;
+  height: 34px;
+  padding: 0 6px 5px;
+  border: 0;
+  border-radius: 0;
+  background: var(--dlg-shield-iron) center / 100% 100% no-repeat;
+  font-family: var(--tv-font-body);
+  font-size: 14px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums lining-nums;
+  color: var(--tv-text-muted);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.8);
+}
+#modal-profile .ach-item.is-unlocked .ach-pts {
+  background-image: var(--dlg-shield-gold);
+  color: var(--tv-text-on-gold);
+  text-shadow: var(--tv-text-engrave);
+}
+#modal-profile .ach-item.is-unlocked .ach-pts::before {
+  content: '';
+  width: 11px;
+  height: 11px;
+  background: currentColor;
+  -webkit-mask: var(--dlg-tick) center / contain no-repeat;
+  mask: var(--dlg-tick) center / contain no-repeat;
+}
+/* Progress bars (rows and the closest-to-unlock cards) */
+#modal-profile .ach-prog { gap: 9px; margin-top: 6px; }
+#modal-profile .ach-prog-bar {
+  height: 7px;
+  border: 1px solid var(--tv-iron-900);
+  border-radius: var(--tv-radius-xs);
+  background: var(--tv-groove);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 222, 170, 0.07);
+}
+#modal-profile .ach-prog-fill {
+  border-radius: 0;
+  background: linear-gradient(180deg, rgba(255, 248, 220, 0.5), transparent 50%), linear-gradient(90deg, var(--tv-gold-600), var(--tv-gold-400));
+}
+#modal-profile .ach-prog-text { font-family: var(--tv-font-body); font-size: 12.5px; font-variant-numeric: tabular-nums lining-nums; color: var(--tv-text-muted); }
+#modal-profile .ach-closest { gap: 7px; margin-bottom: 2px; }
+#modal-profile .ach-closest-list { gap: 6px; }
+#modal-profile .ach-closest-card {
+  gap: 5px;
+  padding: 9px 11px;
+  border: 1px solid var(--tv-gold-900);
+  border-radius: var(--tv-radius-sm);
+  background: linear-gradient(180deg, rgba(232, 189, 90, 0.09), transparent 70%), var(--dlg-board);
+  box-shadow: var(--dlg-board-edge), inset 3px 0 0 var(--tv-gold-600);
+}
+#modal-profile .ach-closest-top, #modal-profile .ach-closest-sub { font-size: 14px; }
+#modal-profile .ach-closest-top strong { font-size: 15px; }
+#modal-profile .ach-closest-top .mono-num { font-family: var(--tv-font-body); font-weight: 800; font-variant-numeric: tabular-nums lining-nums; }
+
+/* ---------- Stats ---------- */
+#modal-profile .stats-section { gap: 8px; margin-bottom: 16px; }
+#modal-profile .stats-grid { gap: 7px; }
+#modal-profile .stat-tile {
+  gap: 3px;
+  padding: 9px 11px 10px;
+  border: 1px solid var(--tv-stone-600);
+  border-radius: var(--tv-radius-sm);
+  background: var(--dlg-board);
+  box-shadow: var(--dlg-board-edge), inset 0 2px 0 rgba(212, 160, 58, 0.35);
+}
+#modal-profile .stat-k {
+  font-family: var(--tv-font-ui);
+  font-weight: 400;
+  font-size: 13px;
+  font-size-adjust: none;
+  letter-spacing: 0.03em;
+  text-transform: none;
+  color: var(--tv-label);
+}
+#modal-profile .stat-v {
+  font-family: var(--tv-font-body);
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums lining-nums;
+  color: var(--tv-text);
+  text-shadow: var(--tv-text-shadow);
+}
+#modal-profile .stat-v.gold-text { color: var(--tv-text-gold); }
+#modal-profile .stat-s { font-size: 13px; color: var(--tv-text-muted); font-variant-numeric: tabular-nums lining-nums; }
+#modal-profile .milestone-grid { gap: 6px; }
+#modal-profile .ms-chip {
+  gap: 3px;
+  padding: 8px 10px;
+  border: 1px solid var(--tv-stone-600);
+  border-radius: var(--tv-radius-sm);
+  background: var(--dlg-board);
+  box-shadow: var(--dlg-board-edge);
+  opacity: 1;
+}
+#modal-profile .ms-chip:not(.is-done):not(.is-next):not(.is-paragon) { background: linear-gradient(rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.3)), var(--dlg-board); }
+#modal-profile .ms-chip:not(.is-done):not(.is-next):not(.is-paragon) .ms-lv { color: var(--tv-text-dim); }
+#modal-profile .ms-lv {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--tv-font-ui);
+  font-weight: 400;
+  font-size: 14px;
+  font-size-adjust: none;
+  letter-spacing: 0.03em;
+  color: var(--tv-gold-300);
+}
+#modal-profile .ms-reward { font-size: 13px; line-height: 1.35; color: var(--tv-text-muted); }
+#modal-profile .ms-chip.is-done { border-color: var(--tv-stone-500); box-shadow: var(--dlg-board-edge), inset 3px 0 0 var(--tv-success); }
+#modal-profile .ms-chip.is-done .ms-lv { color: var(--tv-success); }
+#modal-profile .ms-chip.is-done .ms-lv::before {
+  content: '';
+  width: 12px;
+  height: 12px;
+  background: currentColor;
+  -webkit-mask: var(--dlg-tick) center / contain no-repeat;
+  mask: var(--dlg-tick) center / contain no-repeat;
+}
+#modal-profile .ms-chip.is-next {
+  border-color: var(--tv-gold-600);
+  background: linear-gradient(180deg, rgba(232, 189, 90, 0.14), transparent 75%), var(--dlg-board);
+  box-shadow: var(--dlg-board-edge), inset 3px 0 0 var(--tv-gold-400), 0 0 10px rgba(255, 170, 60, 0.14);
+}
+#modal-profile .ms-chip.is-paragon {
+  border-color: color-mix(in srgb, var(--tv-rarity-epic) 45%, var(--tv-stone-600));
+  background: linear-gradient(110deg, color-mix(in srgb, var(--tv-rarity-epic) 14%, transparent), transparent 70%), var(--dlg-board);
+  box-shadow: var(--dlg-board-edge), inset 3px 0 0 var(--tv-rarity-epic);
+}
+#modal-profile .ms-chip.is-paragon .ms-lv { color: var(--tv-rarity-epic); }
+#modal-profile .ms-chip.is-paragon.is-done .ms-lv::before { content: none; }
+/* Ledger rows: stacked boards */
+#modal-profile :is(.tier-stats-list, .top-perks-list, .run-log-list) { gap: 4px; }
+#modal-profile :is(.tier-stat-row, .top-perk-row, .run-log-item) {
+  min-height: 44px;
+  padding: 7px 10px 7px 12px;
+  border: 1px solid var(--tv-stone-600);
+  border-radius: var(--tv-radius-xs);
+  background: var(--dlg-board);
+  box-shadow: var(--dlg-board-edge);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+#modal-profile .tier-stat-row > span:first-child { font-family: var(--tv-font-ui); font-size: 14px; font-size-adjust: none; letter-spacing: 0.02em; color: var(--tv-text); }
+#modal-profile .run-log-item.is-win { border-left: 1px solid var(--tv-stone-600); box-shadow: var(--dlg-board-edge), inset 3px 0 0 var(--tv-success); }
+#modal-profile .run-log-item.is-loss { border-left: 1px solid var(--tv-stone-600); box-shadow: var(--dlg-board-edge), inset 3px 0 0 var(--tv-danger); }
+#modal-profile .run-log-main strong { font-size: 14.5px; }
+#modal-profile .run-log-net { font-family: var(--tv-font-body); font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums lining-nums; }
+#modal-profile .run-log-net.gold-text { color: var(--tv-text-gold); }
+#modal-profile .run-share-btn { min-height: 34px; padding: 4px 10px; font-size: 13px; }
+#modal-profile .loss-text { color: var(--tv-danger); }
+
+/* ---------- Gold Shop ---------- */
+#modal-profile .shop-banner {
+  position: relative;
+  gap: 12px;
+  padding: 11px 13px 11px 14px;
+  border: 1px solid var(--tv-gold-700);
+  border-radius: var(--tv-radius-md);
+  background:
+    radial-gradient(ellipse 80% 140% at 0% 0%, rgba(255, 190, 100, 0.12), transparent 60%),
+    var(--dlg-plaque);
+  box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 1px 0 rgba(196, 202, 208, 0.16), 0 3px 8px rgba(0, 0, 0, 0.4);
+}
+#modal-profile .shop-banner strong {
+  font-family: var(--tv-font-display);
+  font-size: 16px;
+  font-weight: 700;
+  font-size-adjust: none;
+  letter-spacing: 0.02em;
+  color: var(--tv-gold-200);
+  text-shadow: var(--tv-text-shadow);
+}
+#modal-profile .shop-banner .muted-xs { margin-top: 2px; font-size: 13.5px; }
+/* Purse: coin and balance in a carved well */
+#modal-profile .shop-balance,
+#modal-profile .shop-price-btn[data-buy-id] {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+#modal-profile .shop-balance::before,
+#modal-profile .shop-price-btn[data-buy-id]::before {
+  content: '';
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  background: var(--dlg-coin) center / contain no-repeat;
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.6));
+}
+#modal-profile .shop-balance {
+  padding: 6px 11px 6px 8px;
+  border: 1px solid var(--tv-iron-600);
+  border-radius: var(--tv-radius-sm);
+  background: linear-gradient(180deg, #0c0704, var(--tv-field) 50%);
+  box-shadow: var(--tv-inset);
+  font-family: var(--tv-font-body);
+  font-size: 16px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums lining-nums;
+  color: var(--tv-gold-300);
+}
+#modal-profile .shop-balance::before { width: 18px; height: 18px; }
+#modal-profile .shop-locked-note {
+  padding: 9px 11px;
+  border: 1px solid color-mix(in srgb, var(--tv-danger) 55%, var(--tv-iron-700));
+  border-radius: var(--tv-radius-sm);
+  background: linear-gradient(180deg, rgba(110, 28, 19, 0.45), rgba(63, 12, 7, 0.45));
+  color: #ffd9cf;
+  font-size: 14px;
+}
+#modal-profile .shop-list { gap: 6px; }
+/* One item: a vendor row with the preview in a rarity-rimmed slot */
+#modal-profile .shop-card {
+  gap: 11px;
+  min-height: 62px;
+  padding: 8px 10px 8px 8px;
+  border: 1px solid var(--tv-stone-600);
+  border-radius: var(--tv-radius-sm);
+  background: var(--dlg-board);
+  box-shadow: var(--dlg-board-edge);
+}
+#modal-profile .shop-card.is-vendor { border-color: color-mix(in srgb, var(--tv-rarity-epic) 35%, var(--tv-stone-600)); }
+#modal-profile .shop-card.is-owned {
+  border-color: var(--tv-gold-900);
+  background: linear-gradient(90deg, rgba(232, 189, 90, 0.09), transparent 60%), var(--dlg-board);
+}
+#modal-profile .shop-preview {
+  border-radius: var(--tv-radius-sm);
+  box-shadow: 0 0 0 1px var(--tv-iron-900), 0 0 0 2px color-mix(in srgb, var(--rar, var(--tv-iron-500)) 55%, transparent);
+}
+#modal-profile .shop-preview-emb, #modal-profile .shop-preview-frame { background: radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--rar, var(--tv-gold-500)) 14%, transparent), transparent 72%), var(--dlg-well); }
+#modal-profile .shop-preview-emb .grid-emb { border-color: transparent; background: transparent; }
+#modal-profile .shop-preview-title { border-color: var(--tv-iron-700); background: var(--dlg-well); }
+#modal-profile .shop-info { gap: 4px; }
+#modal-profile .shop-name-row { gap: 2px 7px; font-size: 15px; }
+#modal-profile .shop-name-row strong { color: var(--tv-text); }
+#modal-profile .shop-name-row .title-rarity-pill { margin-left: 0; font-size: 12.5px; }
+#modal-profile .shop-kind-tag,
+#modal-profile .shop-req-pill,
+#modal-profile .perk-tag {
+  padding: 1px 7px;
+  border: 1px solid var(--tv-slate-500);
+  border-radius: var(--tv-radius-xs);
+  background: linear-gradient(180deg, var(--tv-slate-600), var(--tv-slate-800));
+  box-shadow: inset 0 1px 0 rgba(196, 202, 208, 0.12), 0 1px 0 rgba(0, 0, 0, 0.5);
+  font-family: var(--tv-font-ui);
+  font-weight: 400;
+  font-size: 12px;
+  font-size-adjust: none;
+  letter-spacing: 0.03em;
+  line-height: 1.5;
+  text-transform: none;
+  color: var(--tv-text-muted);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.7);
+}
+#modal-profile .shop-req-pill { border-color: color-mix(in srgb, var(--tv-danger) 50%, var(--tv-slate-600)); color: color-mix(in srgb, var(--tv-danger) 55%, var(--tv-text)); }
+#modal-profile .shop-req-pill.is-met { border-color: color-mix(in srgb, var(--tv-success) 50%, var(--tv-slate-600)); color: var(--tv-success); }
+/* Price buttons: slate with a gold coin; red price when the purse is short */
+#modal-profile .shop-price-btn {
+  min-height: 40px;
+  padding: 6px 12px 6px 9px;
+  border: 1px solid var(--tv-slate-500);
+  border-radius: var(--tv-radius-sm);
+  background: linear-gradient(180deg, var(--tv-slate-700), var(--tv-slate-900));
+  color: var(--tv-text-muted);
+  font-family: var(--tv-font-body);
+  font-size: 14px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums lining-nums;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.8);
+  box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 1px 0 rgba(196, 202, 208, 0.1), 0 2px 0 var(--tv-iron-900);
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--tv-dur-press) ease-out, box-shadow var(--tv-dur-press) ease-out, filter var(--tv-dur-hover) ease;
+}
+#modal-profile .shop-price-btn.can-buy {
+  border-color: var(--tv-gold-600);
+  background:
+    linear-gradient(180deg, rgba(200, 215, 230, 0.13), transparent 50%, rgba(0, 0, 0, 0.25)),
+    var(--tv-slate-600);
+  color: var(--tv-gold-200);
+  box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 1px 0 rgba(196, 202, 208, 0.2), inset 0 -2px 0 rgba(0, 0, 0, 0.3), 0 3px 0 var(--tv-iron-900), 0 4px 8px rgba(0, 0, 0, 0.4);
+}
+#modal-profile .shop-price-btn.can-buy:hover { background: linear-gradient(180deg, rgba(200, 215, 230, 0.17), transparent 50%, rgba(0, 0, 0, 0.2)), var(--tv-slate-600); filter: brightness(1.08); }
+#modal-profile .shop-price-btn.can-buy:active {
+  transform: translateY(var(--tv-press-y));
+  box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 2px 5px rgba(0, 0, 0, 0.55), 0 1px 0 var(--tv-iron-900);
+}
+#modal-profile .shop-price-btn:disabled { opacity: 1; cursor: not-allowed; }
+#modal-profile .shop-price-btn.is-poor { color: color-mix(in srgb, var(--tv-danger) 70%, var(--tv-text)); }
+#modal-profile .shop-price-btn.is-poor::before { filter: grayscale(0.6) brightness(0.75); }
+#modal-profile .shop-price-btn.is-locked { display: inline-flex; align-items: center; gap: 6px; color: var(--tv-text-dim); background: var(--tv-field); box-shadow: var(--tv-inset); }
+#modal-profile .shop-price-btn.is-locked::before { content: ''; flex-shrink: 0; width: 14px; height: 14px; background: var(--dlg-lock) center / contain no-repeat; }
+#modal-profile .shop-action .ghost-btn, #modal-profile .shop-action .chip { min-height: 38px; padding-inline: 12px; font-size: 13.5px; }
+
+/* ---------- Perks index ---------- */
+#modal-profile .perk-index-controls { gap: 8px; }
+#modal-profile .perk-index-list { gap: 7px; }
+#modal-profile .perk-index-card {
+  gap: 5px;
+  padding: 10px 11px 10px 13px;
+  border: 1px solid var(--tv-stone-600);
+  border-left: 1px solid var(--tv-stone-600);
+  border-radius: var(--tv-radius-sm);
+  background: var(--dlg-board);
+  box-shadow: var(--dlg-board-edge), inset 3px 0 0 var(--school, var(--tv-gold-500));
+}
+#modal-profile .perk-index-card:has(.is-equipped) {
+  border-color: var(--tv-gold-700);
+  background: linear-gradient(90deg, rgba(232, 189, 90, 0.12), transparent 70%), var(--dlg-board);
+}
+#modal-profile .perk-index-name { font-size: 15.5px; color: var(--tv-text); }
+#modal-profile .perk-index-desc { font-size: 14.5px; line-height: 1.45; color: var(--tv-text); }
+#modal-profile .perk-index-forged { font-size: 13.5px; line-height: 1.5; color: var(--tv-text-muted); }
+#modal-profile .perk-tag-active { color: var(--tv-gold-300); border-color: var(--tv-gold-700); }
+#modal-profile .perk-tag-equipped {
+  border-color: var(--tv-gold-900);
+  background: linear-gradient(180deg, #f3d488, #d9a440 55%, #a8721f);
+  color: var(--tv-text-on-gold);
+  text-shadow: var(--tv-text-engrave);
+}
+#modal-profile .perk-tag-table { border-color: color-mix(in srgb, var(--tv-rarity-rare) 55%, var(--tv-iron-700)); color: color-mix(in srgb, var(--tv-rarity-rare) 70%, var(--tv-text)); }
+#modal-profile .perk-tag-seen { display: inline-flex; align-items: center; gap: 4px; border-color: color-mix(in srgb, var(--tv-success) 45%, var(--tv-iron-700)); color: var(--tv-success); }
+#modal-profile .perk-tag-seen::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  background: currentColor;
+  -webkit-mask: var(--dlg-tick) center / contain no-repeat;
+  mask: var(--dlg-tick) center / contain no-repeat;
+}
+/* Set bonus rules: a stone row like the others, school colour down the left edge */
+#modal-profile .school-card {
+  padding: 10px 12px 10px 14px;
+  border: 1px solid var(--tv-iron-700);
+  border-radius: var(--tv-radius-sm);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--school) 13%, transparent), transparent 80%), var(--tv-stone-surface);
+  box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 1px 0 rgba(255, 235, 210, 0.06), inset 3px 0 0 var(--school);
+  font-size: 14px;
+  line-height: 1.5;
+}
+#modal-profile .school-card strong { color: var(--tv-gold-200); }
+#modal-profile .draft-link {
+  padding: 6px 9px;
+  border: 1px solid var(--tv-gold-900);
+  border-radius: var(--tv-radius-xs);
+  background: rgba(232, 189, 90, 0.08);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+#modal-profile .perk-pair { font-size: 14px; }
+#modal-profile .icon-credit { font-size: 12.5px; color: var(--tv-text-dim); }
+#modal-profile .icon-credit a { color: var(--tv-text-muted); text-underline-offset: 2px; }
+
+/* ---------- Rivals (overrides preview/rivals.css inside this dialog) ---------- */
+#modal-profile .rival-book { gap: 9px; }
+#modal-profile .rival-info { font-size: 13.5px; color: var(--tv-text-muted); }
+#modal-profile .rival-empty {
+  padding: 18px 14px;
+  border: 1px dashed var(--tv-iron-500);
+  border-radius: var(--tv-radius-sm);
+  background: rgba(0, 0, 0, 0.2);
+  font-size: 14.5px;
+}
+#modal-profile .rival-entry {
+  border: 1px solid var(--tv-iron-900);
+  border-radius: var(--tv-radius-sm);
+  background: rgba(0, 0, 0, 0.26);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35);
+}
+#modal-profile .rival-entry summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 7px 12px 7px 14px;
+  list-style: none;
+  background: var(--dlg-plaque);
+  box-shadow: inset 0 1px 0 rgba(196, 202, 208, 0.12), inset 0 0 0 1px rgba(138, 145, 153, 0.12);
+  font-size: 15px;
+  -webkit-tap-highlight-color: transparent;
+}
+#modal-profile .rival-entry summary::-webkit-details-marker { display: none; }
+#modal-profile .rival-entry summary strong { flex: 1; min-width: 0; font-family: var(--tv-font-ui); font-weight: 400; font-size-adjust: none; letter-spacing: 0.03em; color: var(--tv-gold-200); text-shadow: var(--tv-text-shadow); }
+#modal-profile .rival-entry summary b {
+  float: none;
+  order: 2;
+  padding: 3px 8px;
+  border: 1px solid var(--tv-iron-600);
+  border-radius: var(--tv-radius-xs);
+  background: var(--tv-field);
+  box-shadow: var(--tv-inset);
+  font-family: var(--tv-font-body);
+  font-size: 13.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums lining-nums;
+  color: var(--tv-text);
+}
+#modal-profile .rival-entry summary::after {
+  content: '';
+  order: 3;
+  flex-shrink: 0;
+  width: 12px;
+  height: 8px;
+  background: var(--tv-icon-chevron) center / 12px 8px no-repeat;
+  transform: rotate(-90deg);
+  transition: transform var(--tv-dur-base) var(--tv-ease-out);
+}
+#modal-profile .rival-entry[open] summary::after { transform: none; }
+#modal-profile .rival-entry[open] summary { box-shadow: inset 0 1px 0 rgba(196, 202, 208, 0.12), inset 0 0 0 1px rgba(138, 145, 153, 0.12), 0 1px 0 var(--tv-iron-900); }
+#modal-profile .rival-entry summary:focus-visible { outline: 2px solid var(--tv-gold-300); outline-offset: -2px; }
+/* The numbers: a ledger of carved cells */
+#modal-profile .rival-entry dl { gap: 1px; margin: 9px 9px 2px; border: 1px solid var(--tv-iron-900); border-radius: var(--tv-radius-xs); overflow: hidden; background: var(--tv-iron-900); }
+#modal-profile .rival-entry dl div { padding: 9px 4px; background: var(--tv-stone-700); box-shadow: inset 0 1px 0 rgba(255, 235, 210, 0.05); }
+#modal-profile .rival-entry dt { font-family: var(--tv-font-ui); font-size: 12.5px; font-size-adjust: none; letter-spacing: 0.02em; color: var(--tv-label); }
+#modal-profile .rival-entry dd { font-family: var(--tv-font-body); font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums lining-nums; color: var(--tv-text); }
+#modal-profile .rival-entry p { padding: 8px 12px 0; }
+#modal-profile .rival-entry h3 { margin: 14px 12px 6px; font-family: var(--tv-font-ui); font-weight: 400; font-size: 14px; font-size-adjust: none; letter-spacing: 0.03em; color: var(--tv-gold-300); }
+#modal-profile .rival-entry .rival-honor { margin: 10px 10px 4px; font-family: var(--tv-font-display); font-size: 16px; font-weight: 700; color: var(--tv-gold-200); text-shadow: var(--tv-text-shadow); }
+#modal-profile .rival-entry ul { padding: 0 12px 10px; }
+#modal-profile .rival-entry li { min-height: 40px; border-top: 1px solid rgba(0, 0, 0, 0.5); box-shadow: inset 0 1px 0 rgba(255, 222, 170, 0.05); font-size: 13.5px; }
+#modal-profile .rival-entry li strong { display: inline-flex; align-items: center; gap: 6px; color: var(--tv-text-dim); }
+#modal-profile .rival-entry li strong::before {
+  content: '';
+  flex-shrink: 0;
+  width: 12px;
+  height: 12px;
+  background: var(--dlg-gem) center / contain no-repeat;
+  filter: grayscale(1) brightness(0.45);
+}
+#modal-profile .rival-entry li.earned strong { color: var(--tv-gold-300); }
+#modal-profile .rival-entry li.earned strong::before { filter: drop-shadow(0 0 3px rgba(255, 180, 70, 0.45)); }
+#modal-profile .rival-entry li span { color: var(--tv-text-muted); }
+
+/* ---------- Settings ---------- */
+#modal-profile .preferences { gap: 6px; }
+#modal-profile .preferences h3 { margin: 0 0 2px; font-size: 16px; }
+#modal-profile .preferences .field { gap: 10px; min-height: 48px; }
+#modal-profile .preferences .field .field-label { font-size: 14.5px; color: var(--tv-text); }
+#modal-profile .preferences select { min-height: 44px; }
+#modal-profile .pref-row {
+  min-height: 52px;
+  padding: 6px 0;
+  font-size: 15px;
+  box-shadow: 0 -1px 0 rgba(0, 0, 0, 0.45), 0 -2px 0 rgba(255, 222, 170, 0.04);
+}
+#modal-profile .preferences h3 + .pref-row, #modal-profile .preferences h3 + .chip + .pref-row { box-shadow: none; }
+#modal-profile .pref-row small { font-size: 13.5px; }
+#modal-profile .pref-row output { font-family: var(--tv-font-body); font-weight: 700; }
+#modal-profile .song-row { padding-top: 4px; }
+#modal-profile .song-row a { color: var(--tv-text-gold); }
+#modal-profile .song-row .chip, #modal-profile #settings-muted { min-height: 36px; padding: 5px 12px; font-size: 13.5px; }
+#modal-profile #settings-muted { align-self: flex-start; }
+
+/* ---------- Account ---------- */
+#modal-profile .acct-section { gap: 8px; }
+#modal-profile .redeem-row { gap: 8px; }
+#modal-profile .redeem-row input { min-height: 44px; }
+#modal-profile .redeem-row .cta-sm-btn { min-height: 44px; padding-inline: 16px; }
+#modal-profile .acct-section .secondary-btn, #modal-profile .acct-section .ghost-btn, #modal-profile .acct-section .cta-sm-btn { min-height: 44px; }
+#modal-profile .acct-section .ghost-btn { font-size: 14px; }
+#modal-profile .sandbox-grid { gap: 7px; }
+/* The private save code: written on a parchment slip so every character reads clearly */
+#modal-profile .save-code {
+  padding: 12px 10px;
+  border: 1px solid var(--tv-iron-600);
+  border-radius: var(--tv-radius-sm);
+  background:
+    radial-gradient(ellipse 90% 80% at 50% 45%, transparent 55%, rgba(120, 78, 30, 0.22) 100%),
+    linear-gradient(180deg, var(--tv-parch-100), var(--tv-parch-200));
+  box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 0 12px rgba(110, 70, 25, 0.25), 0 2px 5px rgba(0, 0, 0, 0.45);
+  color: var(--tv-ink);
+  text-shadow: none;
+}
+#modal-profile .save-code-input { letter-spacing: 0.06em; }
+
+/* ---------- One scroll for the whole menu ---------- */
+/* The character banner, the tabs and the list scroll together, so the list gets the
+   full height of the sheet once the banner scrolls up. The tab rows stay pinned at the
+   top while you scroll, and the header and Done stay in place. */
+#modal-profile .profile-scroll {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+#modal-profile .profile-scroll > * { flex-shrink: 0; }
+#modal-profile .profile-scroll > .modal-body { flex: 1 0 auto; overflow: visible; }
+#modal-profile .ptab-nav {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  background:
+    linear-gradient(180deg, rgba(200, 215, 230, 0.05), transparent 60%),
+    var(--tv-slate-900);
+  box-shadow: inset 0 -1px 0 var(--tv-iron-900), 0 6px 10px -4px rgba(0, 0, 0, 0.6);
+}
+/* Phones: the sheet rises to just under the top of the screen */
+@media (max-width: 560px) {
+  #modal-profile { max-height: 100dvh; }
+  #modal-profile .modal-card { max-height: calc(100dvh - max(14px, env(safe-area-inset-top, 0px))); }
+}
+
+/* ---------- Perk draft (#modal-draft): each choice is a stone tile on the leather ---------- */
+#modal-draft .draft-card {
+  border-color: var(--tv-stone-500);
+  border-left-color: var(--school, var(--tv-stone-500));
+  background:
+    linear-gradient(180deg, rgba(255, 235, 210, 0.06), transparent 40%, rgba(0, 0, 0, 0.24)),
+    var(--tv-stone-700);
+  box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 1px 0 rgba(255, 235, 210, 0.09), 0 3px 0 var(--tv-iron-900), 0 5px 10px rgba(0, 0, 0, 0.4);
+}
+@media (hover: hover) {
+  #modal-draft .draft-card:hover {
+    border-color: var(--tv-gold-600);
+    border-left-color: var(--school, var(--tv-gold-600));
+    background:
+      linear-gradient(180deg, rgba(255, 214, 140, 0.10), transparent 45%, rgba(0, 0, 0, 0.2)),
+      var(--tv-stone-700);
+  }
+}
+#modal-draft .draft-card:active { box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 2px 5px rgba(0, 0, 0, 0.5), 0 1px 0 var(--tv-iron-900); }
+#modal-draft .draft-card.is-forged {
+  border-color: var(--tv-gold-500);
+  border-left-color: var(--school, var(--tv-gold-500));
+  background:
+    linear-gradient(180deg, rgba(255, 214, 140, 0.13), transparent 50%, rgba(0, 0, 0, 0.2)),
+    var(--tv-stone-600);
+  box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 0 0 1px rgba(243, 210, 126, 0.25), 0 3px 0 var(--tv-iron-900), 0 5px 10px rgba(0, 0, 0, 0.4), 0 0 14px rgba(255, 180, 70, 0.22);
+}
+#modal-draft #draft-scroll-cue {
+  background: linear-gradient(180deg, var(--tv-slate-600), var(--tv-slate-800));
+}
+
+/* ---------- Die choice (#modal-loaded): two stone tiles ---------- */
+#modal-loaded .loaded-btn {
+  border-color: var(--tv-stone-400);
+  background:
+    linear-gradient(180deg, rgba(255, 235, 210, 0.07), transparent 50%, rgba(0, 0, 0, 0.26)),
+    var(--tv-stone-700);
+  box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 1px 0 rgba(255, 235, 210, 0.12), inset 0 -2px 0 rgba(0, 0, 0, 0.3), 0 3px 0 var(--tv-iron-900), 0 5px 10px rgba(0, 0, 0, 0.45);
+}
+#modal-loaded .loaded-btn:hover { border-color: var(--tv-gold-600); }
+#modal-loaded .loaded-btn:active { box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 2px 5px rgba(0, 0, 0, 0.55), 0 1px 0 var(--tv-iron-900), 0 2px 4px rgba(0, 0, 0, 0.4); }
+
+/* ---------- Achievement toast: a small leather pop-up, iron rivets, gold edge ---------- */
+.toast-stack .ach-toast {
+  background:
+    var(--tv-rivet) left 3px top 3px / 6px 6px no-repeat,
+    var(--tv-rivet) right 3px top 3px / 6px 6px no-repeat,
+    var(--tv-rivet) left 3px bottom 3px / 6px 6px no-repeat,
+    var(--tv-rivet) right 3px bottom 3px / 6px 6px no-repeat,
+    var(--tv-leather-surface);
+}
+.toast-stack .ach-toast-icon { background: radial-gradient(circle at 50% 38%, rgba(255, 190, 90, 0.22), transparent 70%), var(--tv-slate-900); }

@@ -352,10 +352,10 @@
   }
   const prefs = loadPrefs();
   delete prefs.theme;
-  // Preview music has its own level so it never turns on live's ambient loop.
-  const MUSIC_KEY = 'wow_deathroll_preview_music_v1';
+  // Preview music has its own level so it never turns on live's ambient loop. Live keeps it in prefs.
+  const MUSIC_KEY = IS_PREVIEW ? 'wow_deathroll_preview_music_v1' : null;
   let musicLevel = prefs.ambience;
-  try {
+  if (MUSIC_KEY) try {
     const saved = localStorage.getItem(MUSIC_KEY);
     if (saved !== null) musicLevel = Number(saved);
   } catch {}
@@ -380,6 +380,7 @@
     document.addEventListener(event, unlockAudio, { capture: true, passive: true });
   }
   const savePrefs = () => {
+    if (!MUSIC_KEY) { try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch {} return; }
     try {
       const { ambience, ...shared } = prefs;
       const live = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
@@ -2851,6 +2852,10 @@
     const meSeated = snapshot.players.find((p) => p.id === myId); if (!meSeated) return;
     if (snapshot.round.id) {
       if (acct.lastRoundId === snapshot.round.id) return;
+      if (!Array.isArray(acct.settledRounds)) acct.settledRounds = [];
+      if (acct.settledRounds.includes(snapshot.round.id)) return;
+      acct.settledRounds.push(snapshot.round.id);
+      if (acct.settledRounds.length > 40) acct.settledRounds.splice(0, acct.settledRounds.length - 40);
       if (ui.mode === 'online') {
         const recent = Array.isArray(acct.onlineResults) ? acct.onlineResults : [];
         if (recent.includes(snapshot.round.id)) return;
@@ -4616,7 +4621,7 @@
       }
       const fresh = createAccountRecord(acct.name, acct.cls, '', 'die', 'goldshire');
       fresh.id = acct.id;
-      fresh.pinHash = acct.pinHash; fresh.lastRoundId = acct.lastRoundId; fresh.onlineResults = acct.onlineResults;
+      fresh.pinHash = acct.pinHash; fresh.lastRoundId = acct.lastRoundId; fresh.settledRounds = acct.settledRounds; fresh.onlineResults = acct.onlineResults;
       Object.keys(CLAIM_REWARDS).forEach((k) => {
         if (acct[k]) {
           fresh[k] = true;

@@ -347,13 +347,21 @@
 
   // --- Accounts & Prefs ---
   function loadPrefs() {
-    try { return { soundOn: true, theme: null, defaultRule: 'perks', tier: 'normal', ...JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') }; }
-    catch { return { soundOn: true, theme: null, defaultRule: 'perks', tier: 'normal' }; }
+    try { return { soundOn: true, defaultRule: 'perks', tier: 'normal', ...JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') }; }
+    catch { return { soundOn: true, defaultRule: 'perks', tier: 'normal' }; }
   }
   const prefs = loadPrefs();
+  delete prefs.theme;
+  // Preview music has its own level so it never turns on live's ambient loop. Live keeps it in prefs.
+  const MUSIC_KEY = IS_PREVIEW ? 'wow_deathroll_preview_music_v1' : null;
+  let musicLevel = prefs.ambience;
+  if (MUSIC_KEY) try {
+    const saved = localStorage.getItem(MUSIC_KEY);
+    if (saved !== null) musicLevel = Number(saved);
+  } catch {}
   Object.assign(prefs, {
     effects: Number.isFinite(prefs.effects) ? Math.min(100, Math.max(0, prefs.effects)) : 100,
-    ambience: Number.isFinite(prefs.ambience) ? Math.min(100, Math.max(0, prefs.ambience)) : 35,
+    ambience: Number.isFinite(musicLevel) ? Math.min(100, Math.max(0, musicLevel)) : 35,
     haptics: prefs.haptics !== false, turnAlerts: prefs.turnAlerts === true, confirmLeave: prefs.confirmLeave !== false
   });
   function unlockAudio() {
@@ -371,7 +379,16 @@
   for (const event of ['touchend', 'click', 'keydown']) {
     document.addEventListener(event, unlockAudio, { capture: true, passive: true });
   }
-  const savePrefs = () => { try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch {} };
+  const savePrefs = () => {
+    if (!MUSIC_KEY) { try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch {} return; }
+    try {
+      const { ambience, ...shared } = prefs;
+      const live = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
+      if (Number.isFinite(live?.ambience)) shared.ambience = live.ambience;
+      localStorage.setItem(MUSIC_KEY, String(ambience));
+      localStorage.setItem(PREFS_KEY, JSON.stringify(shared));
+    } catch {}
+  };
 
   const STAT_KEYS = [
     'goldEarned', 'goldSpent', 'pvpWins', 'pvp3Wins', 'perkWins', 'bossesSlain', 'gauntletClears',
@@ -519,6 +536,10 @@
     animating: false, lastRollSeq: 0,
     activeProfileTab: 'cards',
     collectionFilter: 'all', // 'all' | 'unlocked'
+    collectionGroup: 'rarity', // 'rarity' | 'source'
+    collectionQuery: {}, // search text per collection tab
+    openSections: {}, // 'tab:mode:key' -> true when that collapsible section is open
+    profileGroupLast: { collection: 'cards', progress: 'achievements', shop: 'shop' }, // last section seen in each menu group
     shopFilter: 'all', // 'all' | 'frames' | 'cards' | 'emblems' | 'titles' | 'vendor'
     perkFilter: 'all', // 'all' | 'table' | 'combos' | a school id
     perkQuery: '',
@@ -581,9 +602,8 @@
   const el = {
     topbar: document.querySelector('.topbar'),
     roomPill: $('room-pill'), connDot: $('conn-dot'), roomCodeBadge: $('room-code-badge'), copyTag: $('copy-tag'),
-    btnAccount: $('btn-account'), acctPillEmblem: $('acct-pill-emblem'), acctPillLvl: $('acct-pill-lvl'), acctPillGold: $('acct-pill-gold'),
     btnSound: $('btn-sound'), iconSoundOn: $('icon-sound-on'), iconSoundOff: $('icon-sound-off'),
-    btnTheme: $('btn-theme'), btnLeave: $('btn-leave'),
+    btnLeave: $('btn-leave'),
     viewAuth: $('view-auth'), viewLobby: $('view-lobby'), viewTable: $('view-table'),
     tabSignup: $('tab-signup'), tabSignin: $('tab-signin'),
     inviteAuthNote: $('invite-auth-note'), inviteAuthCode: $('invite-auth-code'),
@@ -606,21 +626,21 @@
     btnCreateRoom: $('btn-create-room'), joinForm: $('join-form'), inputJoinCode: $('input-join-code'),
     btnStartGauntlet: $('btn-start-gauntlet'), btnEndRun: $('btn-end-run'), tierPicker: $('tier-picker'), tierBlurb: $('tier-blurb'),
     dailyBoard: $('daily-board'), dailyStreakPill: $('daily-streak-pill'), dailyGauntletSlot: $('daily-gauntlet-slot'), dailyBountiesSlot: $('daily-bounties-slot'),
-    btnPlayLocal: $('btn-play-local'), btnLobbyShop: $('btn-lobby-shop'), btnLobbyStats: $('btn-lobby-stats'), btnLobbyIndex: $('btn-lobby-index'), btnSwitchAccount: $('btn-switch-account'),
+    btnPlayLocal: $('btn-play-local'), btnLobbyShop: $('btn-lobby-shop'), btnLobbyStats: $('btn-lobby-stats'), btnLobbyIndex: $('btn-lobby-index'),
     summaryText: $('summary-text'), connLabel: $('conn-label'), btnTableIndex: $('btn-table-index'), btnToggleWager: $('btn-toggle-wager'),
     wagerDrawer: $('wager-drawer'), wagerControls: $('wager-controls'), wagerChips: document.querySelectorAll('.chip[data-wager]'),
     inputWager: $('input-wager'), btnRulesetToggle: $('btn-ruleset-toggle'), btnMult: $('btn-mult'), btnLocalSeats: $('btn-local-seats'),
     seatsRow: $('seats-row'), perkCallout: $('perk-callout'), perkTooltip: $('perk-tooltip'), outcome: $('outcome'), perksTray: $('perks-tray'), buildLine: $('build-line'), perksList: $('perks-list'), btnDraftPerk: $('btn-draft-perk'),
     stage: $('roll-stage'), rangeReadout: $('range-readout'), oddsReadout: $('odds-readout'), rollWarning: $('roll-warning'), lethalRange: $('lethal-range'), potReadout: $('pot-readout'),
-    turnBanner: $('turn-banner'), rollNumber: $('roll-number'), diceTray: $('dice-tray'), diceCanvas: $('dice-canvas'), rollSubline: $('roll-subline'),
+    turnBanner: $('turn-banner'), rollNumber: $('roll-number'), diceTray: $('dice-tray'), diceTip: $('dice-tip'), diceCanvas: $('dice-canvas'), rollSubline: $('roll-subline'),
     decayFill: $('decay-fill'), rollsCount: $('rolls-count'), startMaxLabel: $('start-max-label'),
     btnRoll: $('btn-roll'), btnRollLabel: $('btn-roll-label'), btnRollHint: $('btn-roll-hint'),
     postRoundActions: $('post-round-actions'), btnRematch: $('btn-rematch'), rematchText: $('rematch-text'), rematchWager: $('rematch-wager'),
     btnDouble: $('btn-double'), doubleWager: $('double-wager'), btnShareDaily: $('btn-share-daily'),
     chatLog: $('chat-log'), chatForm: $('chat-form'), chatInput: $('chat-input'),
     modalProfile: $('modal-profile'), profileLevelLine: $('profile-level-line'), modalCallingCard: $('modal-calling-card'),
-    profileXpFill: $('profile-xp-fill'), profileStatsMini: $('profile-stats-mini'), profileTabBody: $('profile-tab-body'),
-    profileTabs: document.querySelectorAll('.modal-tab'), btnCloseProfile: $('btn-close-profile'), btnDoneProfile: $('btn-done-profile'), btnSignout: $('btn-signout'),
+    profileXpFill: $('profile-xp-fill'), profileStatsMini: $('profile-stats-mini'), profileTabBody: $('profile-tab-body'), profileScroll: $('profile-scroll'),
+    profileTabs: document.querySelectorAll('#modal-profile [data-ptab]'), profileGroups: document.querySelectorAll('#modal-profile [data-pgroup]'), profileSections: $('profile-sections'), btnCloseProfile: $('btn-close-profile'), btnDoneProfile: $('btn-done-profile'), btnSignout: $('btn-signout'),
     modalDraft: $('modal-draft'), draftTitle: $('draft-title'), draftSub: $('draft-sub'), draftChoices: $('draft-choices'),
     btnCloseDraft: $('btn-close-draft'), btnDraftBack: $('btn-draft-back'), btnSkipDraft: $('btn-skip-draft'), btnRerollDraft: $('btn-reroll-draft'),
     modalLoaded: $('modal-loaded'), loadedTitle: $('loaded-title'), loadedDesc: $('loaded-desc'), loadedOptions: $('loaded-options'),
@@ -629,12 +649,14 @@
   };
 
   // --- Helpers ---
-  const isDarkTheme = () => prefs.theme === 'dark' || (prefs.theme !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-  const applyTheme = () => { if (prefs.theme) document.documentElement.setAttribute('data-theme', prefs.theme); else document.documentElement.removeAttribute('data-theme'); };
-  const classColor = (k, onDark = true) => { const c = WOW_CLASSES[k] || WOW_CLASSES.warrior; return onDark ? c.color : (isDarkTheme() ? c.color : c.light); };
+  // The tavern look is always dark; an old saved light or dark choice is ignored.
+  const applyTheme = () => document.documentElement.setAttribute('data-theme', 'dark');
+  const classColor = (k) => (WOW_CLASSES[k] || WOW_CLASSES.warrior).color;
   const escapeHtml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const formatGold = (n) => `${n < 0 ? '-' : ''}${Math.abs(Math.round(n)).toLocaleString()}g`;
   const formatNum = (n) => Number(n).toLocaleString();
+  // Gold is the main resource, so it sits on your own name plate.
+  const goldPlateHtml = (gold) => `<span class="coin-count" title="Gold"><span class="coin-ico" aria-hidden="true"></span>${formatNum(Math.round(gold || 0))}</span>`;
   const styledName = (p) => `<strong style="color:${classColor(p.cls, true)}">${escapeHtml(p.name)}</strong>`;
   const levelBadgeText = (level, paragon) => (paragon > 0 ? `P${paragon}` : `Lv ${level || 1}`);
 
@@ -724,7 +746,7 @@
           </div>
           ${hasTitle ? `<div ${titleAttributes(titleObj)}>${escapeHtml(titleObj.label)}</div>` : ''}
           <div class="cc-sub-row">
-            <div class="cc-sub mono-num">${escapeHtml(opts.subtitle || '')}</div>
+            <div class="cc-sub mono-num">${opts.subHtml || escapeHtml(opts.subtitle || '')}</div>
             ${opts.notesHtml || ''}
           </div>
         </div>
@@ -1160,6 +1182,32 @@
   setInterval(checkNewDay, 30000);
   document.addEventListener('visibilitychange', checkNewDay);
 
+  // Time left until the next midnight Eastern, when the Daily and contracts reset.
+  const easternClock = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hourCycle: 'h23', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  function msToDailyReset(now = Date.now()) {
+    const part = {}; easternClock.formatToParts(new Date(now)).forEach((x) => { part[x.type] = x.value; });
+    let left = 86400000 - (((+part.hour % 24) * 3600 + (+part.minute) * 60 + (+part.second)) * 1000 + (now % 1000));
+    // A day with a clock change runs 23 or 25 hours.
+    const dayOf = (t) => dayParts.format(new Date(t)), today = dayOf(now);
+    if (dayOf(now + left) === today) left += 3600000;
+    else if (dayOf(now + left - 3600000) !== today) left -= 3600000;
+    return Math.max(0, left);
+  }
+  const resetLeftText = (ms) => {
+    const t = Math.ceil(ms / 1000), h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), sec = t % 60;
+    return h ? `${h}h ${String(m).padStart(2, '0')}m` : `${m}m ${String(sec).padStart(2, '0')}s`;
+  };
+  const resetTimerHtml = () => `<span id="daily-reset" class="reset-timer" role="timer" title="Resets at midnight Eastern"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg><span class="reset-left mono-num">${resetLeftText(msToDailyReset())}</span></span>`;
+  function tickResetTimer() {
+    const box = $('daily-reset');
+    if (!box || el.viewLobby.hidden || document.hidden) return;
+    const left = msToDailyReset(), text = resetLeftText(left);
+    const out = box.querySelector('.reset-left');
+    if (out.textContent !== text) { out.textContent = text; box.setAttribute('aria-label', `New Daily in ${text}`); }
+    if (left < 1500) setTimeout(checkNewDay, 1600);
+  }
+  setInterval(tickResetTimer, 1000);
+
   function renderDailyBoard() {
     const acct = activeAccount();
     if (!acct || !el.dailyGauntletSlot || !el.dailyBountiesSlot) return;
@@ -1178,7 +1226,7 @@
     const best = runRec.cleared ? 'Cleared' : runRec.attempts ? `${runRec.bestStage || 0} of ${daily.stages.length} bosses beaten` : 'Not played';
     el.dailyGauntletSlot.innerHTML = `
       <header class="mode-scene" style="--scene:url('${new URL(CALLING_CARDS.darkmoon.img, location.href)}')">
-        <h2>Daily <button type="button" class="tip-btn" aria-label="How the Daily works" aria-expanded="${!tip('tip-daily')}" aria-controls="tip-daily">?</button></h2>
+        <h2>Daily <button type="button" class="tip-btn" aria-label="How the Daily works" aria-expanded="${!tip('tip-daily')}" aria-controls="tip-daily">?</button>${resetTimerHtml()}</h2>
         <p><strong>${escapeHtml(shownMod.name)}</strong> ${escapeHtml(shownMod.desc)}</p>
       </header>
       <p id="tip-daily" class="tip-text" ${tip('tip-daily')}>Everyone gets the same 7 bosses and perk drafts. No wagers. The first try is free, and a new one starts at midnight Eastern. Clear the regular Normal Gauntlet to unlock Hard.</p>
@@ -1215,24 +1263,17 @@
 
   function renderTopbarAccount() {
     const acct = activeAccount();
-    el.btnAccount.hidden = !acct;
-    el.btnTheme.hidden = Boolean(acct);
     $('btn-settings').hidden = !acct;
     if (!acct) return;
-    const emb = EMBLEMS[acct.equippedEmblem] || EMBLEMS.die;
-    el.acctPillEmblem.innerHTML = emblemHtml(emb, acct.equippedEmblem);
-    if (el.acctPillLvl) {
-      el.acctPillLvl.textContent = levelBadgeText(acct.level, acct.paragon);
-      el.acctPillLvl.classList.toggle('is-paragon', (acct.paragon || 0) > 0);
-    }
-    el.acctPillGold.textContent = formatGold(acct.gold);
-    el.btnAccount.className = `acct-chip frame-${acct.equippedFrame || 'common'}`;
+    // Your gold also rides on your own seat at the table.
+    const seatGold = el.seatsRow?.querySelector('.seat-gold');
+    if (seatGold) setHtml(seatGold, goldPlateHtml(acct.gold));
     if (!el.viewLobby.hidden) {
       renderCallingCard(el.lobbyCallingCard, {
         name: acct.name, cls: acct.cls, title: acct.equippedTitle, emblem: acct.equippedEmblem,
         card: acct.equippedCard, frame: acct.equippedFrame, level: acct.level, paragon: acct.paragon,
         playtester: acct.playtester, creator: acct.creator,
-        subtitle: `${WOW_CLASSES[acct.cls].label} · ${formatGold(acct.gold)} · ${achievementPoints(acct)} pts`
+        subHtml: goldPlateHtml(acct.gold)
       });
     }
   }
@@ -2481,6 +2522,27 @@
     if (wait > 0) dice.swap = setTimeout(layDie, wait); else layDie();
   }
 
+  // Short tips for the two hidden moves. Each one goes away once the move is used and stays away for this session.
+  const TIP_KEY = 'wow_dr_dice_tips_v1';
+  let tipsUsed = {};
+  try { tipsUsed = JSON.parse(sessionStorage.getItem(TIP_KEY) || '{}') || {}; } catch {}
+  function useTip(k) {
+    if (tipsUsed[k]) return;
+    tipsUsed[k] = true;
+    try { sessionStorage.setItem(TIP_KEY, JSON.stringify(tipsUsed)); } catch {}
+    updateDiceTip();
+  }
+  function updateDiceTip() {
+    const t = el.diceTip; if (!t) return;
+    let text = '';
+    if (dice.on && room && !dice.down) {
+      if (dice.peeking && dice.r.state.mode === 'peek') { if (!tipsUsed.peek) text = 'Drag the mug up to peek'; }
+      else if (!tipsUsed.shake && canThrow()) text = 'Hold to shake, flick to throw';
+    }
+    if (text) t.textContent = text;
+    t.hidden = !text;
+  }
+
   const canThrow = () => dice.on && room && !room.round.finished && !ui.animating && !draftPending() && !el.btnRoll.hidden && !el.btnRoll.disabled;
   function dicePress(e) {
     if (!dice.on || e.button > 0) return;
@@ -2489,10 +2551,11 @@
     getAudio(); clearTimeout(dice.swap); layDie();
     dice.down = { x: e.clientX, y: e.clientY, at: performance.now(), trail: [] };
     dice.r.hold();
+    updateDiceTip();
   }
   function diceMove(e) {
     const d = dice.down; if (!d) return;
-    if (d.peek) { d.moved = Math.max(d.moved, Math.abs(d.y - e.clientY)); dice.r.peek(d.base + (d.y - e.clientY) / 190); return; }
+    if (d.peek) { d.moved = Math.max(d.moved, Math.abs(d.y - e.clientY)); dice.r.peek(d.base + (d.y - e.clientY) / 190); if (d.moved >= 8) useTip('peek'); return; }
     d.trail.push([performance.now(), e.clientX, e.clientY]); if (d.trail.length > 6) d.trail.shift();
   }
   function diceRelease() {
@@ -2502,6 +2565,7 @@
     const a = d.trail[0], b = d.trail[d.trail.length - 1];
     const far = b ? Math.hypot(b[1] - d.x, b[2] - d.y) : 0, dt = a ? Math.max(16, b[0] - a[0]) : 1;
     dice.gesture = { quick: performance.now() - d.at < 220 && far < 14, vx: a ? (b[1] - a[1]) / dt : 0, vy: a ? (b[2] - a[2]) / dt : -1 };
+    if (!dice.gesture.quick) useTip('shake'); else updateDiceTip();
     triggerRoll();
     // A guest's roll comes back from the host. If it never does, put the die down again.
     if (!ui.animating) setTimeout(() => { if (!ui.animating && !dice.down && dice.r.state.mode === 'shake') { dice.gesture = null; layDie(); } }, 5000);
@@ -2790,9 +2854,14 @@
       if (acct.lastRoundId === snapshot.round.id) return;
       if (!Array.isArray(acct.settledRounds)) acct.settledRounds = [];
       if (acct.settledRounds.includes(snapshot.round.id)) return;
-      acct.lastRoundId = snapshot.round.id;
       acct.settledRounds.push(snapshot.round.id);
       if (acct.settledRounds.length > 40) acct.settledRounds.splice(0, acct.settledRounds.length - 40);
+      if (ui.mode === 'online') {
+        const recent = Array.isArray(acct.onlineResults) ? acct.onlineResults : [];
+        if (recent.includes(snapshot.round.id)) return;
+        acct.onlineResults = [snapshot.round.id, ...recent.slice(0, 31)];
+      }
+      acct.lastRoundId = snapshot.round.id;
     }
     acct.roundsPlayed += 1;
     const won = snapshot.round.winnerIds.includes(myId);
@@ -3312,13 +3381,25 @@
         <span class="seat-state"></span>
       </div>
       <div class="seat-line">
-        ${title ? `<span ${titleAttributes(title)}>${escapeHtml(title.label)}</span>` : `<span class="cc-sub">${escapeHtml(p.isBot ? p.botTitle : WOW_CLASSES[p.cls].label)}</span>`}
+        ${title ? `<span ${titleAttributes(title)}>${escapeHtml(title.label)}</span>` : `<span class="cc-sub">${p.isBot ? escapeHtml(p.botTitle) : ''}</span>`}
         ${p.creator ? '<span class="cc-dev" title="Deathroll developer">&lt;DEV&gt;</span>' : ''}
         ${p.playtester ? `<span class="cc-playtester" title="1-of-1 Playtester badge">${p.creator ? 'PT' : 'Playtester'}</span>` : ''}
+        ${p.me ? '<span class="seat-gold"></span>' : ''}
         <span class="seat-net mono-num"></span>
       </div>
       <button type="button" class="cc-perks" title="Tap to inspect perks" aria-label="Inspect ${escapeHtml(p.name)}'s perks"></button>`;
-    if (ui.mode === 'online' && !p.me && p.rivalId) {
+    if (p.me) {
+      // Your own name plate at the table opens your Collection, as it does in the lobby
+      node.dataset.mine = '1';
+      node.tabIndex = 0;
+      node.setAttribute('aria-label', 'Open your collection');
+      const openMine = () => { closePerkTooltip(); openProfile('cards'); };
+      node.addEventListener('click', openMine);
+      node.addEventListener('keydown', e => {
+        if (e.target !== node || !['Enter', ' '].includes(e.key)) return;
+        e.preventDefault(); e.stopPropagation(); openMine();
+      });
+    } else if (ui.mode === 'online' && p.rivalId) {
       node.dataset.rival = p.rivalId;
       node.tabIndex = 0;
       node.setAttribute('aria-label', 'View rivalry with ' + p.name);
@@ -3359,6 +3440,8 @@
       setHtml(node.querySelector('.seat-state'), isDead ? '<span class="seat-tag tag-dead">Dead</span>' : isWin ? '<span class="seat-tag tag-win">Win</span>' : isTurn ? '<span class="seat-tag tag-turn">Rolling</span>' : '');
       setHtml(node.querySelector('.seat-notes'), (list.length > 1 ? [list[0], { good: list[0].good, text: `+${list.length - 1}` }] : list).map((n) => `<span class="note ${n.good ? 'is-good' : 'is-bad'}">${escapeHtml(n.text)}</span>`).join(''));
       node.querySelector('.seat-notes').title = list.map((n) => n.text).join(', ');
+      const goldBox = look.me && node.querySelector('.seat-gold');
+      if (goldBox) setHtml(goldBox, goldPlateHtml(activeAccount()?.gold));
       setHtml(node.querySelector('.seat-net'), !p.isBot && p.net ? `${p.net > 0 ? '+' : ''}${formatGold(p.net)}` : '');
       const perks = node.querySelector('.cc-perks');
       perks.classList.toggle('is-empty', !held.length); perks.disabled = !held.length;
@@ -3571,6 +3654,7 @@
       el.rematchWager.textContent = room.practice ? 'No wager' : formatGold(canHostNext ? Math.min(room.wager, nextLimit) : room.wager);
       el.doubleWager.textContent = formatGold(room.wager * 2);
     }
+    updateDiceTip();
   }
 
   function renderTable() {
@@ -3667,26 +3751,170 @@
     renderControlsOnly();
   }
 
-  // --- Profile Bottom Sheet Modal (with All / Unlocked Filter) ---
-  function filterBarHtml(label, unlockedCount, totalCount) {
+  // --- Profile Bottom Sheet Modal ---
+  // The menu is two short rows: a group row (Collection, Progress, Shop & Perks, Account, Settings)
+  // and, for groups with more than one section, a row of that group's sections. Every section keeps
+  // its data-ptab id so openProfile('rivals'), openProfile('settings') and the rest still land on it.
+  const PROFILE_GROUPS = {
+    collection: ['cards', 'emblems', 'borders', 'titles', 'finishes'],
+    progress: ['achievements', 'stats', 'rivals'],
+    shop: ['shop', 'perks']
+  };
+  const profileGroupOf = (tab) => Object.keys(PROFILE_GROUPS).find((g) => PROFILE_GROUPS[g].includes(tab)) || null;
+
+  // Scroll a tab row sideways just enough to show its active button. Leaves the page scroll alone.
+  function revealTab(btn) {
+    const row = btn && btn.parentElement;
+    if (!row || btn.hidden || row.scrollWidth <= row.clientWidth + 1) return;
+    const r = btn.getBoundingClientRect(), box = row.getBoundingClientRect();
+    if (r.left < box.left) row.scrollLeft -= box.left - r.left + 12;
+    else if (r.right > box.right) row.scrollLeft += r.right - box.right + 12;
+  }
+  function revealProfileTabs() {
+    el.modalProfile.querySelectorAll('[data-ptab].is-active, [data-pgroup].is-active').forEach(revealTab);
+  }
+
+  function syncProfileNav() {
+    const tab = ui.activeProfileTab;
+    const group = profileGroupOf(tab);
+    if (group) ui.profileGroupLast[group] = tab;
+    el.profileGroups.forEach((b) => {
+      const on = b.dataset.pgroup === group;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-selected', String(on));
+    });
+    el.profileTabs.forEach((t) => {
+      const on = t.dataset.ptab === tab;
+      t.classList.toggle('is-active', on);
+      t.setAttribute('aria-selected', String(on));
+      if (t.dataset.in) t.hidden = t.dataset.in !== group;
+    });
+    el.profileSections.hidden = !group;
+  }
+
+  // --- Big cosmetic lists: All / Unlocked, grouped by rarity or source, collapsible sections ---
+  const RARITY_SECTIONS = [['common', 'Common'], ['uncommon', 'Uncommon'], ['rare', 'Rare'], ['epic', 'Epic'], ['legendary', 'Legendary'], ['mythic', 'Mythic']];
+  const RARITY_LABEL = Object.fromEntries(RARITY_SECTIONS);
+  const SOURCE_SECTIONS = [['starter', 'Starter'], ['achievement', 'Achievement Rewards'], ['shop', 'Gold Shop & Vendor'], ['exclusive', 'Exclusive']];
+  function cosmeticSource(item) {
+    if (item.exclusive) return 'exclusive';
+    if (item.starter) return 'starter';
+    if (item.price || item.reqAch || /^(Gold Shop|Vendor)/.test(item.hint || '')) return 'shop';
+    return 'achievement';
+  }
+  // Achievements carry no category field; the catalog lists them in runs, so each run starts at one id.
+  const ACH_CATEGORY_STARTS = {
+    first_blood: 'Victories', tavern_regular: 'Rounds Played', hat_trick: 'Win Streaks', roguelike_victor: 'Perks',
+    dancing_death: 'Survival & Skill', pvp_10: 'PvP', high_roller: 'Gold', bosses_15: 'Gauntlet',
+    school_holy: 'School Mastery', collector: 'Collection'
+  };
+  let achCategories = null;
+  function achievementCategories() {
+    if (achCategories) return achCategories;
+    const byId = {}, order = [];
+    let current = 'Victories';
+    ACHIEVEMENTS.forEach((a) => {
+      current = ACH_CATEGORY_STARTS[a.id] || current;
+      if (!order.includes(current)) order.push(current);
+      byId[a.id] = current;
+    });
+    achCategories = { byId, order: order.map((c) => [c, c]) };
+    return achCategories;
+  }
+
+  function collectionToolsHtml(label, owned, total, grouping) {
+    const seg = (attr, value, text, on) => `<button type="button" class="mini-seg ${on ? 'is-active' : ''}" data-${attr}="${value}" aria-pressed="${on}">${text}</button>`;
     return `
-      <div class="filter-row">
-        <span class="field-label">${escapeHtml(label)} (${unlockedCount}/${totalCount})</span>
-        <div class="filter-pills">
-          <button type="button" class="mini-seg ${ui.collectionFilter === 'all' ? 'is-active' : ''}" data-cfilter="all">All</button>
-          <button type="button" class="mini-seg ${ui.collectionFilter === 'unlocked' ? 'is-active' : ''}" data-cfilter="unlocked">Unlocked</button>
+      <div class="coll-tools">
+        <span class="field-label">${escapeHtml(label)} <span class="mono-num gold-text">${owned}/${total}</span></span>
+        <div class="coll-tool-pills">
+          <div class="filter-pills" role="group" aria-label="Show">
+            ${seg('cfilter', 'all', 'All', ui.collectionFilter !== 'unlocked')}${seg('cfilter', 'unlocked', 'Unlocked', ui.collectionFilter === 'unlocked')}
+          </div>
+          ${grouping ? `<div class="filter-pills" role="group" aria-label="Group by">
+            ${seg('cgroup', 'rarity', 'Rarity', ui.collectionGroup !== 'source')}${seg('cgroup', 'source', 'Source', ui.collectionGroup === 'source')}
+          </div>` : ''}
         </div>
       </div>`;
   }
 
-  function wireFilterButtons() {
-    el.profileTabBody.querySelectorAll('[data-cfilter]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        ui.collectionFilter = btn.dataset.cfilter;
-        renderProfileModal();
-      });
+  // cfg.items: [{ id, owned, equipped, text (lowercase, for search), rarity, source, order }]
+  // cfg.renderItem(item) returns one tile; cfg.onEquip(id) runs for a tap on [data-equip].
+  // Closed sections hold no tiles, so their art is never built or animated until opened.
+  function renderCollection(tab, cfg) {
+    const onlyOwned = ui.collectionFilter === 'unlocked';
+    const custom = cfg.sectionsBy || null;
+    const mode = custom ? 'cat' : ui.collectionGroup === 'source' ? 'source' : 'rarity';
+    const order = custom ? custom.order : mode === 'source' ? SOURCE_SECTIONS : RARITY_SECTIONS;
+    const keyOf = custom ? custom.key : (it) => (mode === 'source' ? it.source : it.rarity);
+    const owned = cfg.items.filter((it) => it.owned).length;
+    const pinned = cfg.items.filter((it) => it.equipped);
+    const bodies = new Map();
+    const queryOf = () => (cfg.search ? (ui.collectionQuery[tab] || '').trim().toLowerCase() : '');
+
+    const sectionsHtml = () => {
+      const q = queryOf();
+      bodies.clear();
+      const rows = order.map(([key, name]) => {
+        const all = cfg.items.filter((it) => keyOf(it) === key);
+        if (!all.length) return null;
+        const have = all.filter((it) => it.owned).length;
+        const shown = all.filter((it) => !it.equipped && (!onlyOwned || it.owned) && (!q || it.text.includes(q)));
+        if ((q && !shown.length) || (onlyOwned && !have)) return null;
+        if (cfg.ownedFirst !== false) shown.sort((a, b) => (b.owned - a.owned) || (a.order - b.order));
+        return { key, name, all, have, shown, id: `${tab}:${mode}:${key}` };
+      }).filter(Boolean);
+      if (!rows.length) return `<div class="perk-index-empty">${q ? `Nothing matches "${escapeHtml(q)}".` : `No unlocked ${escapeHtml(cfg.noun)} yet.`}</div>`;
+      return rows.map((s) => {
+        const open = Boolean(q) || rows.length === 1 || Boolean(ui.openSections[s.id]);
+        bodies.set(s.id, s.shown);
+        const tint = mode === 'rarity' ? `var(--rarity-${s.key})` : 'var(--gold)';
+        const pct = Math.round((s.have / s.all.length) * 100);
+        return `
+          <details class="coll-sec" data-sec="${s.id}" style="--sec:${tint}"${open ? ' open' : ''}>
+            <summary>
+              <span class="coll-sec-name">${escapeHtml(s.name)}</span>
+              <span class="coll-sec-bar" aria-hidden="true"><i style="width:${pct}%"></i></span>
+              <span class="coll-sec-count mono-num">${s.have}/${s.all.length}</span>
+            </summary>
+            <div class="coll-sec-body ${cfg.wrapClass}">${open ? tilesHtml(s.shown) : ''}</div>
+          </details>`;
+      }).join('');
+    };
+    const tilesHtml = (list) => list.map(cfg.renderItem).join('') || `<p class="muted-xs coll-empty">${pinned.length ? 'Only your equipped one, shown above.' : 'Nothing here.'}</p>`;
+
+    el.profileTabBody.innerHTML = `
+      <div class="coll-view">
+        ${collectionToolsHtml(cfg.label, owned, cfg.items.length, !custom)}
+        ${cfg.search ? `<input class="perk-search coll-search" type="search" value="${escapeHtml(ui.collectionQuery[tab] || '')}" placeholder="${escapeHtml(cfg.searchHint)}" aria-label="Search ${escapeHtml(cfg.noun)}" />` : ''}
+        ${cfg.topHtml || ''}
+        ${pinned.length ? `<div class="coll-pinned"><div class="coll-pinned-label">Equipped</div><div class="${cfg.wrapClass}">${pinned.map(cfg.renderItem).join('')}</div></div>` : ''}
+        <div class="coll-sections">${sectionsHtml()}</div>
+      </div>`;
+
+    const view = el.profileTabBody.querySelector('.coll-view');
+    const list = view.querySelector('.coll-sections');
+    view.querySelectorAll('[data-cfilter]').forEach((b) => b.addEventListener('click', () => { ui.collectionFilter = b.dataset.cfilter; renderProfileModal(); }));
+    view.querySelectorAll('[data-cgroup]').forEach((b) => b.addEventListener('click', () => { ui.collectionGroup = b.dataset.cgroup; renderProfileModal(); }));
+    view.querySelector('.coll-search')?.addEventListener('input', (e) => {
+      ui.collectionQuery[tab] = e.target.value;
+      list.innerHTML = sectionsHtml();
+    });
+    // toggle does not bubble, so listen in the capture phase.
+    list.addEventListener('toggle', (e) => {
+      const sec = e.target;
+      if (!sec.matches || !sec.matches('details.coll-sec')) return;
+      if (!queryOf()) ui.openSections[sec.dataset.sec] = sec.open;
+      const body = sec.querySelector('.coll-sec-body');
+      if (sec.open && body && !body.childElementCount) body.innerHTML = tilesHtml(bodies.get(sec.dataset.sec) || []);
+    }, true);
+    if (cfg.onEquip) view.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-equip]');
+      if (b && !b.disabled && view.contains(b)) cfg.onEquip(b.dataset.equip);
     });
   }
+
+  const lockedText = (item) => (item.price ? formatGold(item.price) : (item.hint || 'Locked'));
 
   let closeFittings;
   function clearFittings(){closeFittings?.();closeFittings=null;}
@@ -3698,7 +3926,7 @@
       name: acct.name, cls: acct.cls, title: acct.equippedTitle, emblem: acct.equippedEmblem,
       card: acct.equippedCard, frame: acct.equippedFrame, level: acct.level, paragon: acct.paragon,
       playtester: acct.playtester, creator: acct.creator,
-      subtitle: `${WOW_CLASSES[acct.cls].label} · ${formatGold(acct.gold)}`
+      subHtml: goldPlateHtml(acct.gold)
     });
     const xpNeeded = xpRequiredFor(acct);
     el.profileLevelLine.textContent = acct.level >= MAX_BASE_LEVEL
@@ -3706,14 +3934,9 @@
       : `Level ${acct.level} · ${formatNum(acct.xp)} / ${formatNum(xpNeeded)} XP`;
     el.profileXpFill.style.width = `${Math.min(100, (acct.xp / xpNeeded) * 100)}%`;
     el.profileStatsMini.textContent = `${acct.wins}W–${acct.losses}L · ${achievementPoints(acct)} pts`;
-    el.profileTabs.forEach((t) => {
-      const selected = t.dataset.ptab === ui.activeProfileTab;
-      t.classList.toggle('is-active', selected);
-      t.setAttribute('aria-selected', String(selected));
-    });
+    syncProfileNav();
 
     const tab = ui.activeProfileTab;
-    const onlyUnlocked = ui.collectionFilter === 'unlocked';
 
     if (tab === 'finishes') {
       closeFittings=DR_TABLE.mount(el.profileTabBody,acct,()=>{
@@ -3784,7 +4007,7 @@
                 <span class="perk-tag ${p.kind === 'active' ? 'perk-tag-active' : 'perk-tag-passive'}">${kindText(p.id, false)}</span>
                 ${isEq ? `<span class="perk-tag perk-tag-equipped">Equipped</span>` : ''}
                 ${owners.length ? `<span class="perk-tag perk-tag-table">On ${escapeHtml(owners.join(', '))}</span>` : ''}
-                ${!isEq && seen ? `<span class="perk-tag perk-tag-seen">✓ Drafted</span>` : ''}
+                ${!isEq && seen ? `<span class="perk-tag perk-tag-seen">Drafted</span>` : ''}
               </div>
               <div class="perk-index-desc">${escapeHtml(ENGINE.describe(p.id))}</div>
               <div class="perk-index-forged">${forgedTag} ${p.kind === 'active' ? `${p.n[1]} uses a round.` : escapeHtml(ENGINE.describe(p.id, true))}</div>
@@ -3825,89 +4048,87 @@
     } else if (tab === 'shop') {
       renderShopTab(acct);
     } else if (tab === 'cards') {
-      const visibleCards = Object.values(CALLING_CARDS).filter((c) => !c.exclusive || acct.unlockedCards.includes(c.id));
-      const shown = onlyUnlocked ? visibleCards.filter((c) => acct.unlockedCards.includes(c.id)) : visibleCards;
-      const ownedCards = visibleCards.filter((c) => acct.unlockedCards.includes(c.id)).length;
-      el.profileTabBody.innerHTML = `
-        ${filterBarHtml('Backgrounds', ownedCards, visibleCards.length)}
-        <div class="cc-picker-list">${shown.map((c) => {
-          const unlocked = acct.unlockedCards.includes(c.id);
-          const eq = acct.equippedCard === c.id;
+      const visible = Object.values(CALLING_CARDS).filter((c) => !c.exclusive || acct.unlockedCards.includes(c.id));
+      renderCollection('cards', {
+        label: 'Backgrounds', noun: 'backgrounds', wrapClass: 'coll-bg-grid',
+        items: visible.map((c, i) => ({
+          id: c.id, raw: c, order: i, rarity: c.rarity, source: cosmeticSource(c),
+          owned: acct.unlockedCards.includes(c.id), equipped: acct.equippedCard === c.id,
+          text: `${c.name} ${c.hint || ''}`.toLowerCase()
+        })),
+        renderItem: (it) => {
+          const c = it.raw;
           return `
-            <button type="button" class="cc-picker-item frame-${c.rarity} ${eq ? 'is-equipped' : ''}" data-card="${c.id}" ${!unlocked ? 'disabled' : ''}>
+            <button type="button" class="cc-picker-item coll-bg frame-${c.rarity} rar-${c.rarity} ${it.equipped ? 'is-equipped' : ''}" data-equip="${c.id}" ${!it.owned ? 'disabled' : ''} aria-pressed="${it.equipped}" title="${escapeHtml(it.owned ? c.name : (c.hint || c.name))}">
               <div class="cc-bg" aria-hidden="true">${cardBgHtml(c)}</div>
               <div class="cc-scrim" aria-hidden="true"></div>
               <div class="cc-picker-meta">
-                <strong>${escapeHtml(c.name)}</strong>
-                <span>${unlocked ? c.rarity.toUpperCase() : escapeHtml(c.hint)}</span>
+                <strong class="coll-name" style="color:var(--rarity-${c.rarity})">${escapeHtml(c.name)}</strong>
+                <span class="coll-status">${it.equipped ? 'Equipped' : it.owned ? RARITY_LABEL[c.rarity] : escapeHtml(lockedText(c))}</span>
               </div>
-              <span class="cc-pill">${eq ? 'Equipped' : unlocked ? 'Equip' : (c.price ? formatGold(c.price) : 'Locked')}</span>
             </button>`;
-        }).join('')}</div>`;
-      wireFilterButtons();
-      el.profileTabBody.querySelectorAll('.cc-picker-item').forEach((b) => b.addEventListener('click', () => {
-        acct.equippedCard = b.dataset.card; saveAccounts(); syncProfileToRoom(); renderProfileModal(); renderTopbarAccount();
-      }));
+        },
+        onEquip: (id) => { acct.equippedCard = id; saveAccounts(); syncProfileToRoom(); renderProfileModal(); renderTopbarAccount(); }
+      });
     } else if (tab === 'emblems') {
-      const visibleEmblems = Object.entries(EMBLEMS).filter(([id, e]) => !e.exclusive || acct.unlockedEmblems.includes(id));
-      const shownEmblems = onlyUnlocked ? visibleEmblems.filter(([id]) => acct.unlockedEmblems.includes(id)) : visibleEmblems;
-      const ownedEmblems = visibleEmblems.filter(([id]) => acct.unlockedEmblems.includes(id)).length;
-      const visibleFrames = FRAMES.filter((f) => !f.exclusive || acct.unlockedFrames.includes(f.id));
-      const shownFrames = onlyUnlocked ? visibleFrames.filter((f) => acct.unlockedFrames.includes(f.id)) : visibleFrames;
-      el.profileTabBody.innerHTML = `
-        ${filterBarHtml('Emblems', ownedEmblems, visibleEmblems.length)}
-        <div class="cosmetic-grid">${shownEmblems.map(([id, e]) => {
-          const unlocked = acct.unlockedEmblems.includes(id);
-          const eq = acct.equippedEmblem === id;
-          return `<button type="button" class="grid-card equip-emblem ${eq ? 'is-equipped' : ''}" data-id="${id}" ${!unlocked ? 'disabled' : ''} title="${escapeHtml(e.hint || e.name)}">
-            <span class="grid-emb">${emblemHtml(e, id)}</span>
-            <span>${escapeHtml(e.name)}</span>
-            <span class="muted-xs">${eq ? 'Equipped' : unlocked ? 'Equip' : (e.price ? formatGold(e.price) : 'Locked')}</span>
-          </button>`;
-        }).join('')}</div>
-        <div class="field-label" style="margin-top:6px">Borders (${acct.unlockedFrames.length}/${visibleFrames.length})</div>
-        <div class="cosmetic-grid">${shownFrames.map((f) => {
-          const unlocked = acct.unlockedFrames.includes(f.id);
-          const eq = acct.equippedFrame === f.id;
-          return `<button type="button" class="grid-card ${ART?.borderClasses(f.id) ? '' : `frame-${f.id}`} equip-frame ${eq ? 'is-equipped' : ''}" data-id="${f.id}" ${!unlocked ? 'disabled' : ''} title="${escapeHtml(f.hint)}">
-            ${frameSwatch(f.id)}
-            <strong style="color:var(--rarity-${f.rarity})">${escapeHtml(f.rarity)}</strong>
-            <span>${escapeHtml(f.name)}</span>
-            <span class="muted-xs">${eq ? 'Equipped' : unlocked ? 'Equip' : (f.price ? formatGold(f.price) : 'Locked')}</span>
-          </button>`;
-        }).join('')}</div>`;
-      wireFilterButtons();
-      el.profileTabBody.querySelectorAll('.equip-emblem').forEach((b) => b.addEventListener('click', () => {
-        acct.equippedEmblem = b.dataset.id; saveAccounts(); syncProfileToRoom(); renderProfileModal(); renderTopbarAccount();
-      }));
-      el.profileTabBody.querySelectorAll('.equip-frame').forEach((b) => b.addEventListener('click', () => {
-        acct.equippedFrame = b.dataset.id; saveAccounts(); syncProfileToRoom(); renderProfileModal(); renderTopbarAccount();
-      }));
+      const visible = Object.entries(EMBLEMS).filter(([id, e]) => !e.exclusive || acct.unlockedEmblems.includes(id));
+      renderCollection('emblems', {
+        label: 'Emblems', noun: 'emblems', wrapClass: 'coll-grid',
+        items: visible.map(([id, e], i) => ({
+          id, raw: e, order: i, rarity: e.rarity, source: cosmeticSource(e),
+          owned: acct.unlockedEmblems.includes(id), equipped: acct.equippedEmblem === id,
+          text: `${e.name} ${e.hint || ''}`.toLowerCase()
+        })),
+        renderItem: (it) => `
+          <button type="button" class="grid-card coll-tile rar-${it.rarity} ${it.equipped ? 'is-equipped' : ''}" data-equip="${it.id}" ${!it.owned ? 'disabled' : ''} aria-pressed="${it.equipped}" title="${escapeHtml(it.raw.hint || it.raw.name)}">
+            <span class="grid-emb">${emblemHtml(it.raw, it.id)}</span>
+            <span class="coll-name" style="color:var(--rarity-${it.rarity})">${escapeHtml(it.raw.name)}</span>
+            <span class="coll-status muted-xs">${it.equipped ? 'Equipped' : it.owned ? 'Equip' : escapeHtml(lockedText(it.raw))}</span>
+          </button>`,
+        onEquip: (id) => { acct.equippedEmblem = id; saveAccounts(); syncProfileToRoom(); renderProfileModal(); renderTopbarAccount(); }
+      });
+    } else if (tab === 'borders') {
+      const visible = FRAMES.filter((f) => !f.exclusive || acct.unlockedFrames.includes(f.id));
+      renderCollection('borders', {
+        label: 'Borders', noun: 'borders', wrapClass: 'coll-grid coll-grid-wide',
+        items: visible.map((f, i) => ({
+          id: f.id, raw: f, order: i, rarity: f.rarity, source: cosmeticSource(f),
+          owned: acct.unlockedFrames.includes(f.id), equipped: acct.equippedFrame === f.id,
+          text: `${f.name} ${f.hint || ''}`.toLowerCase()
+        })),
+        renderItem: (it) => `
+          <button type="button" class="grid-card coll-tile rar-${it.rarity} ${ART?.borderClasses(it.id) ? '' : `frame-${it.id}`} equip-frame ${it.equipped ? 'is-equipped' : ''}" data-equip="${it.id}" ${!it.owned ? 'disabled' : ''} aria-pressed="${it.equipped}" title="${escapeHtml(it.raw.hint || it.raw.name)}">
+            ${frameSwatch(it.id)}
+            <span class="coll-name" style="color:var(--rarity-${it.rarity})">${escapeHtml(it.raw.name)}</span>
+            <span class="coll-status muted-xs">${it.equipped ? 'Equipped' : it.owned ? 'Equip' : escapeHtml(lockedText(it.raw))}</span>
+          </button>`,
+        onEquip: (id) => { acct.equippedFrame = id; saveAccounts(); syncProfileToRoom(); renderProfileModal(); renderTopbarAccount(); }
+      });
     } else if (tab === 'titles') {
-      const visibleTitles = TITLES.filter((t) => !t.exclusive || acct.unlockedTitles.includes(t.id));
-      const shownTitles = onlyUnlocked ? visibleTitles.filter((t) => acct.unlockedTitles.includes(t.id)) : visibleTitles;
-      const ownedTitles = visibleTitles.filter((t) => acct.unlockedTitles.includes(t.id)).length;
-      el.profileTabBody.innerHTML = `
-        ${filterBarHtml('Titles', ownedTitles, visibleTitles.length)}
-        <div class="cosmetic-list">${shownTitles.map((t) => {
-          const unlocked = acct.unlockedTitles.includes(t.id);
-          const eq = acct.equippedTitle === t.id;
+      const visible = TITLES.filter((t) => !t.exclusive || acct.unlockedTitles.includes(t.id));
+      renderCollection('titles', {
+        label: 'Titles', noun: 'titles', wrapClass: 'cosmetic-list', search: true, searchHint: 'Search titles or how to earn them',
+        items: visible.map((t, i) => ({
+          id: t.id, raw: t, order: i, rarity: t.rarity, source: cosmeticSource(t),
+          owned: acct.unlockedTitles.includes(t.id), equipped: acct.equippedTitle === t.id,
+          text: `${t.format(acct.name)} ${t.label || ''} ${t.hint || ''}`.toLowerCase()
+        })),
+        renderItem: (it) => {
+          const t = it.raw;
           return `
-            <div class="cosmetic-item ${eq ? 'is-equipped' : ''} ${!unlocked ? 'is-locked' : ''}">
+            <div class="cosmetic-item coll-title rar-${t.rarity} ${it.equipped ? 'is-equipped' : ''} ${!it.owned ? 'is-locked' : ''}">
               <div>
                 <strong ${!ART || t.exclusive || t.id === 'none' ? (t.id === 'creator' ? 'class="gm-title"' : '') : titleAttributes(t, 'cosmetic-title-sample')}>${escapeHtml(t.format(acct.name))}</strong>
                 <span class="title-rarity-pill" style="color:var(--rarity-${t.rarity})">${t.rarity}</span>
                 <div class="muted-xs">${escapeHtml(t.hint)}</div>
               </div>
-              ${unlocked ? `<button type="button" class="${eq ? 'chip is-active' : 'ghost-btn'} equip-title" data-id="${t.id}">${eq ? 'Equipped' : 'Equip'}</button>` : `<span class="muted-xs">${t.price ? formatGold(t.price) : 'Locked'}</span>`}
+              ${it.owned ? `<button type="button" class="${it.equipped ? 'chip is-active' : 'ghost-btn'} equip-title" data-equip="${t.id}" aria-pressed="${it.equipped}">${it.equipped ? 'Equipped' : 'Equip'}</button>` : `<span class="muted-xs">${t.price ? formatGold(t.price) : 'Locked'}</span>`}
             </div>`;
-        }).join('')}</div>`;
-      wireFilterButtons();
-      el.profileTabBody.querySelectorAll('.equip-title').forEach((b) => b.addEventListener('click', () => {
-        acct.equippedTitle = b.dataset.id; saveAccounts(); syncProfileToRoom(); renderProfileModal(); renderTopbarAccount();
-      }));
+        },
+        onEquip: (id) => { acct.equippedTitle = id; saveAccounts(); syncProfileToRoom(); renderProfileModal(); renderTopbarAccount(); }
+      });
     } else if (tab === 'achievements') {
-      renderAchievementsTab(acct, onlyUnlocked);
+      renderAchievementsTab(acct);
     } else if (tab === 'stats') {
       renderStatsTab(acct);
     } else if (tab === 'rivals') {
@@ -3988,8 +4209,8 @@
     return { cur, max, pct, label: `${fmt(cur)} / ${fmt(max)}` };
   }
 
-  function renderAchievementsTab(acct, onlyUnlocked) {
-    const shownAch = onlyUnlocked ? ACHIEVEMENTS.filter((a) => acct.achievements.includes(a.id)) : ACHIEVEMENTS;
+  function renderAchievementsTab(acct) {
+    const onlyUnlocked = ui.collectionFilter === 'unlocked';
     const closest = !onlyUnlocked
       ? ACHIEVEMENTS
           .filter((a) => !acct.achievements.includes(a.id))
@@ -4016,11 +4237,17 @@
           </div>`).join('')}</div>
       </div>` : '';
 
-    el.profileTabBody.innerHTML = `
-      ${filterBarHtml('Achievements', acct.achievements.length, ACHIEVEMENTS.length)}
-      ${closestHtml}
-      <div class="cosmetic-list">${shownAch.map((a) => {
-        const done = acct.achievements.includes(a.id);
+    const cats = achievementCategories();
+    renderCollection('achievements', {
+      label: 'Achievements', noun: 'achievements', wrapClass: 'cosmetic-list', search: true,
+      searchHint: 'Search achievements or rewards', ownedFirst: false, topHtml: closestHtml,
+      sectionsBy: { order: cats.order, key: (it) => cats.byId[it.id] },
+      items: ACHIEVEMENTS.map((a, i) => ({
+        id: a.id, raw: a, order: i, owned: acct.achievements.includes(a.id), equipped: false,
+        text: `${a.name} ${a.desc} ${a.reward}`.toLowerCase()
+      })),
+      renderItem: (it) => {
+        const a = it.raw, done = it.owned;
         const prog = !done ? achievementProgress(acct, a.id) : null;
         return `
           <div class="ach-item ${done ? 'is-unlocked' : ''}">
@@ -4030,10 +4257,10 @@
               <div class="muted-xs gold-text">${escapeHtml(a.reward)}</div>
               ${prog ? `<div class="ach-prog"><div class="ach-prog-bar"><div class="ach-prog-fill" style="width:${prog.pct}%"></div></div><span class="ach-prog-text mono-num">${prog.label}</span></div>` : ''}
             </div>
-            <span class="ach-pts">${done ? '✓ ' : ''}${a.pts}</span>
+            <span class="ach-pts">${a.pts}</span>
           </div>`;
-      }).join('')}</div>`;
-    wireFilterButtons();
+      }
+    });
   }
 
   function renderStatsTab(acct) {
@@ -4059,7 +4286,7 @@
       const next = !done && LEVEL_MILESTONES.find((x) => acct.level < x.lv)?.lv === m.lv;
       return `
         <div class="ms-chip ${done ? 'is-done' : next ? 'is-next' : ''}">
-          <div class="ms-lv mono-num">${done ? '✓ ' : ''}Lv ${m.lv}</div>
+          <div class="ms-lv mono-num">Lv ${m.lv}</div>
           <div class="ms-reward">${escapeHtml(m.label)}</div>
         </div>`;
     }).join('');
@@ -4188,7 +4415,6 @@
           <strong>Azeroth Cosmetic Vault</strong>
           <div class="muted-xs">Cosmetics only · ${ownedCount}/${catalog.length} owned</div>
         </div>
-        <span class="shop-balance mono-num">${formatGold(acct.gold)}</span>
       </div>
       ${inActiveRound ? '<div class="shop-locked-note">Gold Shop purchases are closed during an active round — finish your roll first.</div>' : ''}
       <div class="filter-pills is-wrap">
@@ -4210,7 +4436,7 @@
         else actionHtml = `<button type="button" class="shop-price-btn ${canBuy ? 'can-buy' : 'is-poor'}" data-buy-kind="${item.kind}" data-buy-id="${item.id}" ${canBuy ? '' : 'disabled'}>${canBuy ? 'Buy · ' : ''}${formatGold(item.price)}</button>`;
 
         return `
-          <div class="shop-card ${owned ? 'is-owned' : ''} ${item.reqAch ? 'is-vendor' : ''}">
+          <div class="shop-card rar-${item.rarity} ${owned ? 'is-owned' : ''} ${item.reqAch ? 'is-vendor' : ''}">
             ${previewHtml(item)}
             <div class="shop-info">
               <div class="shop-name-row">
@@ -4277,13 +4503,6 @@
     el.profileTabBody.innerHTML = `
       <section class="acct-section preferences">
         <h3>Appearance</h3>
-        <label class="field"><span class="field-label">Theme</span>
-          <select id="settings-theme">
-            <option value="">Device</option>
-            <option value="dark">Dark</option>
-            <option value="light">Light</option>
-          </select>
-        </label>
         <label class="field">
           <span class="field-label">Motion</span>
           <select id="preview-motion" aria-describedby="preview-motion-detail">
@@ -4317,12 +4536,6 @@
       </section>`;
     showSong();
     $('song-next').onclick = skipSong;
-    $('settings-theme').value = prefs.theme || '';
-    $('settings-theme').onchange = (e) => {
-      prefs.theme = e.target.value || null;
-      applyTheme(); savePrefs(); renderTopbarAccount();
-      if (room) renderSeats();
-    };
     $('settings-muted').onclick = () => el.btnSound.click();
     el.profileTabBody.querySelectorAll('[data-volume]').forEach((input) => {
       input.oninput = () => {
@@ -4408,7 +4621,7 @@
       }
       const fresh = createAccountRecord(acct.name, acct.cls, '', 'die', 'goldshire');
       fresh.id = acct.id;
-      fresh.pinHash = acct.pinHash; fresh.lastRoundId = acct.lastRoundId; fresh.settledRounds = acct.settledRounds;
+      fresh.pinHash = acct.pinHash; fresh.lastRoundId = acct.lastRoundId; fresh.settledRounds = acct.settledRounds; fresh.onlineResults = acct.onlineResults;
       Object.keys(CLAIM_REWARDS).forEach((k) => {
         if (acct[k]) {
           fresh[k] = true;
@@ -4468,8 +4681,7 @@
       emblem: ui.selectedStarterEmblem,
       card: ui.selectedStarterCard,
       frame: 'common',
-      level: 1, paragon: 0,
-      subtitle: `${WOW_CLASSES[el.signupClass.value || 'shaman'].label} · 1,000g`
+      level: 1, paragon: 0
     });
   }
 
@@ -4964,7 +5176,6 @@
   el.btnStartGauntlet.addEventListener('click', () => { if (!resumeRun('tier')) startGauntletRun(0); });
   el.btnPlayLocal.addEventListener('click', () => startLocalTable());
   $('btn-classic-practice').addEventListener('click', () => startLocalTable(true));
-  el.btnSwitchAccount.addEventListener('click', () => { setActiveAccount(null); showAuthView(); });
 
   el.roomPill.addEventListener('click', copyInviteLink);
   el.btnLeave.addEventListener('click', () => {
@@ -4987,7 +5198,7 @@
     const open = el.wagerDrawer.hidden;
     el.wagerDrawer.hidden = !open;
     el.btnToggleWager.setAttribute('aria-expanded', String(open));
-    el.btnToggleWager.textContent = open ? 'Settings ▴' : 'Settings ▾';
+    el.btnToggleWager.textContent = 'Settings';
   });
 
   el.tableDiceStyle.addEventListener('change', () => {
@@ -5123,10 +5334,10 @@
     renderProfileModal();
     el.modalProfile.showModal();
     el.profileTabBody.scrollTop = 0;
-    el.modalProfile.querySelector('[data-ptab].is-active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (el.profileScroll) el.profileScroll.scrollTop = 0;
+    revealProfileTabs();
   }
   $('btn-settings').addEventListener('click', () => openProfile('settings'));
-  el.btnAccount.addEventListener('click', () => openProfile());
   el.btnOpenProfile.addEventListener('click', () => openProfile('cards'));
   $('btn-motion-settings').addEventListener('click', () => {
     $('motion-notice').hidden = true;
@@ -5144,13 +5355,24 @@
   el.btnCloseProfile.addEventListener('click', () => el.modalProfile.close());
   el.btnDoneProfile.addEventListener('click', () => el.modalProfile.close());
   el.btnSignout.addEventListener('click', () => { el.modalProfile.close(); setActiveAccount(null); showAuthView(); });
-  el.profileTabs.forEach((t) => t.addEventListener('click', () => { ui.rivalFocus = null; ui.activeProfileTab = t.dataset.ptab; renderProfileModal(); }));
+  function showProfileTab(tab) {
+    ui.rivalFocus = null;
+    const changed = tab !== ui.activeProfileTab;
+    ui.activeProfileTab = tab;
+    renderProfileModal();
+    if (changed) {
+      el.profileTabBody.scrollTop = 0;
+      // Start the new tab's list just under the tabs; the character banner stays scrolled away if it already was.
+      const sc = el.profileScroll, nav = sc && sc.querySelector('.ptab-nav');
+      if (nav) sc.scrollTop = Math.min(sc.scrollTop, nav.offsetTop);
+    }
+    revealProfileTabs();
+  }
+  el.profileTabs.forEach((t) => t.addEventListener('click', () => showProfileTab(t.dataset.ptab)));
+  // A group opens on the section last seen in it.
+  el.profileGroups.forEach((g) => g.addEventListener('click', () => showProfileTab(ui.profileGroupLast[g.dataset.pgroup] || PROFILE_GROUPS[g.dataset.pgroup][0])));
 
   el.btnSound.addEventListener('click', () => { prefs.soundOn = !prefs.soundOn; savePrefs(); renderSound(); syncAudio(); if (prefs.soundOn) playTick(520); });
-  el.btnTheme.addEventListener('click', () => {
-    prefs.theme = isDarkTheme() ? 'light' : 'dark'; applyTheme(); savePrefs();
-    renderTopbarAccount(); if (room) renderSeats(); if (el.modalProfile.open) renderProfileModal();
-  });
 
   document.addEventListener('keydown', (e) => {
     if (e.code !== 'Space' || el.viewTable.hidden || el.modalProfile.open || el.modalDraft.open || el.modalLoaded.open) return;
