@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <title>Deathroll Preview — Cosmetics, Accounts &amp; Roguelike Perks</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect width='28' height='28' rx='6' fill='%23181715'/%3E%3Cpath d='M14 3.5L23.5 9V19L14 24.5L4.5 19V9L14 3.5Z' fill='none' stroke='%23d9a441' stroke-width='2'/%3E%3Ccircle cx='14' cy='14' r='3.4' fill='%23d9a441'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="brand/logo-a-mark.svg" />
   <meta name="description" content="Mobile-first 2–3 player World of Warcraft Deathroll with shareable room links, player backgrounds, emblems, titles, achievements, and 64 roguelike perks." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -25,20 +25,16 @@
   <link rel="stylesheet" href="../assets/gamemaster/regalia.css?v=embers2" />
   <link rel="stylesheet" href="rivals.css?v=1" />
   <link rel="stylesheet" href="theme/tavern.css?v=tavern1" />
+  <link rel="stylesheet" href="brand/brand.css?v=1" />
 </head>
 <body>
   <div class="shell">
     <!-- Compact Single-Row Mobile-First Top Bar -->
     <header class="topbar" role="banner">
       <div class="top-left">
-        <a href="../" class="brand-link" title="Back to Production">
-          <span class="brand-crest" aria-hidden="true">
-            <svg viewBox="0 0 28 28" width="18" height="18" fill="none">
-              <path d="M14 2.5L24.5 8.5V19.5L14 25.5L3.5 19.5V8.5L14 2.5Z" stroke="currentColor" stroke-width="1.8" />
-              <circle cx="14" cy="14" r="3.4" fill="currentColor" />
-            </svg>
-          </span>
-          <span class="brand-title">Deathroll</span>
+        <a href="../" class="brand-link" title="Back to Production" aria-label="Deathroll">
+          <span class="brand-crest" aria-hidden="true"><img src="brand/logo-a-mark.svg" alt="" width="26" height="26" /></span>
+          <span class="brand-title"><img src="brand/logo-a.svg" alt="Deathroll" width="155" height="24" /></span>
         </a>
         <span id="preview-badge" class="preview-pill">Preview</span>
         <button id="room-pill" class="room-pill" type="button" hidden title="Tap to copy invite link">

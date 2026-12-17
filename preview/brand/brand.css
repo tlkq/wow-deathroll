@@ -1,0 +1,28 @@
+/* Deathroll logo in the top bar (option A).
+   Wordmark replaces the crest + text; the d10 mark shows only where the
+   title used to hide (inside a table on phones). */
+.topbar .brand-link { gap: 0; }
+.topbar .brand-link .brand-crest {
+  display: none;
+  width: auto;
+  height: auto;
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+.topbar .brand-link .brand-crest img { display: block; width: 26px; height: 26px; }
+.topbar .brand-link .brand-title {
+  font-size: 0;
+  line-height: 0;
+  letter-spacing: 0;
+}
+.topbar .brand-link .brand-title img { display: block; height: 24px; width: auto; }
+
+@media (max-width: 599px) {
+  .topbar .brand-link .brand-title img { height: 22px; }
+  .topbar.in-table .brand-link .brand-crest { display: inline-flex; }
+}
+@media (max-width: 460px) {
+  .topbar .brand-link .brand-title img { height: 17px; }
+  .topbar .brand-link .brand-crest img { width: 24px; height: 24px; }
+}

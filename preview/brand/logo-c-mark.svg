@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100" role="img" aria-label="Deathroll">
+  <title>Deathroll</title>
+  <defs>
+    <linearGradient id="cm-counter" gradientUnits="userSpaceOnUse" x1="0" y1="5" x2="0" y2="95"><stop offset="0" stop-color="#0c0705"/><stop offset="1" stop-color="#2a0d0d"/></linearGradient>
+  </defs>
+  <g>
+    <path d="M50 5 89.9 40.8 89.9 59.2 50 95 10.1 59.2 10.1 40.8Z" fill="#24140a" stroke="#24140a" stroke-width="7.4" stroke-linejoin="round"/>
+    <path d="M50 5 25.5 57.2 10.1 59.2 10.1 40.8Z" fill="#d9a94a"/>
+    <path d="M50 5 74.5 57.2 89.9 59.2 89.9 40.8Z" fill="#b88632"/>
+    <path d="M50 95 50 69.4 25.5 57.2 10.1 59.2Z" fill="#8a5f22"/>
+    <path d="M50 95 50 69.4 74.5 57.2 89.9 59.2Z" fill="#6e4a18"/>
+    <path d="M50 5 74.5 57.2 50 69.4 25.5 57.2Z" fill="#f6dc8c"/>
+    <path d="M50 5 25.5 57.2 10.1 59.2 10.1 40.8Z M50 5 74.5 57.2 89.9 59.2 89.9 40.8Z M50 95 50 69.4 25.5 57.2 10.1 59.2Z M50 95 50 69.4 74.5 57.2 89.9 59.2Z" fill="none" stroke="#4a2e0c" stroke-width="1.6" stroke-linejoin="round" opacity="0.55"/>
+    <path d="M25.5 57.2 50 5 74.5 57.2" fill="none" stroke="#fff6d6" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.8"/>
+    <path d="M50 21.3 65.4 54 50 61.7 34.6 54Z" fill="url(#cm-counter)" stroke="#5a3a12" stroke-width="1.8" stroke-linejoin="round"/>
+  </g>
+</svg>
