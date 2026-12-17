@@ -1,0 +1,21 @@
+/* Use the game's standard typography and rarity colors without title effects.
+   Private claim titles do not receive .art-title and keep their own styling. */
+.art-title {
+  text-shadow: none;
+}
+
+/* Collection labels are on the themed page, not on a dark calling card. */
+.cosmetic-title-sample.art-title {
+  color: inherit;
+  color: color-mix(in srgb, var(--collection-title-color) 55%, var(--text));
+}
+.cosmetic-title-sample.title-common { --collection-title-color: var(--rarity-common); }
+.cosmetic-title-sample.title-uncommon { --collection-title-color: var(--rarity-uncommon); }
+.cosmetic-title-sample.title-rare { --collection-title-color: var(--rarity-rare); }
+.cosmetic-title-sample.title-epic { --collection-title-color: var(--rarity-epic); }
+.cosmetic-title-sample.title-legendary { --collection-title-color: var(--rarity-legendary); }
+.cosmetic-title-sample.title-mythic { --collection-title-color: var(--rarity-mythic); }
+
+@media (forced-colors: active) {
+  .art-title, .cosmetic-title-sample.art-title { color: CanvasText; }
+}

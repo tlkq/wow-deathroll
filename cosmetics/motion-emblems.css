@@ -1,0 +1,326 @@
+/* Every animated emblem makes an identifiable move in its opening beat.
+   Only its painted Legendary/Mythic overlays move; the card, text and base stay
+   fixed. Opaque pieces stay painted in every frame and at reduced motion. */
+
+.fx-emblem-flame-1,
+.fx-emblem-frost-1, .fx-emblem-frost-2,
+.fx-emblem-helm-1, .fx-emblem-helm-2,
+.fx-emblem-m_combustion-1,
+.fx-emblem-m_coldsnap-1, .fx-emblem-m_coldsnap-2,
+.fx-emblem-m_blackwing-1, .fx-emblem-m_blackwing-2,
+.fx-emblem-m_kings-1, .fx-emblem-m_kings-2,
+.fx-emblem-m_reincarn-1, .fx-emblem-m_celestial-2, .fx-emblem-m_warlord-2 {
+  opacity: 0;
+}
+
+/* Ragnaros Flame: two uneven tongues of fire tear away above the fixed face. */
+.fx-emblem-flame-1 {
+  mix-blend-mode: screen;
+  transform-origin: 35% 35%;
+  animation: emblem-flame-gust 5.6s ease-in-out infinite;
+}
+@keyframes emblem-flame-gust {
+  0%, 100% { opacity: .25; transform: skewX(-2deg); }
+  10% { opacity: .94; transform: translate(6%, -4%) skewX(-10deg) scale(1.07, 1.32); }
+  22% { opacity: .39; transform: translate(-1%, 0) skewX(4deg) scale(.99, .95); }
+  33% { opacity: .77; transform: translate(8%, -4%) skewX(10deg) scale(1.12, 1.16); }
+  52% { opacity: .32; transform: translate(4%, -2%) skewX(4deg) scale(1.02, 1.06); }
+  68% { opacity: .54; transform: translate(4%, -2%) skewX(-4deg) scale(1.03, 1.15); }
+  82% { opacity: .28; transform: skewX(2deg); }
+}
+
+/* Runeblade: an ice-blue charge travels up the edge and leaves a spray of rime. */
+.fx-emblem-frost-1 {
+  mix-blend-mode: screen;
+  filter: drop-shadow(0 0 .8px #6de1ff) brightness(1.18);
+  transform-origin: 47% 52%;
+  animation: emblem-runeblade-charge 6.1s linear infinite;
+}
+.fx-emblem-frost-2 {
+  filter: drop-shadow(0 0 .65px #99deff);
+  animation: emblem-runeblade-rime 6.1s ease-out infinite;
+}
+@keyframes emblem-runeblade-charge {
+  0%, 100% { opacity: 0; transform: translate(-12%, 12%) scale(1.16); }
+  9% { opacity: 1; transform: translate(0, 0) scale(1.48); }
+  19% { opacity: .97; transform: translate(14%, -14%) scale(1.56); }
+  29% { opacity: .85; transform: translate(27%, -27%) scale(1.45); }
+  38% { opacity: 0; transform: translate(38%, -38%) scale(.9); }
+}
+@keyframes emblem-runeblade-rime {
+  0%, 18% { opacity: 0; transform: translate(0, 0) scale(1); }
+  28% { opacity: .94; }
+  46% { opacity: .55; }
+  65%, 100% { opacity: 0; transform: translate(14%, 19%) scale(1.11); }
+}
+
+/* Dominion Helm: eyes light and hold; the helm vents a broad plume to the side. */
+.fx-emblem-helm-1 {
+  mix-blend-mode: screen;
+  filter: drop-shadow(0 0 .8px #50e3ff);
+  transform-origin: 50% 51%;
+  animation: emblem-helm-gaze 7.4s ease-in-out infinite;
+}
+.fx-emblem-helm-2 {
+  mix-blend-mode: screen;
+  filter: drop-shadow(0 0 .7px #69deff);
+  transform-origin: 53% 69%;
+  animation: emblem-helm-breath 7.4s ease-in-out infinite;
+}
+@keyframes emblem-helm-gaze {
+  0%, 100% { opacity: .11; transform: scaleY(.83); }
+  11%, 25% { opacity: .96; transform: scale(1.07, 1.68); }
+  37% { opacity: .40; transform: scaleY(1.08); }
+  51% { opacity: .12; transform: scaleY(.89); }
+}
+@keyframes emblem-helm-breath {
+  0%, 11% { opacity: 0; transform: scale(.72); }
+  23% { opacity: .88; transform: translate(6%, 2%) scale(1.68, 1.45); }
+  35% { opacity: .68; transform: translate(17%, 7%) scale(2.48, 1.93); }
+  53%, 100% { opacity: 0; transform: translate(23%, 12%) scale(2.85, 2.18); }
+}
+
+/* Ragnaros Core: a branching fault fills and cools inside the fixed socket.
+   The previous whole-heart transform is not part of the new sequence. */
+.cosmetic-emblem-stack > .fx-emblem-m_combustion-1 { animation: none; }
+.cosmetic-emblem-stack > .fx-ragnaros-core { display: none; }
+:where(:root[data-preview-motion="on"].cosmetic-ready-ragnaros-core body:not(.motion-off)) .cosmetic-emblem-stack > .fx-ragnaros-core {
+  visibility: visible;
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+:where(:root[data-preview-motion="on"].cosmetic-ready-ragnaros-core body:not(.motion-off)) .fx-ragnaros-core-cels {
+  animation: emblem-ragnaros-veins 3.2s -.24s step-end infinite;
+}
+@keyframes emblem-ragnaros-veins {
+  0% { transform: translateY(0); animation-timing-function: steps(47); }
+  97.916667%, 100% { transform: translateY(-6204px); }
+}
+
+/* Lich Sovereign: the rim freezes bottom to top, then a crack cuts down the brow. */
+.fx-emblem-m_coldsnap-1 {
+  mix-blend-mode: screen;
+  transform-origin: 50% 36%;
+  animation: emblem-sovereign-freeze 7.3s ease-in-out infinite;
+}
+.fx-emblem-m_coldsnap-2 {
+  mix-blend-mode: screen;
+  filter: drop-shadow(0 0 .8px #a9e7ff);
+  transform-origin: 41% 44%;
+  animation: emblem-sovereign-fracture 7.3s ease-out infinite;
+}
+@keyframes emblem-sovereign-freeze {
+  0%, 100% { opacity: .16; clip-path: inset(32% 0 0); transform: scaleY(.84); }
+  9% { opacity: .75; }
+  20%, 27% { opacity: 1; clip-path: inset(0); transform: scale(1.04, 1.13); }
+  34% { opacity: .76; clip-path: inset(0); transform: scaleY(1.05); }
+  53% { opacity: .3; clip-path: inset(9% 0 0); transform: scaleY(1); }
+  73% { opacity: .14; clip-path: inset(32% 0 0); transform: scaleY(.84); }
+}
+@keyframes emblem-sovereign-fracture {
+  0%, 21% { opacity: 0; clip-path: inset(33% 69% 0 0); transform: scale(1.12); }
+  28% { opacity: 1; clip-path: inset(0); transform: scale(1.35, 1.30); }
+  37% { opacity: .67; }
+  52%, 100% { opacity: 0; clip-path: inset(0); transform: scale(1.18); }
+}
+
+/* Destroyer Fang: a hot bead swells, hangs, stretches, then drops away. */
+.fx-emblem-m_blackwing-1 {
+  mix-blend-mode: screen;
+  animation: emblem-fang-seam 7s ease-in-out infinite;
+}
+.fx-emblem-m_blackwing-2 {
+  filter: drop-shadow(0 0 .55px #ff6c15);
+  transform-origin: 6% 42%;
+  animation: emblem-fang-drop 7s linear infinite;
+}
+@keyframes emblem-fang-seam {
+  0%, 100% { opacity: .20; }
+  13% { opacity: .97; }
+  23% { opacity: .74; }
+  37% { opacity: .39; }
+  62% { opacity: .19; }
+}
+@keyframes emblem-fang-drop {
+  0%, 7% { opacity: 0; transform: scale(.60); }
+  16% { opacity: .98; transform: translate(1%, 2%) scale(1.75, 1.44); }
+  22% {
+    opacity: 1; transform: translate(1%, 4%) scale(1.42, 2.02);
+    animation-timing-function: cubic-bezier(.57, .04, .84, .75);
+  }
+  33% { opacity: .93; transform: translate(2%, 23%) scale(1.20, 2.10); }
+  45%, 100% { opacity: 0; transform: translate(6%, 45%) scale(.73, 1.15); }
+}
+
+/* Old God Sigil: tentacles wheel inward and the eye shuts, then glances out again. */
+.fx-emblem-m_darkpact-1 {
+  transform-origin: 50% 48%;
+  animation: emblem-sigil-constrict 8.7s ease-in-out infinite;
+}
+.fx-emblem-m_darkpact-2 {
+  transform-origin: 50% 47%;
+  animation: emblem-sigil-blink 8.7s ease-in-out infinite;
+}
+@keyframes emblem-sigil-constrict {
+  0%, 100% { transform: none; }
+  11% { transform: rotate(5deg) scale(1.03); }
+  20%, 24% { transform: rotate(-10deg) scale(.945, .97); }
+  33% { transform: rotate(6deg) scale(1.03); }
+  47% { transform: rotate(-3deg) scale(.985); }
+  66% { transform: none; }
+}
+@keyframes emblem-sigil-blink {
+  0%, 100% { transform: none; }
+  10% { transform: translate(-4%, 1%) scale(.98, 1.03); }
+  17% { transform: translate(-2%, 0) scaleY(.73); }
+  21%, 23% { transform: scaleY(.09); }
+  31%, 38% { transform: translate(4%, -.8%) scale(1, .91); }
+  53% { transform: none; }
+}
+
+/* Sovereign Crown: a broad gilded sweep hands off to one emerald facet. */
+.fx-emblem-m_kings-1 {
+  mix-blend-mode: screen;
+  filter: drop-shadow(0 0 .7px #45e5a5) brightness(1.19);
+  transform-origin: 22% 55%;
+  transform: translate(27.5%, -3.8%);
+  animation: emblem-crown-facet 7.6s ease-in-out infinite;
+}
+.fx-emblem-m_kings-2 {
+  mix-blend-mode: screen;
+  animation: emblem-crown-reflection 7.6s linear infinite;
+}
+@keyframes emblem-crown-facet {
+  0%, 12%, 48%, 100% { opacity: 0; transform: translate(27.5%, -3.8%) scale(1.03); }
+  22% { opacity: .96; transform: translate(27.5%, -3.8%) scale(1.75); }
+  33% { opacity: .62; transform: translate(27.5%, -3.8%) scale(1.48); }
+}
+@keyframes emblem-crown-reflection {
+  0%, 100% { opacity: 0; clip-path: polygon(-25% 0, 3% 0, 27% 100%, -1% 100%); }
+  9% { opacity: .90; }
+  28% { opacity: .86; clip-path: polygon(68% 0, 96% 0, 120% 100%, 92% 100%); }
+  40%, 83% { opacity: 0; clip-path: polygon(104% 0, 132% 0, 156% 100%, 128% 100%); }
+}
+
+/* Eternal Ankh: bright leaves climb the stem; the topmost leaf unfurls and bows. */
+.fx-emblem-m_reincarn-1 {
+  mix-blend-mode: screen;
+  transform-origin: 47% 92%;
+  animation: emblem-ankh-green 8.5s ease-in-out infinite;
+}
+.fx-emblem-m_reincarn-2 {
+  transform-origin: 39% 42%;
+  animation: emblem-ankh-unfurl 8.5s ease-in-out infinite;
+}
+@keyframes emblem-ankh-green {
+  0%, 100% { opacity: .11; clip-path: inset(70% 0 0); transform: none; }
+  10% { opacity: .84; }
+  24% { opacity: .97; clip-path: inset(0); transform: skewX(-8deg) scale(1.19, 1); }
+  41% { opacity: .63; clip-path: inset(0); transform: skewX(5deg) scale(1.075, 1); }
+  60% { opacity: .18; clip-path: inset(0); transform: none; }
+  72% { opacity: .11; clip-path: inset(70% 0 0); }
+}
+@keyframes emblem-ankh-unfurl {
+  0%, 100% { transform: rotate(26deg) scale(.51, .72); filter: none; }
+  15% { transform: rotate(-17deg) scale(1.37, 1.25); filter: brightness(1.25); }
+  28% { transform: rotate(9deg) scale(1.15, .95); filter: brightness(1.11); }
+  44% { transform: rotate(-6deg) scale(1.08, 1.02); filter: none; }
+  62% { transform: none; }
+  81% { transform: rotate(26deg) scale(.51, .72); }
+}
+
+/* Algalon Astrolabe: the metalwork turns around its fixed, briefly luminous star. */
+.fx-emblem-m_celestial-1 {
+  transform-origin: 50% 46.7%;
+  animation: emblem-astrolabe-orbit 8.6s linear infinite;
+}
+.fx-emblem-m_celestial-2 {
+  mix-blend-mode: screen;
+  filter: drop-shadow(0 0 .75px #6fc8fd);
+  transform-origin: 50% 46.7%;
+  animation: emblem-astrolabe-star 8.6s ease-in-out infinite;
+}
+@keyframes emblem-astrolabe-orbit {
+  from { transform: rotate(0); }
+  to { transform: rotate(1turn); }
+}
+@keyframes emblem-astrolabe-star {
+  0%, 100% { opacity: .15; transform: scale(.94); }
+  17%, 24% { opacity: .82; transform: scale(1.43) rotate(-20deg); }
+  43% { opacity: .22; transform: scale(1.07) rotate(-32deg); }
+  64% { opacity: .40; transform: scale(1.18) rotate(-19deg); }
+}
+
+/* Brutosaur Medallion: keep the stamped coin still; hinge the neck at its seam.
+   The faint seam fill is not the drawing by itself. Both masks stay opaque. */
+.fx-emblem-m_auctioneer-1 { animation: none; opacity: 1; transform: none; }
+.fx-emblem-m_auctioneer-2 {
+  opacity: 1;
+  transform-origin: 48% 37%;
+  animation: emblem-brutosaur-nod 7.9s ease-in-out infinite;
+}
+@keyframes emblem-brutosaur-nod {
+  0%, 100% { transform: none; }
+  9% { transform: rotate(-4deg) skewX(2deg); }
+  20%, 30% { transform: rotate(12deg) skewX(-8deg); }
+  45% { transform: rotate(-3deg) skewX(2deg); }
+  62% { transform: none; }
+}
+
+/* Grand Marshal Crest: separately drawn cloth folds, with two different
+   gust trajectories. The shield and the crossed shafts never move. */
+.cosmetic-emblem-stack > :is(.fx-emblem-m_warlord-1, .fx-emblem-m_warlord-2) { animation: none; }
+.cosmetic-emblem-stack > .fx-grand-marshal-banners { display: none; }
+@supports selector(.cosmetic-emblem-stack:has(> .fx-grand-marshal-banners)) {
+  :where(:root[data-preview-motion="on"].cosmetic-ready-marshal-banners body:not(.motion-off)) .cosmetic-emblem-stack:has(> .fx-grand-marshal-banners) > .fx-emblem-m_warlord-1 {
+    visibility: hidden;
+  }
+  :where(:root[data-preview-motion="on"].cosmetic-ready-marshal-banners body:not(.motion-off)) .cosmetic-emblem-stack > .fx-grand-marshal-banners {
+    visibility: visible;
+    display: block;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  :where(:root[data-preview-motion="on"].cosmetic-ready-marshal-banners body:not(.motion-off)) .fx-grand-marshal-cels {
+    animation: emblem-marshal-cloth 3.2s -.24s step-end infinite;
+  }
+}
+@keyframes emblem-marshal-cloth {
+  0% { transform: translateY(0); animation-timing-function: steps(39); }
+  97.5%, 100% { transform: translateY(-7098px); }
+}
+
+/* Titanforged Relic: two separate latches disengage and snap around a fixed crystal. */
+.fx-emblem-m_titanforge-1 {
+  transform-origin: left center;
+  animation: emblem-relic-west 8s ease-in-out infinite;
+}
+.fx-emblem-m_titanforge-2 {
+  transform-origin: right center;
+  animation: emblem-relic-east 8s ease-in-out infinite;
+}
+@keyframes emblem-relic-west {
+  0%, 100% { transform: none; }
+  8% { transform: translate(-2%, -.65%) scaleX(.95); }
+  15%, 31% { transform: translate(-5%, -2%) scaleX(.885); }
+  41% { transform: translate(.8%, .35%) scaleX(1.015); }
+  53% { transform: none; }
+}
+@keyframes emblem-relic-east {
+  0%, 10%, 100% { transform: none; }
+  14% { transform: translate(2%, .6%) scaleX(.96); }
+  21%, 36% { transform: translate(5%, 2%) scaleX(.885); }
+  46% { transform: translate(-.8%, -.35%) scaleX(1.015); }
+  58% { transform: none; }
+}
+
+/* Optional FX are hidden and structural masks remain in their painted position. */
+@media (prefers-reduced-motion: reduce) {
+  :where(:root:not([data-preview-motion="on"])) .cosmetic-emblem-stack > [class^="fx-emblem-"] { animation: none !important; }
+}
+.motion-off .cosmetic-emblem-stack > [class^="fx-emblem-"] { animation: none !important; }

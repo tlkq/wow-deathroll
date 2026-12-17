@@ -4,6 +4,7 @@
   const {
     WOW_CLASSES, CALLING_CARDS, EMBLEMS, TITLES, FRAMES, ACHIEVEMENTS
   } = window.DR_CATALOG;
+  const ART = window.DR_COSMETIC_ART;
   const ENGINE = window.DR_ENGINE;
   const { PERKS, SCHOOLS, DUOS, SLOTS, TIERS } = ENGINE;
   const PVP_SLOTS = 3;
@@ -43,9 +44,13 @@
   const PREFS_KEY = 'wow_deathroll_prefs_v1';
   const DICE_VERSION = 'finishes1';
   const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const JOIN_DEADLINE_MS = 20000;
 
   const STARTER_EMBLEMS = Object.keys(EMBLEMS).filter((k) => EMBLEMS[k].starter);
   const STARTER_CARDS = Object.keys(CALLING_CARDS).filter((k) => CALLING_CARDS[k].starter);
+  const STARTER_FRAMES = FRAMES.filter((f) => f.starter).map((f) => f.id);
+  // New Preview rewards attached to achievements already present in older saves.
+  const PREVIEW_BORDER_BACKFILLS = { cutpurse: 'rope', openers_edge: 'antler' };
 
   // --- Zero-Dependency MQTT 3.1.1 over WebSocket ---
   class MiniMqtt {
@@ -120,26 +125,71 @@
   }
 
   // --- Web Audio ---
-  let audioCtx = null;
+  let audioCtx = null, effectsBus, hearth, ambienceBus;
   function getAudio() {
     if (!prefs.soundOn) return null;
-    if (!audioCtx) { const C = window.AudioContext || window.webkitAudioContext; if (C) audioCtx = new C(); }
+    if (!audioCtx) {
+      const C = window.AudioContext || window.webkitAudioContext;
+      if (!C) return null;
+      audioCtx = new C();
+      effectsBus = audioCtx.createGain();
+      effectsBus.gain.value = prefs.effects / 100;
+      effectsBus.connect(audioCtx.destination);
+    }
     if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
     return audioCtx;
+  }
+  // A quiet hearth and occasional plucked strings. Build once per page, on demand.
+  function tavernLoop(ctx) {
+    const rate = ctx.sampleRate, buffer = ctx.createBuffer(1, 32 * rate, rate);
+    const data = buffer.getChannelData(0);
+    let low = 0, air = 0, crackle = 0;
+    for (let i = 0; i < data.length; i++) {
+      const noise = Math.random() * 2 - 1;
+      low += .024 * (noise - low);
+      air += .002 * (low - air);
+      if (Math.random() < 4 / rate) crackle = Math.random() * .04;
+      crackle *= .996;
+      data[i] = ((low - air) * .18 + noise * crackle) * Math.min(1, i / 1500, (data.length - i) / 1500);
+    }
+    for (const [start, hz] of [[2,147],[2.45,220],[3,294],[4.5,330],[6,294],[15,196],[15.5,247],[16,294],[18,220],[25,147],[26,220]]) {
+      for (let i = 0; i < rate * 3; i++) {
+        const t = i / rate, a = t * 2 * Math.PI * hz;
+        data[Math.round(start * rate) + i] += .028 * Math.min(1, t * 100) * Math.exp(-2.6 * t)
+          * (Math.sin(a) + .36 * Math.sin(2.002 * a) + .15 * Math.sin(3 * a));
+      }
+    }
+    return buffer;
+  }
+  function syncAudio() {
+    const audible = prefs.soundOn && !document.hidden && prefs.ambience > 0;
+    if (effectsBus) effectsBus.gain.value = prefs.soundOn ? prefs.effects / 100 : 0;
+    if (audible && !hearth) {
+      const ctx = getAudio();
+      if (!ctx) return;
+      hearth = ctx.createBufferSource();
+      hearth.buffer = tavernLoop(ctx);
+      hearth.loop = true;
+      ambienceBus = ctx.createGain();
+      ambienceBus.gain.value = 0;
+      hearth.connect(ambienceBus).connect(ctx.destination);
+      hearth.start();
+    }
+    if (ambienceBus) ambienceBus.gain.setTargetAtTime(audible ? prefs.ambience / 100 : 0, audioCtx.currentTime, .05);
   }
   function playTick(pitch = 420) {
     const ctx = getAudio(); if (!ctx) return;
     const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
     o.type = 'triangle'; o.frequency.setValueAtTime(pitch, t); o.frequency.exponentialRampToValueAtTime(140, t + 0.032);
     g.gain.setValueAtTime(0.05, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.035);
-    o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.038);
+    o.connect(g).connect(effectsBus); o.start(t); o.stop(t + 0.038);
   }
   function playLock(clutch) {
     const ctx = getAudio(); if (!ctx) return;
     const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
     o.type = 'sine'; o.frequency.setValueAtTime(clutch ? 660 : 320, t); o.frequency.exponentialRampToValueAtTime(clutch ? 880 : 210, t + 0.11);
     g.gain.setValueAtTime(0.08, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.13);
-    o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.14);
+    o.connect(g).connect(effectsBus); o.start(t); o.stop(t + 0.14);
   }
   function playFanfare() {
     const ctx = getAudio(); if (!ctx) return;
@@ -147,7 +197,7 @@
       const t = ctx.currentTime + i * 0.075, o = ctx.createOscillator(), g = ctx.createGain();
       o.type = 'triangle'; o.frequency.setValueAtTime(f, t);
       g.gain.setValueAtTime(0.07, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
-      o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.3);
+      o.connect(g).connect(effectsBus); o.start(t); o.stop(t + 0.3);
     });
   }
   function playPerkCue() {
@@ -156,7 +206,7 @@
       const t = ctx.currentTime + i * 0.06, o = ctx.createOscillator(), g = ctx.createGain();
       o.type = 'sine'; o.frequency.setValueAtTime(f, t);
       g.gain.setValueAtTime(0.065, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
-      o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.2);
+      o.connect(g).connect(effectsBus); o.start(t); o.stop(t + 0.2);
     });
   }
   function playVictory(big = false) {
@@ -168,7 +218,7 @@
         const o = ctx.createOscillator(), g = ctx.createGain();
         o.type = 'triangle'; o.frequency.setValueAtTime(hz, t);
         g.gain.setValueAtTime(k ? 0.05 : 0.085, t); g.gain.exponentialRampToValueAtTime(0.001, t + len);
-        o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + len + 0.02);
+        o.connect(g).connect(effectsBus); o.start(t); o.stop(t + len + 0.02);
       });
     });
   }
@@ -180,7 +230,7 @@
       const o = ctx.createOscillator(), g = ctx.createGain();
       o.type = idx === 0 ? 'sawtooth' : 'triangle'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.88, t + 0.65);
       g.gain.setValueAtTime(idx === 0 ? 0.05 : 0.08, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.7);
-      o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.72);
+      o.connect(g).connect(effectsBus); o.start(t); o.stop(t + 0.72);
     });
   }
 
@@ -190,6 +240,17 @@
     catch { return { soundOn: true, theme: null, defaultRule: 'perks', tier: 'normal' }; }
   }
   const prefs = loadPrefs();
+  Object.assign(prefs, {
+    effects: Number.isFinite(prefs.effects) ? Math.min(100, Math.max(0, prefs.effects)) : 100,
+    ambience: Number.isFinite(prefs.ambience) ? Math.min(100, Math.max(0, prefs.ambience)) : 0,
+    haptics: prefs.haptics !== false, turnAlerts: prefs.turnAlerts === true, confirmLeave: prefs.confirmLeave !== false
+  });
+  function unlockAudio() {
+    if (prefs.soundOn) { getAudio(); syncAudio(); }
+  }
+  document.addEventListener('pointerdown', unlockAudio, { once: true });
+  document.addEventListener('keydown', unlockAudio, { once: true });
+  document.addEventListener('visibilitychange', syncAudio);
   const savePrefs = () => { try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch {} };
 
   const STAT_KEYS = [
@@ -220,8 +281,12 @@
     a.unlockedCards = Array.from(new Set([...STARTER_CARDS, ...(a.unlockedCards || []).filter((id) => Boolean(CALLING_CARDS[id]))]));
     a.unlockedEmblems = Array.from(new Set([...STARTER_EMBLEMS, ...(a.unlockedEmblems || []).filter((id) => Boolean(EMBLEMS[id]))]));
     a.unlockedTitles = Array.from(new Set(['none', ...(a.unlockedTitles || []).filter((id) => TITLES.some((t) => t.id === id))]));
-    a.unlockedFrames = Array.from(new Set(['common', ...(a.unlockedFrames || []).filter((id) => FRAMES.some((f) => f.id === id))]));
+    a.unlockedFrames = Array.from(new Set([...STARTER_FRAMES, ...(a.unlockedFrames || []).filter((id) => FRAMES.some((f) => f.id === id))]));
     a.achievements = Array.from(new Set((a.achievements || []).filter((id) => ACHIEVEMENTS.some((x) => x.id === id))));
+    // Add only these new borders, without re-awarding any other rewards or evaluating old stats.
+    for (const [achievement, frame] of Object.entries(PREVIEW_BORDER_BACKFILLS)) {
+      if (a.achievements.includes(achievement)) grantUnlocks(a, { frames: [frame] });
+    }
     a.seenPerks = Array.from(new Set((a.seenPerks || []).filter((id) => Boolean(PERKS[id]))));
     a.perksCast = a.perksCast || 0;
     a.playtester = a.playtester === true;
@@ -265,14 +330,28 @@
     } catch { return {}; }
   }
   let accounts = loadAccounts();
+  const pendingAccountWrites = new Map(), pendingRunWrites = new Map();
+  const localSavePending = (key) => Boolean(key && (pendingAccountWrites.has(key) || pendingRunWrites.has(key)));
+
   // Writes only this tab's character, so a second tab signed in as someone else isn't overwritten.
-  const saveAccounts = (key = ui.activeAcctKey) => {
+  function persistLocalAccount(key, account) {
     try {
       const stored = JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || '{}') || {};
-      if (key && accounts[key]) stored[key] = accounts[key];
+      stored[key] = account;
       localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(stored));
-      cloud?.changed(key);
-    } catch {}
+    } catch {
+      pendingAccountWrites.set(key, account);
+      localWriteChanged(key);
+      return false;
+    }
+    pendingAccountWrites.delete(key);
+    localWriteChanged(key);
+    return true;
+  }
+
+  const saveAccounts = (key = ui.activeAcctKey) => {
+    if (key && accounts[key]) return persistLocalAccount(key, accounts[key]);
+    return false;
   };
 
   function simpleHash(str) {
@@ -298,7 +377,7 @@
       unlockedTitles: ['none'],
       unlockedEmblems: [...STARTER_EMBLEMS],
       unlockedCards: [...STARTER_CARDS],
-      unlockedFrames: ['common'],
+      unlockedFrames: [...STARTER_FRAMES],
       purchased: { cards: [], emblems: [], titles: [], frames: [] },
       achievements: [],
       seenPerks: [],
@@ -314,7 +393,7 @@
     activeAcctKey: sessionStorage.getItem(SESSION_ACCT_KEY) || null,
     myPeerId: sessionStorage.getItem('wow_dr3_pid') || ('p_' + Math.random().toString(36).slice(2, 10)),
     inviteCode: null, inviteBroker: 0,
-    mode: 'online', ruleset: prefs.defaultRule || 'perks',
+    mode: 'online', ruleset: prefs.defaultRule || 'perks', lobbyDice3d: null,
     roomCode: null, brokerIdx: 0, isHost: false, connState: 'idle',
     animating: false, lastRollSeq: 0,
     activeProfileTab: 'cards',
@@ -341,7 +420,7 @@
   resetRoundFlags();
 
   let room = null, mqtt = null, bc = null, rollFrame = null, botTimer = null, joinRetryTimer = null;
-  let pendingChoices = {};
+  let pendingChoices = {}, joinAttempt = null, joinDeadline = null;
   const seenMsgs = new Set();
   const slotsFor = (r = room) => (r && r.slots) ? r.slots : (ui.mode === 'gauntlet' ? SLOTS : PVP_SLOTS);
 
@@ -356,6 +435,7 @@
       const { order } = deviceChars();
       localStorage.setItem(DEVICE_KEY, JSON.stringify({ stay: key || null, order: key ? [key, ...order.filter((k) => k !== key)] : order }));
     } catch {}
+    renderLocalSaveNotice();
   };
   // Who played here last, and whether to walk them straight in. Signing out or switching clears `stay`.
   const DEVICE_KEY = ACCOUNTS_KEY + ':device';
@@ -393,7 +473,13 @@
     inviteLobbyBanner: $('invite-lobby-banner'), inviteLobbyCode: $('invite-lobby-code'),
     lobbyInviteActions: $('lobby-invite-actions'), lobbyDefaultActions: $('lobby-default-actions'),
     btnJoinInvite: $('btn-join-invite'), btnCancelInvite: $('btn-cancel-invite'),
+    joinRecovery: $('join-recovery'), joinRecoveryTitle: $('join-recovery-title'),
+    joinRecoveryStatus: $('join-recovery-status'), joinRecoveryCode: $('join-recovery-code'),
+    btnJoinRetry: $('btn-join-retry'), btnJoinCopy: $('btn-join-copy'), btnJoinBack: $('btn-join-back'),
+    joinCopyStatus: $('join-copy-status'),
     rulePerks: $('rule-perks'), ruleClassic: $('rule-classic'),
+    lobbyDiceStyle: $('lobby-dice-style'), tableDiceStyle: $('table-dice-style'),
+    tableDiceStyleControl: $('table-dice-style-control'), tableDiceStyleStatus: $('table-dice-style-status'),
     btnCreateRoom: $('btn-create-room'), joinForm: $('join-form'), inputJoinCode: $('input-join-code'),
     btnStartGauntlet: $('btn-start-gauntlet'), btnEndRun: $('btn-end-run'), tierPicker: $('tier-picker'), tierBlurb: $('tier-blurb'),
     dailyBoard: $('daily-board'), dailyStreakPill: $('daily-streak-pill'), dailyGauntletSlot: $('daily-gauntlet-slot'), dailyBountiesSlot: $('daily-bounties-slot'),
@@ -415,7 +501,8 @@
     modalDraft: $('modal-draft'), draftTitle: $('draft-title'), draftSub: $('draft-sub'), draftChoices: $('draft-choices'),
     btnCloseDraft: $('btn-close-draft'), btnDraftBack: $('btn-draft-back'), btnSkipDraft: $('btn-skip-draft'), btnRerollDraft: $('btn-reroll-draft'),
     modalLoaded: $('modal-loaded'), loadedTitle: $('loaded-title'), loadedDesc: $('loaded-desc'), loadedOptions: $('loaded-options'),
-    toastStack: $('toast-stack')
+    toastStack: $('toast-stack'),
+    localSaveNotices: [...document.querySelectorAll('[data-local-save-notice]')]
   };
 
   // --- Helpers ---
@@ -459,15 +546,29 @@
 
   // --- Calling Card & Emblem Renderers ---
   function cardBgHtml(card) {
+    const art = ART?.background(card?.id);
+    if (art) return art;
     if (card && card.img) return `<img src="${card.img}" alt="" loading="lazy" decoding="async" />`;
     const b = (card && card.banner) || { bg: 'linear-gradient(115deg,#1d1914,#332a1f)', accent: '#d9a441', icon: 'dice' };
     return `<div class="cc-banner-art" style="background:${b.bg};--accent:${b.accent}"><span class="cc-banner-sigil">${icon(b.icon)}</span></div>`;
   }
 
-  function emblemHtml(emb) {
+  function emblemHtml(emb, id) {
+    const art = ART?.emblem(id);
+    if (art) return art;
     if (emb && emb.img) return `<img src="${emb.img}" alt="" loading="lazy" decoding="async" />`;
     const c = (emb && emb.crest) || { icon: 'dice', color: '#f5d061', metal: 'gold' };
     return `<span class="emb-crest metal-${c.metal}" style="--crest:${c.color}">${icon(c.icon)}</span>`;
+  }
+
+  function titleAttributes(title, baseClass = 'cc-title') {
+    return ART?.titleAttributes(title, baseClass) || `class="${baseClass} title-${title.rarity}${title.id === 'creator' ? ' gm-title' : ''}"`;
+  }
+
+  function frameSwatch(id) {
+    const border = ART?.border(id);
+    if (!border) return `<span class="frame-swatch frame-${id}" aria-hidden="true"></span>`;
+    return `<span class="frame-swatch${ART.borderClasses(id)}" aria-hidden="true"><span class="cosmetic-swatch-stage">${border}</span></span>`;
   }
 
   function renderCallingCard(container, opts) {
@@ -480,7 +581,7 @@
     const showLvl = !opts.rawName && Number.isFinite(opts.level) && opts.level >= 1;
     const isParagon = showLvl && (opts.paragon || 0) > 0;
     const stateClasses = [
-      'calling-card', `frame-${frame}`, opts.card === 'creator' ? 'gm-sky' : '',
+      'calling-card', `frame-${frame}${ART?.borderClasses(frame) || ''}`, opts.card === 'creator' ? 'gm-sky' : '',
       opts.isTurn ? 'is-turn' : '', opts.isDead ? 'is-dead' : '', opts.isWin ? 'is-winner' : ''
     ].filter(Boolean).join(' ');
 
@@ -488,8 +589,9 @@
     container.innerHTML = `
       <div class="cc-bg" aria-hidden="true">${cardBgHtml(card)}</div>
       <div class="cc-scrim" aria-hidden="true"></div>
+      ${ART?.border(frame) || ''}
       <div class="cc-left">
-        <span class="cc-emblem frame-${frame}">${emblemHtml(emb)}</span>
+        <span class="cc-emblem frame-${frame}">${emblemHtml(emb, opts.emblem)}</span>
         <div class="cc-info">
           <div class="cc-name-row">
             <div class="cc-name" style="color:${color}">${escapeHtml(opts.name)}${opts.isMe ? ' (You)' : ''}</div>
@@ -497,7 +599,7 @@
             ${opts.creator ? '<span class="cc-dev" title="Deathroll developer">&lt;DEV&gt;</span>' : ''}
             ${opts.playtester ? `<span class="cc-playtester" title="1-of-1 Playtester badge">${opts.creator ? 'PT' : 'Playtester'}</span>` : ''}
           </div>
-          ${hasTitle ? `<div class="cc-title title-${titleObj.rarity}${titleObj.id === 'creator' ? ' gm-title' : ''}">${escapeHtml(titleObj.label)}</div>` : ''}
+          ${hasTitle ? `<div ${titleAttributes(titleObj)}>${escapeHtml(titleObj.label)}</div>` : ''}
           <div class="cc-sub-row">
             <div class="cc-sub mono-num">${escapeHtml(opts.subtitle || '')}</div>
             ${opts.notesHtml || ''}
@@ -824,13 +926,13 @@
   const dayBefore = (day) => dayShift(day, -1);
   const BOUNTY_POOL = [
     { id: 'win_rounds',        title: 'Win 3 rounds',                           target: 3, gold: 1200, xp: 150, event: 'win' },
-    { id: 'slay_bosses',       title: 'Slay 5 Gauntlet bosses',                 target: 5, gold: 1500, xp: 180, event: 'boss' },
+    { id: 'slay_bosses',       title: 'Slay 5 Gauntlet bosses',                 target: 5, gold: 1500, xp: 180, event: 'boss', modeHint: 'Solo Gauntlet or Daily' },
     { id: 'cast_perks',        title: 'Use 8 active perks',                     target: 8, gold: 1000, xp: 140, event: 'cast' },
     { id: 'survive_low',       title: 'Survive 4 rolls at ceiling 5 or lower',  target: 4, gold: 1400, xp: 160, event: 'low_survive' },
     { id: 'draft_perks',       title: 'Draft 6 perks',                          target: 6, gold: 900,  xp: 120, event: 'draft' },
     { id: 'play_rounds',       title: 'Play 6 rounds',                          target: 6, gold: 1000, xp: 120, event: 'round' },
     { id: 'win_streak_2',      title: 'Reach a 2-win streak',                   target: 2, gold: 1200, xp: 150, event: 'streak' },
-    { id: 'high_wager',        title: 'Win 2 rounds at 500g+ wager',            target: 2, gold: 1600, xp: 180, event: 'high_wager' },
+    { id: 'high_wager',        title: 'Win 2 rounds at 500g+ wager',            target: 2, gold: 1600, xp: 180, event: 'high_wager', modeHint: 'Solo Gauntlet or Online only' },
     { id: 'clutch_rolls',      title: 'Roll a clutch 2 (ceiling 5+)',           target: 1, gold: 1300, xp: 150, event: 'clutch' },
     { id: 'win_holy_shadow',   title: 'Win 2 rounds with a Holy or Shadow perk', target: 2, gold: 1300, xp: 150, event: 'school_hs' },
     { id: 'win_frost_fire',    title: 'Win 2 rounds with a Frost or Fire perk', target: 2, gold: 1300, xp: 150, event: 'school_ff' },
@@ -950,13 +1052,13 @@
     const doneCount = bounties.items.filter((x) => x.done).length;
 
     const tips = ['tip-daily', 'tip-contracts'].filter((id) => $(id) && !$(id).hidden), tip = (id) => tips.includes(id) ? '' : 'hidden';
-    const best = runRec.cleared ? 'Cleared' : runRec.attempts ? `Boss ${runRec.bestStage} of 7` : 'Not played';
+    const best = runRec.cleared ? 'Cleared' : runRec.attempts ? `${runRec.bestStage || 0} of ${daily.stages.length} bosses beaten` : 'Not played';
     el.dailyGauntletSlot.innerHTML = `
       <header class="mode-scene" style="--scene:url('${new URL(CALLING_CARDS.darkmoon.img, location.href)}')">
         <h2>Daily <button type="button" class="tip-btn" aria-label="How the Daily works" aria-expanded="${!tip('tip-daily')}" aria-controls="tip-daily">?</button></h2>
         <p><strong>${escapeHtml(shownMod.name)}</strong> ${escapeHtml(shownMod.desc)}</p>
       </header>
-      <p id="tip-daily" class="tip-text" ${tip('tip-daily')}>Everyone gets the same 7 bosses and perk drafts. No wagers. The first try is free, and a new one starts at midnight Eastern.</p>
+      <p id="tip-daily" class="tip-text" ${tip('tip-daily')}>Everyone gets the same 7 bosses and perk drafts. No wagers. The first try is free, and a new one starts at midnight Eastern. Clear the regular Normal Gauntlet to unlock Hard.</p>
       <dl class="mode-facts">${factsHtml(saved
         ? [['Boss', `${saved.bossNo} of ${saved.run.bosses.length}`], ['Perks', saved.room.players[0].perks.length], ['First clear', formatGold(daily.chest)]]
         : [['Today', best], ['First clear', formatGold(daily.chest)], acct.bountyStreak > 0 ? ['Streak', `${acct.bountyStreak} ${acct.bountyStreak === 1 ? 'day' : 'days'}`] : ['Entry', fee ? formatGold(fee) : 'Free']])}</dl>
@@ -976,12 +1078,12 @@
         <h3>Contracts <button type="button" class="tip-btn" aria-label="How contracts work" aria-expanded="${!tip('tip-contracts')}" aria-controls="tip-contracts">?</button></h3>
         <span>${bounties.bonusClaimed || doneCount === 3 ? 'All done' : `All 3: <strong class="gold-text">+${formatGold(2500 + Math.min(5000, ((acct.bountyStreak || 0) + 1) * 500))}</strong>`}</span>
       </div>
-      <p id="tip-contracts" class="tip-text" ${tip('tip-contracts')}>They count in the Daily, the Gauntlet and online tables, and pay XP too. Finish all 3 each day to build your streak bonus.</p>
+      <p id="tip-contracts" class="tip-text" ${tip('tip-contracts')}>Contracts pay gold and XP. Check the mode on each contract; local tables don’t count. Finish all 3 each day to build your streak bonus.</p>
       ${bounties.items.map((item) => {
         const def = BOUNTY_POOL.find((x) => x.id === item.id) || { title: item.id, gold: 1000, xp: 100 };
         const pct = Math.min(100, Math.round((item.progress / item.target) * 100));
         return `<div class="contract ${item.done ? 'is-done' : ''}" style="--done:${pct}%">
-            <span class="contract-title">${escapeHtml(def.title)}</span>
+            <span class="contract-title">${escapeHtml(def.title)}${def.modeHint ? `<br><small class="muted-xs contract-mode">${escapeHtml(def.modeHint)}</small>` : ''}</span>
             <span class="contract-count">${item.done ? 'Done' : `${item.progress}/${item.target}`}</span>
             <span class="contract-gold">${formatGold(def.gold)}</span>
           </div>`;
@@ -993,7 +1095,7 @@
     el.btnAccount.hidden = !acct;
     if (!acct) return;
     const emb = EMBLEMS[acct.equippedEmblem] || EMBLEMS.die;
-    el.acctPillEmblem.innerHTML = emblemHtml(emb);
+    el.acctPillEmblem.innerHTML = emblemHtml(emb, acct.equippedEmblem);
     if (el.acctPillLvl) {
       el.acctPillLvl.textContent = levelBadgeText(acct.level, acct.paragon);
       el.acctPillLvl.classList.toggle('is-paragon', (acct.paragon || 0) > 0);
@@ -1019,7 +1121,7 @@
       emblem: acct.equippedEmblem, card: acct.equippedCard, frame: acct.equippedFrame,
       level: acct.level || 1, paragon: acct.paragon || 0,
       playtester: acct.playtester, creator: acct.creator,
-      bank: acct.gold, net: 0, perks: [], spentPerks: []
+      bank: acct.gold, presence: true, net: 0, perks: [], spentPerks: []
     };
   }
 
@@ -1029,23 +1131,44 @@
   const runSlot = (run) => (run.isDaily ? 'daily' : 'tier');
   const runKey = (slot, acctKey = ui.activeAcctKey) => `${RUN_KEY}:${acctKey}:${slot}`;
 
+  function persistLocalRun(key, slot, raw) {
+    const pending = pendingRunWrites.get(key) || new Map();
+    try {
+      if (raw === null) localStorage.removeItem(runKey(slot, key));
+      else localStorage.setItem(runKey(slot, key), raw);
+    } catch {
+      pending.set(slot, raw);
+      pendingRunWrites.set(key, pending);
+      localWriteChanged(key);
+      return false;
+    }
+    pending.delete(slot);
+    if (!pending.size) pendingRunWrites.delete(key);
+    localWriteChanged(key);
+    return true;
+  }
+
   function saveRun() {
     const run = ui.gauntletRun;
     if (ui.mode !== 'gauntlet' || !room || !run || run.over || !activeAccount()) return;
-    try {
-      localStorage.setItem(runKey(runSlot(run)), JSON.stringify({
-        tab: TAB_ID, run, stage: ui.gauntletStage, pendingDrafts: ui.pendingDrafts, draftOffer: ui.draftOffer,
-        peek: ui.runPeek, flags: ui.roundFlags, settledSeq: ui.settledSeq, room
-      }));
-      sessionStorage.setItem(OPEN_RUN_KEY, runKey(runSlot(run)));
-      cloud?.changed(ui.activeAcctKey);
-    } catch {}
+    const slot = runSlot(run);
+    persistLocalRun(ui.activeAcctKey, slot, JSON.stringify({
+      tab: TAB_ID, run, stage: ui.gauntletStage, pendingDrafts: ui.pendingDrafts, draftOffer: ui.draftOffer,
+      peek: ui.runPeek, flags: ui.roundFlags, settledSeq: ui.settledSeq, room
+    }));
+    // If only the tab marker fails, the saved run can still be opened from the lobby.
+    try { sessionStorage.setItem(OPEN_RUN_KEY, runKey(slot)); } catch {}
   }
   function forgetRun(slot, acctKey = ui.activeAcctKey) {
-    try { localStorage.removeItem(runKey(slot, acctKey)); cloud?.changed(acctKey); } catch {}
+    if (acctKey) persistLocalRun(acctKey, slot, null);
   }
   function savedRun(slot) {
-    let s; try { s = JSON.parse(localStorage.getItem(runKey(slot)) || 'null'); } catch { return null; }
+    const pending = pendingRunWrites.get(ui.activeAcctKey);
+    let s;
+    try {
+      const raw = pending?.has(slot) ? pending.get(slot) : localStorage.getItem(runKey(slot));
+      s = JSON.parse(raw || 'null');
+    } catch { return null; }
     if (!s || !s.run || !s.room || !s.room.round || !Array.isArray(s.run.bosses) || !s.run.bosses[s.stage]) return null;
     if (!Array.isArray(s.room.players) || s.room.players.length !== 2) return null;
     // A Daily can be finished the day after it started, then it's gone.
@@ -1318,7 +1441,7 @@
       frame: FRAMES.some((f) => f.id === p.frame) ? p.frame : 'common',
       level: cleanInt(p.level, 1, 50, 1), paragon: cleanInt(p.paragon, 0, 9999, 0),
       playtester: p.playtester === true, creator: p.creator === true,
-      bank: cleanInt(p.bank, 0, 1e12, null),
+      bank: cleanInt(p.bank, 0, 1e12, null), presence: p.presence === true,
       net: cleanInt(p.net, -1e12, 1e12, 0),
       perks: cleanPerks(p.perks),
       forged: cleanPerks(p.forged, 64),
@@ -1353,10 +1476,13 @@
     const startMax = cleanInt(o.startMax, 2, MAX_WAGER * 10, 1000);
     return {
       code: sanitizeCode(r.code), hostId, ruleset: r.ruleset === 'classic' ? 'classic' : 'perks',
+      dice3d: typeof r.dice3d === 'boolean' ? r.dice3d : undefined,
       wager: cleanInt(r.wager, 1, MAX_WAGER, 100), mult: r.mult === 1 ? 1 : 10,
       perTurn: cleanInt(r.perTurn, 1, 5, 2), slots: cleanInt(r.slots, 3, SLOTS, PVP_SLOTS), players,
+      waiting: (Array.isArray(r.waiting) ? r.waiting : []).slice(0, MAX_PLAYERS).map(cleanPlayer).filter(Boolean),
+      departedIds: ids(r.departedIds), revision: cleanInt(r.revision, 0, 1e12, 0), closed: r.closed === true,
       round: {
-        id: cleanId(o.id), isDouble: o.isDouble === true,
+        id: cleanId(o.id), isDouble: o.isDouble === true, voided: o.voided === true,
         active: o.active === true, finished: o.finished === true, startMax,
         currentMax: cleanInt(o.currentMax, 1, startMax, startMax),
         potBonusMult: o.potBonusMult === 2 ? 2 : o.potBonusMult === 1.5 ? 1.5 : 1,
@@ -1379,7 +1505,7 @@
       code, hostId: hostPlayer.id, ruleset, wager: 100, mult: 10,
       perTurn: ui.mode === 'gauntlet' ? ENGINE.PER_TURN : 2,
       slots: ui.mode === 'gauntlet' ? SLOTS : PVP_SLOTS,
-      players: [hostPlayer],
+      players: [hostPlayer], waiting: [], departedIds: [],
       round: {
         id: ui.roundId, isDouble: false,
         active: false, finished: false, startMax: 1000, currentMax: 1000,
@@ -1392,15 +1518,25 @@
 
   const stateTopic = (c) => `${TOPIC_PREFIX}/${c}/state`;
   const eventTopic = (c) => `${TOPIC_PREFIX}/${c}/events`;
+  const TURN_PACKETS = new Set(['perk_choice_req', 'perk_choice', 'perk_use', 'roll_req']);
+  const ROUND_PACKETS = new Set([...TURN_PACKETS, 'perk_pick', 'draft_skip']);
+  const PRESENCE_INTERVAL = 8000, PRESENCE_TIMEOUT = 65000;
+  const peerSeen = new Map();
+  let presenceTimer;
 
   function closeTransport() {
     clearInterval(joinRetryTimer); joinRetryTimer = null; clearTimeout(botTimer);
+    clearInterval(presenceTimer); peerSeen.clear();
     pendingChoices = {};
     if (mqtt) { mqtt.close(); mqtt = null; }
     if (bc) { bc.close(); bc = null; }
   }
 
   function sendPacket(kind, payload, retain = false) {
+    if (room && ROUND_PACKETS.has(kind)) {
+      payload = { ...payload, roundId: room.round.id };
+      if (TURN_PACKETS.has(kind)) payload.rollSeq = room.round.rollSeq;
+    }
     const msg = { msgId: ui.myPeerId + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7), kind, from: ui.myPeerId, payload };
     seenMsgs.add(msg.msgId);
     if (seenMsgs.size > 400) seenMsgs.delete(seenMsgs.values().next().value);
@@ -1413,6 +1549,8 @@
 
   function broadcastState() {
     if (!room || ui.mode !== 'online' || !ui.isHost) return;
+    // Older snapshots can arrive after newer ones via the other transport.
+    room.revision = (room.revision || 0) + 1;
     // Keep a copy so the host can refresh without killing the table.
     try { sessionStorage.setItem(HOSTED_ROOM_KEY, JSON.stringify({ acct: ui.activeAcctKey, brokerIdx: ui.brokerIdx, room })); } catch {}
     sendPacket('state', room, true);
@@ -1422,7 +1560,9 @@
   function resumeHostedRoom(code) {
     let saved; try { saved = JSON.parse(sessionStorage.getItem(HOSTED_ROOM_KEY) || 'null'); } catch { return false; }
     const restored = saved && cleanRoom(saved.room);
-    if (!restored || restored.code !== code || restored.hostId !== ui.myPeerId || saved.acct !== ui.activeAcctKey || !activeAccount()) return false;
+    if (!restored || restored.closed || restored.code !== code || restored.hostId !== ui.myPeerId || saved.acct !== ui.activeAcctKey || !activeAccount()) return false;
+    const host = restored.players.find((p) => p.id === ui.myPeerId);
+    if (host) host.presence = true;
     room = restored; ui.mode = 'online'; ui.roomCode = code; ui.isHost = true; ui.inviteCode = null;
     ui.ruleset = room.ruleset; ui.roundId = room.round.id;
     showTableView();
@@ -1467,14 +1607,91 @@
       const tryJoin = () => {
         if (ui.mode !== 'online' || ui.isHost) { clearInterval(joinRetryTimer); return; }
         const seated = room && room.players.some((p) => p.id === ui.myPeerId);
-        const full = room && room.players.length >= MAX_PLAYERS;
-        if (seated || full || attempts >= 8) { clearInterval(joinRetryTimer); return; }
+        const queued = room && room.waiting.some((p) => p.id === ui.myPeerId);
+        if (seated || queued || attempts >= 8) { clearInterval(joinRetryTimer); return; }
         attempts++;
         sendPacket('join', myPlayerDescriptor());
       };
       setTimeout(tryJoin, 150);
       joinRetryTimer = setInterval(tryJoin, 2400);
     }
+    watchOnlinePresence();
+  }
+
+  // Reloads retain the peer ID. Unlike explicit Leave, a lost tab/connection
+  // gets a grace period to return without disturbing the round.
+  function watchOnlinePresence() {
+    const opened = performance.now();
+    let lastTick = opened, graceUntil = opened;
+    presenceTimer = setInterval(() => {
+      if (!room) return;
+      const now = performance.now();
+      // After a suspended/background tab wakes, give live peers time to check in.
+      if (now - lastTick > PRESENCE_INTERVAL * 2) graceUntil = now + PRESENCE_INTERVAL * 2;
+      lastTick = now;
+      const me = room.players.find((p) => p.id === ui.myPeerId) || room.waiting.find((p) => p.id === ui.myPeerId);
+      if (me) sendPacket('presence', {});
+      if (now < graceUntil) return;
+      const gone = (p) => p?.presence && now - (peerSeen.get(p.id) ?? opened) >= PRESENCE_TIMEOUT;
+      if (ui.isHost) {
+        const stale = [...room.players, ...room.waiting].filter((p) => p.id !== ui.myPeerId && !room.departedIds.includes(p.id) && gone(p));
+        if (stale.length) removeOnlinePlayers(stale.map((p) => p.id), true);
+      } else if (gone(room.players.find((p) => p.id === room.hostId))) {
+        closeOnlineTable('The host stopped responding. Any unfinished wager was voided.');
+      }
+    }, PRESENCE_INTERVAL);
+  }
+
+  function clearRoundPrompts() {
+    [el.modalDraft, el.modalLoaded].forEach((modal) => { if (modal.open) modal.close(); });
+    ui.draftOffer = null;
+    closePerkTooltip();
+  }
+
+  function closeOnlineTable(message) {
+    clearRoundPrompts();
+    ui.inviteCode = null;
+    showLobbyView();
+    showToast('Online table', 'Table closed', message);
+  }
+
+  function nextOnlinePlayers() {
+    const seated = room.players.filter((p) => !room.departedIds.includes(p.id));
+    return seated.concat(room.waiting.slice(0, MAX_PLAYERS - seated.length));
+  }
+
+  function fillNextOnlineSeats() {
+    const seated = room.players.length - room.departedIds.length;
+    const next = nextOnlinePlayers();
+    room.waiting.splice(0, next.length - seated).forEach((p) => appendLog('system', `${styledName(p)} sat down for the next round.`));
+    room.players = next;
+    room.departedIds = [];
+  }
+
+  function removeOnlinePlayers(ids, disconnected = false) {
+    const drop = new Set(ids);
+    const seats = room.players.filter((p) => drop.has(p.id) && !room.departedIds.includes(p.id));
+    const waiting = room.waiting.filter((p) => !drop.has(p.id));
+    if (!seats.length && waiting.length === room.waiting.length) return;
+    room.waiting = waiting;
+    ids.forEach((id) => { delete pendingChoices[id]; peerSeen.delete(id); });
+    seats.forEach((p) => appendLog('system', `${styledName(p)} ${disconnected ? 'disconnected' : 'left the table'}.`));
+    room.departedIds.push(...seats.map((p) => p.id));
+
+    if (seats.length && room.round.active && !room.round.finished) {
+      flushRoll(); // preserve an already accepted action, but never settle this unfinished wager
+      clearRoundPrompts();
+      startNewRound(null, false, false, true);
+      return;
+    }
+    if (seats.length && !room.round.finished) {
+      fillNextOnlineSeats();
+      room.round.draftedIds = room.round.draftedIds.filter((id) => !drop.has(id));
+      room.round.turnIndex = 0;
+      if (room.wager > wagerLimit()) { startNewRound(null, false); offerRoundDraft(); return; }
+    }
+    // A finished round must retain all original seats until Rematch.
+    broadcastState(); renderTable(); offerRoundDraft();
   }
 
   // --- Rounds (the rules themselves live in engine.js) ---
@@ -1484,18 +1701,41 @@
     return Math.round(base * (room.round.potBonusMult || 1));
   }
 
+  const onlineBank = (p) => p.id === ui.myPeerId ? activeAccount()?.gold ?? p.bank : p.bank;
+
   // Highest wager every seat can actually cover (a loser pays each winner).
-  function wagerLimit() {
+  function wagerLimit(players = room?.players) {
     if (!room || ui.mode === 'gauntlet') return MAX_WAGER;
     const acct = activeAccount();
-    const banks = ui.mode === 'local' ? [acct ? acct.gold : 0] : room.players.map((p) => p.bank).filter(Number.isFinite);
+    const banks = ui.mode === 'local' ? [acct ? acct.gold : 0] : players.map(onlineBank).filter(Number.isFinite);
     if (!banks.length) return MAX_WAGER;
-    const payouts = Math.max(1, room.players.length - 1);
+    const payouts = Math.max(1, players.length - 1);
     return Math.min(MAX_WAGER, Math.max(MIN_WAGER_LIMIT, Math.floor(Math.min(...banks) / payouts)));
   }
   const roundLocked = () => ui.animating || (room.round.active && !room.round.finished);
 
-  function startNewRound(wagerOverride = null, announce = true, isDouble = false) {
+  // The room chooses presentation only. Motion and renderer support are local.
+  const preferredDice3d = () => ui.mode === 'online' && typeof room?.dice3d === 'boolean' ? room.dice3d : personalDice3d();
+  const lobbyDice3d = () => ui.lobbyDice3d ?? personalDice3d();
+  const diceStyleValue = (animated) => animated ? 'animated' : 'classic';
+  const canEditTableDiceStyle = () => Boolean(room && ui.mode === 'online' && ui.isHost && !room.closed && !roundLocked());
+
+  function renderLobbyDiceStyle() {
+    el.lobbyDiceStyle.value = diceStyleValue(lobbyDice3d());
+  }
+
+  function renderTableDiceStyle() {
+    const online = ui.mode === 'online';
+    el.tableDiceStyleControl.hidden = !online || !ui.isHost;
+    el.tableDiceStyle.disabled = !canEditTableDiceStyle();
+    const shared = online && typeof room.dice3d === 'boolean';
+    el.tableDiceStyle.value = shared ? diceStyleValue(room.dice3d) : '';
+    el.tableDiceStyleStatus.hidden = !shared;
+    const label = room.dice3d ? '3D dice' : 'Numbers';
+    if (el.tableDiceStyleStatus.textContent !== label) el.tableDiceStyleStatus.textContent = label;
+  }
+
+  function startNewRound(wagerOverride = null, announce = true, isDouble = false, voided = false) {
     if (!room) return;
     clearTimeout(botTimer);
     pendingChoices = {};
@@ -1503,6 +1743,8 @@
     // Changing the wager before anyone rolls is still the same round, so finished drafts and offers stay put.
     const fresh = room.round.active || room.round.finished;
     const keptDrafts = fresh ? [] : (room.round.draftedIds || []);
+    if (fresh) $('roll-announcement').textContent = '';
+    if (ui.mode === 'online' && fresh) fillNextOnlineSeats();
     ui.roundId = fresh ? newRoundId() : room.round.id;
     resetRoundFlags();
     const asked = Math.max(1, Math.floor(wagerOverride !== null ? wagerOverride : room.wager));
@@ -1512,13 +1754,15 @@
     room.players.forEach(ENGINE.resetPlayer);
     ui.localDrafts = {};
     room.round = {
-      id: ui.roundId, isDouble,
+      id: ui.roundId, isDouble, voided,
       active: false, finished: false, startMax, currentMax: startMax,
       potBonusMult: 1, rollCount: 0,
       begun: false, prevMax: 0, doom: 0, doomDeep: false, lastCast: null, heroismIds: [], draftedIds: keptDrafts,
       turnIndex: 0, rollSeq: room.round.rollSeq, lastRoll: null, loserId: null, winnerIds: []
     };
-    if (announce) appendLog('system', `New round — ${formatGold(room.wager)} wager (Pot ${formatGold(computePot())}), start 1–${formatNum(startMax)}.`);
+    if (voided) appendLog('system', 'Round voided. No wager was paid.');
+    if (announce) appendLog('system', room.practice ? `New practice round (no wager), start 1–${formatNum(startMax)}.`
+      : `New round — ${formatGold(room.wager)} wager (Pot ${formatGold(computePot())}), start 1–${formatNum(startMax)}.`);
     broadcastState(); renderTable();
     if (fresh) offerRoundDraft();
   }
@@ -1548,11 +1792,12 @@
   function offerRoundDraft() {
     if (!draftsOpen() || ui.animating || hasDrafted(ui.myPeerId) || !getMySeat()) return;
     if (ui.draftPrompted === room.round.id) return;
-    ui.draftPrompted = room.round.id;
+    const id = ui.draftPrompted = room.round.id;
     // Let the last round's result be seen before covering it with the draft.
     const open = () => {
+      if (room?.round.id !== id || !draftsOpen() || !getMySeat() || hasDrafted(ui.myPeerId)) return;
       if (!el.outcome.hidden) { setTimeout(open, 200); return; }
-      if (draftsOpen() && !hasDrafted(ui.myPeerId) && !el.modalDraft.open) openPerkDraft();
+      if (!el.modalDraft.open) openPerkDraft();
     };
     setTimeout(open, 350);
   }
@@ -1570,6 +1815,13 @@
   function perkAvailability(player, perkId) {
     if (draftPending() && PERKS[perkId].kind === 'active') return { usable: false, label: 'Draft first' };
     const a = ENGINE.availability(room, player, perkId);
+    if (a.usable && ui.mode === 'online' && (perkId === 'bloodlust' || (perkId === 'mirror_image' && room.round.lastCast === 'bloodlust'))) {
+      // The existing floor is for base casual stakes, not for doubling a live wager.
+      const liability = 2 * room.wager * (room.players.length - 1);
+      if (room.players.some((p) => !Number.isFinite(onlineBank(p)) || onlineBank(p) < liability)) {
+        return { usable: false, label: 'Table can’t cover double' };
+      }
+    }
     return a.usable && (ui.animating || (ui.mode === 'online' && waitingOnDrafts().blocked)) ? { usable: false, label: a.label } : a;
   }
 
@@ -1650,6 +1902,13 @@
     }
   }
 
+  function lockOnlineChoice() {
+    if (ui.mode !== 'online' || room.round.active) return;
+    // Revealing a choice is the first game action, even before a die is selected.
+    room.round.active = true;
+    broadcastState(); renderTable();
+  }
+
   function useActivePerk(actorId, perkId) {
     if (!room || room.round.finished || room.players.length < 2) return;
     if (ui.mode === 'online' && waitingOnDrafts().blocked) return;
@@ -1662,6 +1921,7 @@
       const kept = ui.mode === 'gauntlet' && ui.runPeek && ui.runPeek.key === peekKey ? ui.runPeek : null;
       const { max, dice } = kept || ENGINE.choiceDice(room, perkId, secureRandomInt);
       ui.runPeek = { key: peekKey, max, dice }; saveRun();
+      lockOnlineChoice();
       showChoiceDialog(perkId, max, dice, (idx, v) => {
         recordActivePerkCast(actor.id, perkId);
         const finalVal = (perkId === 'far_sight' && idx === -1) ? secureRandomInt(max) : v;
@@ -1679,19 +1939,38 @@
       if (ui.isHost) return;
       const incoming = cleanRoom(msg.payload);
       if (!incoming || incoming.code !== ui.roomCode || msg.from !== (room ? room.hostId : incoming.hostId)) return;
-      {
-        const prev = room; room = incoming;
-        // Arriving mid-game: show the table as it stands instead of replaying (and re-paying) the last roll.
-        if (!prev) { ui.roundId = room.round.id; resetRoundFlags(); ui.lastRollSeq = room.round.rollSeq; }
-        closeLateDraft();
-        if (!prev && !room.players.some((p) => p.id === ui.myPeerId) && room.players.length < MAX_PLAYERS) {
-          sendPacket('join', myPlayerDescriptor());
-        }
-        applyStateUpdate(room);
-        offerRoundDraft();
+      peerSeen.set(msg.from, performance.now());
+      if (room && incoming.revision && incoming.revision <= room.revision) return;
+      const prev = room; room = incoming;
+      // Arriving mid-game: show the table as it stands instead of replaying a roll.
+      if (!prev) { ui.roundId = room.round.id; resetRoundFlags(); ui.lastRollSeq = room.round.rollSeq; }
+      if (prev && prev.round.id !== room.round.id) {
+        clearRoundPrompts();
+        if (room.round.voided) appendLog('system', 'Round voided. No wager was paid.');
       }
+      if (room.closed) {
+        if (prev && room.round.finished) applyStateUpdate(room);
+        closeOnlineTable('The host closed this table. Any unfinished wager was voided.');
+        return;
+      }
+      closeLateDraft();
+      if (!prev && !getMySeat() && !room.waiting.some((p) => p.id === ui.myPeerId)) sendPacket('join', myPlayerDescriptor());
+      if (!prev || prev.dice3d !== room.dice3d) syncDicePresentation();
+      applyStateUpdate(room);
+      offerRoundDraft();
       return;
     }
+    if (room && (msg.from === room.hostId || (ui.isHost && [...room.players, ...room.waiting].some((p) => p.id === msg.from)))) {
+      peerSeen.set(msg.from, performance.now());
+    }
+    if (msg.kind === 'presence') return;
+    if (msg.kind === 'leave' && !ui.isHost && room && msg.from === room.hostId) {
+      closeOnlineTable('The host closed this table. Any unfinished wager was voided.');
+      return;
+    }
+    if (ROUND_PACKETS.has(msg.kind) && (!room ||
+      (msg.payload?.roundId !== undefined && msg.payload.roundId !== room.round.id) ||
+      (TURN_PACKETS.has(msg.kind) && msg.payload?.rollSeq !== undefined && msg.payload.rollSeq !== room.round.rollSeq))) return;
     if (msg.kind === 'perk_choice') {
       if (ui.isHost || !room || msg.from !== room.hostId) return;
       const { to, perkId, max, dice } = msg.payload || {};
@@ -1716,23 +1995,36 @@
 
     if (msg.kind === 'join' || msg.kind === 'profile_sync') {
       const p = cleanPlayer(msg.payload); if (!p || p.id !== msg.from) return;
-      const existing = room.players.find((x) => x.id === p.id);
+      const existing = room.players.find((x) => x.id === p.id) || room.waiting.find((x) => x.id === p.id);
       if (existing) {
         existing.name = p.name; existing.cls = p.cls; existing.title = p.title;
         existing.emblem = p.emblem; existing.card = p.card; existing.frame = p.frame;
         existing.level = p.level; existing.paragon = p.paragon;
         existing.playtester = p.playtester; existing.creator = p.creator; existing.bank = p.bank;
-        if (p.perks.length && !room.round.active) existing.perks = p.perks.slice(0, slotsFor(room));
-      } else if (room.players.length < MAX_PLAYERS && msg.kind === 'join') {
-        room.players.push({ ...p, net: 0, perks: [], spentPerks: [], forged: [], extra: [], fx: {} });
-        appendLog('system', `${styledName(p)} joined (${room.players.length}/${MAX_PLAYERS}).`);
-        if (!room.round.active && room.wager > wagerLimit()) { startNewRound(null, false); offerRoundDraft(); return; }
+        existing.presence = p.presence;
+        if (msg.kind === 'join') room.departedIds = room.departedIds.filter((id) => id !== p.id);
+        if (p.perks.length && !room.round.active && !room.round.finished) existing.perks = p.perks.slice(0, slotsFor(room));
+        peerSeen.set(p.id, performance.now());
+      } else if (msg.kind === 'join') {
+        // The engine's players array is the round's roster until it ends. Its order
+        // controls turns, targets and payouts, so never add a live or settled seat.
+        const joiner = { ...p, net: 0, perks: [], spentPerks: [], forged: [], extra: [], fx: {} };
+        if (!room.round.active && !room.round.finished && room.players.length < MAX_PLAYERS) {
+          peerSeen.set(p.id, performance.now());
+          room.players.push(joiner);
+          appendLog('system', `${styledName(p)} joined (${room.players.length}/${MAX_PLAYERS}).`);
+          if (room.wager > wagerLimit()) { startNewRound(null, false); offerRoundDraft(); return; }
+        } else if (room.waiting.length < MAX_PLAYERS) {
+          peerSeen.set(p.id, performance.now());
+          room.waiting.push(joiner);
+          appendLog('system', `${styledName(p)} is waiting for a seat next round.`);
+        }
       }
       broadcastState(); renderTable(); offerRoundDraft();
       return;
     }
     if (msg.kind === 'bank') {
-      const p = room.players.find((x) => x.id === msg.from);
+      const p = room.players.find((x) => x.id === msg.from) || room.waiting.find((x) => x.id === msg.from);
       const bank = cleanInt(msg.payload && msg.payload.gold, 0, 1e12, null);
       if (p && bank !== null && p.bank !== bank) { p.bank = bank; broadcastState(); renderControlsOnly(); }
       return;
@@ -1740,9 +2032,9 @@
     if (msg.kind === 'perk_pick') {
       const p = room.players.find((x) => x.id === msg.from);
       const { perkId, replaceIndex } = msg.payload || {};
+      if (room.round.active && !room.round.finished) return;
       const maxSlots = slotsFor(room);
       if (!room.round.draftedIds) room.round.draftedIds = [];
-      if (room.round.active && !room.round.finished) return;
       if (!p || room.round.draftedIds.includes(p.id)) return;
       if (has(PERKS, perkId) && !p.perks.includes(perkId)) {
         if (Number.isInteger(replaceIndex) && replaceIndex >= 0 && replaceIndex < p.perks.length) {
@@ -1774,6 +2066,7 @@
       const reuse = cur && cur.roundId === room.round.id && cur.rollSeq === room.round.rollSeq && cur.perkId === perkId;
       const offer = reuse ? cur : { roundId: room.round.id, rollSeq: room.round.rollSeq, perkId, ...ENGINE.choiceDice(room, perkId, secureRandomInt) };
       pendingChoices[msg.from] = offer;
+      lockOnlineChoice();
       sendPacket('perk_choice', { to: msg.from, perkId, max: offer.max, dice: offer.dice });
       return;
     }
@@ -1795,17 +2088,7 @@
       return;
     }
     if (msg.kind === 'roll_req') { rollForActor(msg.from); return; }
-    if (msg.kind === 'leave') {
-      const idx = room.players.findIndex((x) => x.id === msg.from);
-      if (idx !== -1 && msg.from !== ui.myPeerId) {
-        const [rem] = room.players.splice(idx, 1);
-        delete pendingChoices[msg.from];
-        room.round.draftedIds = (room.round.draftedIds || []).filter((id) => id !== msg.from); // a returning player starts over
-        appendLog('system', `${styledName(rem)} left the table.`);
-        if (room.round.turnIndex >= room.players.length) room.round.turnIndex = 0;
-        broadcastState(); renderTable();
-      }
-    }
+    if (msg.kind === 'leave' && msg.from !== ui.myPeerId) removeOnlinePlayers([msg.from]);
   }
 
   function applyClientRollSideEffects(lr) {
@@ -1867,22 +2150,97 @@
 
   // --- 3D dice (dice.js) ---
   // The engine decides every roll first. The dice only act it out, and the plain number roll stays as the fallback.
-  const dice = { on: false, r: null, down: null, gesture: null, peeking: false, max: 2, landedAt: 0, swap: null, tapAt: 0, loading: false };
+  const dice = { on: false, r: null, down: null, gesture: null, peeking: false, max: 2, landedAt: 0, swap: null, tapAt: 0, loading: false, unavailable: false };
+
+  const osMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const MOTION_KEY = IS_PREVIEW ? 'wow_deathroll_preview_motion_v1' : 'wow_deathroll_motion_v1';
+  const MOTION_NOTICE_KEY = IS_PREVIEW ? 'wow_deathroll_preview_motion_notice_v1' : 'wow_deathroll_motion_notice_v1';
+  const DICE_STYLE_KEY = IS_PREVIEW ? 'wow_deathroll_preview_dice_style_v1' : 'wow_deathroll_dice_style_v1';
+  const legacyDiceStyle = prefs.dice === false ? 'classic' : 'animated';
+  const validDiceStyle = (style) => style === 'animated' || style === 'classic' ? style : legacyDiceStyle;
+  const validMotionMode = (mode) => mode === 'on' || mode === 'off' ? mode : 'device';
+  let motionMode = 'device', motionNoticeSeen = false, diceStyle = legacyDiceStyle;
+  try {
+    motionMode = validMotionMode(localStorage.getItem(MOTION_KEY));
+    diceStyle = validDiceStyle(localStorage.getItem(DICE_STYLE_KEY));
+    motionNoticeSeen = localStorage.getItem(MOTION_NOTICE_KEY) === '1';
+  } catch {}
+  const motionPaused = () => motionMode === 'off' || (motionMode === 'device' && osMotion.matches);
+  function personalDice3d() { return diceStyle === 'animated'; }
+  const wants3DDice = () => !motionPaused() && (typeof preferredDice3d === 'function' ? preferredDice3d() : personalDice3d());
+
+  function motionDescription() {
+    if (motionMode === 'on') return 'Card and roll effects are on, even if your device reduces motion.';
+    if (motionMode === 'off') return 'Cards stay still and rolls show the result immediately.';
+    return osMotion.matches ? 'Your device has Reduce Motion on, so card and roll effects are paused.'
+      : 'Following your device’s Reduce Motion setting. Card and roll effects are on.';
+  }
+  function diceStyleDescription() {
+    const online = ui.mode === 'online' && !el.viewTable.hidden && typeof room?.dice3d === 'boolean';
+    const style = online ? `This table uses ${room.dice3d ? 'Animated 3D' : 'Classic numbers'}.`
+      : 'Used in solo and pass-and-play, and as your default when you host. The host chooses the shared style online.';
+    if (motionPaused()) return style + ' Your Motion setting shows the result immediately on this device.';
+    return wants3DDice() && dice.unavailable ? style + ' 3D is unavailable on this device, so rolls use numbers.' : style;
+  }
+  function updateDiceStyleControls() {
+    const select = $('preview-dice-style');
+    if (select) {
+      select.value = diceStyle;
+      $('dice-style-detail').textContent = diceStyleDescription();
+    }
+  }
+  function syncDicePresentation() {
+    if (!wants3DDice()) {
+      if (dice.on || (motionPaused() && pendingRoll)) setDice(false);
+    } else if (!el.viewTable.hidden) loadDice();
+    updateDiceStyleControls();
+  }
+
+  function maybeShowMotionNotice() {
+    const notice = $('motion-notice');
+    if (el.viewLobby.hidden || ui.inviteCode || motionMode !== 'device' || !osMotion.matches) {
+      notice.hidden = true;
+      return;
+    }
+    if (motionNoticeSeen) return;
+    notice.hidden = false;
+    motionNoticeSeen = true;
+    try { localStorage.setItem(MOTION_NOTICE_KEY, '1'); } catch {}
+  }
+
+  function applyMotionPreference() {
+    const paused = motionPaused();
+    document.documentElement.dataset.previewMotion = paused ? 'off' : 'on';
+    document.body.classList.toggle('motion-off', paused);
+    syncDicePresentation();
+    const select = $('preview-motion');
+    if (select) {
+      select.value = motionMode;
+      $('preview-motion-detail').textContent = motionDescription();
+    }
+    maybeShowMotionNotice();
+  }
 
   function loadDice() {
-    if (dice.loading || dice.on || prefs.dice === false) return;
+    if (dice.loading || dice.on || dice.unavailable || !wants3DDice()) return;
+    if (dice.r) { setDice(true); return; }
     dice.loading = true;
     const s = document.createElement('script');
     s.src = `dice.js?v=${DICE_VERSION}`;
     s.onload = async () => {
       try { await Promise.race([document.fonts.load('900 40px Cinzel'), new Promise((ok) => setTimeout(ok, 1500))]); } catch {}
-      if (prefs.dice === false || dice.r) { dice.loading = false; return; }
+      if (dice.r || !wants3DDice()) { dice.loading = false; return; }
       try {
         dice.r = window.DR_DICE.createRoller(el.diceCanvas, {
           onKnock: (power) => playKnock(power, power > 1.2), onRattle: () => playKnock(0.2, false),
           onPeek: () => { if (dice.peeking) renderControlsOnly(); }, onSlow: () => { if (!navigator.webdriver) setDice(false); }
         });
-      } catch { dice.loading = false; return; } // no WebGL here: keep the number roll
+      } catch { // no WebGL here: keep the number roll
+        dice.loading = false;
+        dice.unavailable = true;
+        updateDiceStyleControls();
+        return;
+      }
       dice.r.setLook(...DR_TABLE.equipped(activeAccount()));
       dice.loading = false; setDice(true);
     };
@@ -1891,7 +2249,7 @@
   }
   function setDice(on) {
     flushRoll();
-    dice.on = on && Boolean(dice.r); dice.down = dice.gesture = null; dice.peeking = false;
+    dice.on = on && Boolean(dice.r) && wants3DDice(); dice.down = dice.gesture = null; dice.peeking = false;
     el.stage.classList.toggle('has-dice', dice.on); el.stage.classList.remove('show-number');
     if (room) renderTable();
   }
@@ -1901,11 +2259,11 @@
     for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (hollow ? 520 : 260));
     const n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
     n.buffer = buf; f.type = 'bandpass'; f.frequency.value = hollow ? 240 : 900 + Math.random() * 700; g.gain.value = Math.min(1, power) * (hollow ? 0.9 : 0.4);
-    n.connect(f).connect(g).connect(ctx.destination); n.start(t);
+    n.connect(f).connect(g).connect(effectsBus); n.start(t);
     const o = ctx.createOscillator(), og = ctx.createGain();
     o.frequency.setValueAtTime(hollow ? 110 : 190, t); o.frequency.exponentialRampToValueAtTime(55, t + 0.09);
     og.gain.setValueAtTime(0.14 * Math.min(1, power), t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
-    o.connect(og).connect(ctx.destination); o.start(t); o.stop(t + 0.12);
+    o.connect(og).connect(effectsBus); o.start(t); o.stop(t + 0.12);
   }
 
   // Put the die for the next roll on the table, once the last result has had a moment.
@@ -1979,6 +2337,19 @@
   }
 
   let pendingRoll = null, rollFallback = null;
+  osMotion.addEventListener('change', applyMotionPreference);
+  window.addEventListener('storage', (e) => {
+    if (e.key === MOTION_KEY) {
+      motionMode = validMotionMode(e.newValue);
+      applyMotionPreference();
+    } else if (e.key === DICE_STYLE_KEY) {
+      diceStyle = validDiceStyle(e.newValue);
+      syncDicePresentation();
+      if (typeof renderLobbyDiceStyle === 'function') renderLobbyDiceStyle();
+    } else if (e.key === MOTION_NOTICE_KEY && e.newValue === '1') {
+      motionNoticeSeen = true;
+    }
+  });
   // Finish any roll still animating right now, so its result is never dropped.
   function flushRoll() { if (pendingRoll) pendingRoll(); }
 
@@ -1995,22 +2366,28 @@
   function animateRoll(lr, liveRoom) {
     flushRoll();
     const snapshot = JSON.parse(JSON.stringify(liveRoom)); // the host mutates its room in place
-    ui.animating = true; ui.rollingMax = lr.max; pendingRoll = finish; renderControlsOnly();
+    const calm = motionPaused();
+    ui.animating = true; ui.rollingMax = lr.max; pendingRoll = finish;
+    if (!calm) renderControlsOnly();
     const duration = rollDurationMs(lr.max);
     const lowTension = lr.max <= 10;
     const start = performance.now(); let lastTick = 0; let lastShown = null;
     el.rollNumber.classList.remove('is-dead', 'is-clutch', 'is-impact');
-    el.rollNumber.classList.add('is-rolling');
+    if (!calm) el.rollNumber.classList.add('is-rolling');
 
     function finish() {
       if (pendingRoll !== finish) return;
       pendingRoll = null; cancelAnimationFrame(rollFrame); clearTimeout(rollFallback);
       ui.animating = false;
       dice.peeking = false; el.stage.classList.add('show-number');
-      el.rollNumber.classList.remove('is-rolling'); el.rollNumber.classList.add('is-impact');
-      setTimeout(() => el.rollNumber.classList.remove('is-impact'), 140);
+      el.rollNumber.classList.remove('is-rolling');
+      if (!motionPaused()) {
+        el.rollNumber.classList.add('is-impact');
+        setTimeout(() => el.rollNumber.classList.remove('is-impact'), 140);
+      }
 
-      applyClientRollSideEffects(lr);
+      if (snapshot.practice) ui.settledSeq = lr.seq;
+      else applyClientRollSideEffects(lr);
       if (lr.perkEvent) {
         playPerkCue();
         appendLog('perk', escapeHtml(lr.perkEvent));
@@ -2020,7 +2397,7 @@
       const isMe = lr.playerId === myId;
       const isDeath = snapshot.round.finished;
       const isClutch = !isDeath && lr.value === 2 && lr.max >= 5;
-      const acct = activeAccount();
+      const acct = snapshot.practice ? null : activeAccount();
 
       if (isDeath) {
         appendLog('death', `${styledName(lr)} rolls ${formatNum(lr.value)} (1-${formatNum(lr.max)})<span class="log-badge log-badge-dead">DEATH</span>`);
@@ -2041,9 +2418,15 @@
           progressBounties('clutch', 1);
         }
       }
-      renderTable(); scheduleBotIfNeeded();
+      renderTable();
+      // Announce the committed result once, not the suspense digits or a newer room's turn.
+      if (!el.viewTable.hidden && room && room.round.id === snapshot.round.id && room.round.lastRoll?.seq === lr.seq) {
+        $('roll-announcement').textContent = `${lr.name} rolled ${formatNum(lr.value)}. ${el.turnBanner.textContent}.`;
+      }
+      scheduleBotIfNeeded();
     }
 
+    if (calm) { finish(); return; }
     if (dice.on) { playDice(lr, finish); renderControlsOnly(); return; }
 
     function step(now) {
@@ -2084,7 +2467,7 @@
     const me = ui.mode === 'local' ? null : snapshot.players.find((p) => p.id === mySeatId());
     const winners = snapshot.players.filter((p) => r.winnerIds.includes(p.id));
     const how = r.lastRoll && !r.lastRoll.nonRoll && r.lastRoll.value === 1 && r.lastRoll.playerId === r.loserId ? 'rolled a 1' : 'is dead';
-    if (!me) return { kind: 'neutral', title: `${winners.map((p) => p.name).join(' & ')} win${winners.length > 1 ? '' : 's'}`, detail: `${loser.name} ${how}`, amount: pay.wins[0] ? pay.wins[0].amount : 0 };
+    if (!me) return { kind: 'neutral', noGold: Boolean(snapshot.practice), title: `${winners.map((p) => p.name).join(' & ')} win${winners.length > 1 ? '' : 's'}`, detail: `${loser.name} ${how}`, amount: pay.wins[0] ? pay.wins[0].amount : 0 };
     const won = r.winnerIds.includes(me.id);
     let amount = won ? (pay.wins.find((w) => w.id === me.id) || { amount: 0 }).amount : -pay.loss;
     if (ui.mode !== 'gauntlet') return { kind: won ? 'win' : 'lose', title: won ? 'Victory' : 'Defeat', detail: won ? `${loser.name} ${how}` : `You ${how === 'is dead' ? 'died' : how}`, amount };
@@ -2112,8 +2495,8 @@
     const o = outcomeOf(snapshot);
     const win = o.kind !== 'lose';
     if (win) playVictory(o.big); else playDeathToll();
-    if (navigator.vibrate) { try { navigator.vibrate(win ? [40, 40, 90] : [180, 60, 260]); } catch {} }
-    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefs.haptics && navigator.vibrate) { try { navigator.vibrate(win ? [40, 40, 90] : [180, 60, 260]); } catch {} }
+    const calm = motionPaused();
     const hold = calm ? 1500 : o.big ? 3600 : 2300;
     const { amount } = o;
     el.outcome.innerHTML = `
@@ -2122,7 +2505,7 @@
         <span class="outcome-icon">${icon(win ? 'trophy' : 'skull')}</span>
         <strong class="outcome-title">${escapeHtml(o.title)}</strong>
         <span class="outcome-detail">${escapeHtml(o.detail)}</span>
-        <span class="outcome-gold mono-num">${o.noGold ? 'Challenge Run' : `${amount < 0 ? '-' : '+'}${formatGold(Math.abs(amount))}`}</span>
+        <span class="outcome-gold mono-num">${o.noGold ? (snapshot.practice ? 'No wager' : 'Challenge Run') : `${amount < 0 ? '-' : '+'}${formatGold(Math.abs(amount))}`}</span>
       </div>`;
     el.outcome.className = `outcome is-${o.kind} ${o.big ? 'is-big' : ''} ${calm ? 'is-calm' : ''}`;
     el.outcome.hidden = false;
@@ -2141,7 +2524,7 @@
     const start = performance.now(), sign = amount < 0 ? '-' : '+';
     (function tick(now) {
       if (!node.isConnected) return;
-      const t = Math.max(0, Math.min(1, (now - start - 350) / 700));
+      const t = motionPaused() ? 1 : Math.max(0, Math.min(1, (now - start - 350) / 700));
       node.textContent = `${sign}${formatGold(Math.round(Math.abs(amount) * (1 - Math.pow(1 - t, 3))))}`;
       if (t < 1) requestAnimationFrame(tick);
     })(start);
@@ -2180,6 +2563,7 @@
   }
 
   function recordMatchOutcome(snapshot, myId) {
+    if (snapshot.practice) return;
     const acct = activeAccount(); if (!acct) return;
     const meSeated = snapshot.players.find((p) => p.id === myId); if (!meSeated) return;
     if (snapshot.round.id) {
@@ -2439,9 +2823,12 @@
   const skipBonusActive = () => ui.mode === 'gauntlet' && ui.gauntletStage > 0 && !(ui.gauntletRun && ui.gauntletRun.isDaily);
 
   const GAUNTLET_REROLL_COSTS = [50, 150, 400];
-  const PVP_REROLL_COSTS = [50];
+  const ONLINE_REROLL_COSTS = [0]; // One redraw per offer, equally available to every seat.
+  const LOCAL_REROLL_COSTS = [50];
+  const rerollCosts = () => ui.mode === 'gauntlet' ? GAUNTLET_REROLL_COSTS
+    : ui.mode === 'online' ? ONLINE_REROLL_COSTS : LOCAL_REROLL_COSTS;
   function rerollCostFor() {
-    const costs = ui.mode === 'gauntlet' ? GAUNTLET_REROLL_COSTS : PVP_REROLL_COSTS;
+    const costs = rerollCosts();
     const used = (ui.draftOffer && ui.draftOffer.rerolls) || 0;
     if (used >= costs.length) return null;
     if (ui.mode === 'gauntlet' && ui.gauntletRun && ui.gauntletRun.isDaily && ui.gauntletRun.mod && ui.gauntletRun.mod.id === 'goblin_bazaar') return 0;
@@ -2490,6 +2877,13 @@
     bar.title = rule.description;
   }
 
+  function updateDraftScrollCue() {
+    const list = el.draftChoices;
+    $('draft-scroll-cue').hidden = !el.modalDraft.open || list.scrollHeight - list.clientHeight - list.scrollTop <= 6;
+  }
+  new ResizeObserver(updateDraftScrollCue).observe(el.draftChoices);
+  el.draftChoices.addEventListener('scroll', updateDraftScrollCue, { passive: true });
+
   function renderDraftChoicesView(me, picks) {
     renderBossRule(true);
     const maxSlots = slotsFor(room);
@@ -2508,7 +2902,7 @@
     el.btnRerollDraft.hidden = false;
     const acct = activeAccount();
     const cost = rerollCostFor();
-    const leftCount = (ui.mode === 'gauntlet' ? GAUNTLET_REROLL_COSTS.length : PVP_REROLL_COSTS.length) - ((ui.draftOffer && ui.draftOffer.rerolls) || 0);
+    const leftCount = rerollCosts().length - ((ui.draftOffer && ui.draftOffer.rerolls) || 0);
     el.btnRerollDraft.textContent = cost !== null
       ? `Reroll (${cost === 0 ? 'Free' : formatGold(cost)})${ui.mode === 'gauntlet' ? ` · ${leftCount}` : ''}`
       : 'No rerolls left';
@@ -2520,6 +2914,7 @@
       x.upgrade ? `<div class="draft-link">Upgrades the one you hold. Now: ${escapeHtml(ENGINE.describe(x.id))}</div>` : synergyHtml(me.perks, x.id),
       kindText(x.id, x.forged))).join('');
     el.draftChoices.scrollTop = 0;
+    updateDraftScrollCue();
     el.draftChoices.querySelectorAll('.draft-card').forEach((card) => card.addEventListener('click', () => {
       const pick = picks[Number(card.dataset.pick)];
       if (me.perks.length >= maxSlots && !pick.upgrade) renderSwapSlotView(me, pick);
@@ -2541,6 +2936,7 @@
     el.btnRerollDraft.hidden = true;
     el.draftChoices.innerHTML = me.perks.map((oldId, idx) => draftCardHtml(oldId, isForged(me, oldId), `data-slot="${idx}"`, swapResultHtml(me.perks, idx, pick.id), `Replace ${escapeHtml(PERKS[oldId].name)}`)).join('');
     el.draftChoices.scrollTop = 0;
+    updateDraftScrollCue();
     el.draftChoices.querySelectorAll('.draft-card').forEach((card) => card.addEventListener('click', () => applyDraftSelection(me, pick, Number(card.dataset.slot))));
   }
 
@@ -2553,10 +2949,34 @@
     const daily = run && run.isDaily ? `daily-draft:${run.date}:${ui.gauntletStage}:${ui.pendingDrafts}:${(ui.draftOffer && ui.draftOffer.rerolls) || 0}` : null;
     return ENGINE.draftOffers(me.perks, { rand: daily ? ENGINE.seededRand(daily) : rand01, forged: me.forged || [], forgeChance, upgrades: allowUpgrades, slots: slotsFor(room), opponent: run ? room.players[1].perks : null });
   }
+  const ONLINE_DRAFT_KEY = IS_PREVIEW ? 'wow_dr3_preview_draft_offer' : 'wow_dr3_draft_offer';
+  function restoreOnlineOffer(key) {
+    if (ui.mode !== 'online') return null;
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(ONLINE_DRAFT_KEY) || 'null');
+      const offer = saved?.offer;
+      if (saved?.room !== ui.roomCode || saved?.account !== ui.activeAcctKey || offer?.key !== key) return null;
+      if (!Number.isInteger(offer.rerolls) || offer.rerolls < 0 || offer.rerolls > ONLINE_REROLL_COSTS.length) return null;
+      if (!Array.isArray(offer.picks) || !offer.picks.length || offer.picks.length > 3 ||
+          !offer.picks.every((x) => x && has(PERKS, x.id) && x.forged === false && x.upgrade === false)) return null;
+      return offer;
+    } catch { return null; }
+  }
+  function rememberOnlineOffer() {
+    if (ui.mode !== 'online') return;
+    // Same tab and round, not character progression or a cloud save.
+    try {
+      sessionStorage.setItem(ONLINE_DRAFT_KEY, JSON.stringify({
+        account: ui.activeAcctKey, room: ui.roomCode, offer: ui.draftOffer
+      }));
+    } catch {}
+  }
+
   function rerollDraft() {
     const acct = activeAccount(), me = getMySeat();
     const cost = rerollCostFor();
     if (!acct || !me || !ui.draftOffer || cost === null || acct.gold < cost) return;
+    if (ui.mode === 'online' && (!draftsOpen() || hasDrafted(me.id))) return;
     if (cost > 0) {
       acct.gold -= cost;
       acct.goldSpent = (acct.goldSpent || 0) + cost;
@@ -2566,6 +2986,7 @@
     saveAccounts(); evaluateMilestones(acct); renderTopbarAccount();
     ui.draftOffer.rerolls = (ui.draftOffer.rerolls || 0) + 1;
     ui.draftOffer.picks = pendingDraftPicks = newOffer(me);
+    rememberOnlineOffer();
     saveRun();
     renderDraftChoicesView(me, pendingDraftPicks);
   }
@@ -2577,7 +2998,11 @@
     // The offer stays put until it's used, so closing and reopening can't fish for better perks.
     if (ui.mode === 'gauntlet' && !draftPending()) return;
     const key = [ui.roundId, me.id, ui.pendingDrafts].join('|');
-    if (!ui.draftOffer || ui.draftOffer.key !== key) { ui.draftOffer = { key, rerolls: 0, picks: [] }; ui.draftOffer.picks = newOffer(me); }
+    if (!ui.draftOffer || ui.draftOffer.key !== key) {
+      ui.draftOffer = restoreOnlineOffer(key) || { key, rerolls: 0, picks: [] };
+      if (!ui.draftOffer.picks.length) ui.draftOffer.picks = newOffer(me);
+      rememberOnlineOffer();
+    }
     pendingDraftPicks = ui.draftOffer.picks;
     saveRun();
     renderDraftChoicesView(me, pendingDraftPicks);
@@ -2602,6 +3027,8 @@
   // --- Table Rendering ---
   function renderTopbarRoom() {
     const inTable = !el.viewTable.hidden;
+    renderSound();
+    if (!inTable) updateTurnAlert(false);
     el.topbar.classList.toggle('in-table', inTable);
     el.btnLeave.hidden = !inTable;
     el.btnLeave.textContent = ui.mode === 'gauntlet' && !ui.gauntletRun?.over ? 'Save & exit' : 'Leave';
@@ -2626,8 +3053,13 @@
       const count = room ? room.players.length : 1;
       el.connLabel.textContent = ui.connState === 'live' ? `Online · ${count}/${MAX_PLAYERS}` : 'Connecting…';
     }
-    el.iconSoundOn.hidden = !prefs.soundOn;
-    el.iconSoundOff.hidden = prefs.soundOn;
+  }
+  function renderSound() {
+    el.iconSoundOn.toggleAttribute('hidden', !prefs.soundOn);
+    el.iconSoundOff.toggleAttribute('hidden', prefs.soundOn);
+    el.btnSound.setAttribute('aria-pressed', String(prefs.soundOn));
+    el.btnSound.title = prefs.soundOn ? 'Mute sound' : 'Unmute sound';
+    if ($('settings-muted')) $('settings-muted').hidden = prefs.soundOn;
   }
 
   // Every seat has the same fixed spots: name, title, status, turn tag, perks. A seat is built once and then only
@@ -2637,11 +3069,12 @@
     const card = CALLING_CARDS[p.card] || CALLING_CARDS.goldshire, emb = EMBLEMS[p.emblem] || EMBLEMS.die;
     const title = !p.isBot && p.title && p.title !== 'none' ? TITLES.find((t) => t.id === p.title) : null;
     const frame = FRAMES.some((f) => f.id === p.frame) ? p.frame : 'common';
-    node.className = `calling-card seat frame-${frame}${p.card === 'creator' ? ' gm-sky' : ''}`;
+    node.className = `calling-card seat frame-${frame}${ART?.borderClasses(frame) || ''}${p.card === 'creator' ? ' gm-sky' : ''}`;
     node.innerHTML = `
       <div class="cc-bg" aria-hidden="true">${cardBgHtml(card)}</div>
       <div class="cc-scrim" aria-hidden="true"></div>
-      <span class="cc-emblem frame-${frame}">${emblemHtml(emb)}</span>
+      ${ART?.border(frame) || ''}
+      <span class="cc-emblem frame-${frame}">${emblemHtml(emb, p.emblem)}</span>
       <div class="seat-top">
         <span class="cc-name" style="color:${classColor(p.cls, true)}">${escapeHtml(p.name)}${p.me ? ' (You)' : ''}</span>
         ${p.isBot ? '' : `<span class="cc-lvl-badge mono-num ${p.paragon > 0 ? 'is-paragon' : ''}">${levelBadgeText(p.level, p.paragon)}</span>`}
@@ -2649,7 +3082,7 @@
         <span class="seat-state"></span>
       </div>
       <div class="seat-line">
-        ${title ? `<span class="cc-title title-${title.rarity}${title.id === 'creator' ? ' gm-title' : ''}">${escapeHtml(title.label)}</span>` : `<span class="cc-sub">${escapeHtml(p.isBot ? p.botTitle : WOW_CLASSES[p.cls].label)}</span>`}
+        ${title ? `<span ${titleAttributes(title)}>${escapeHtml(title.label)}</span>` : `<span class="cc-sub">${escapeHtml(p.isBot ? p.botTitle : WOW_CLASSES[p.cls].label)}</span>`}
         ${p.creator ? '<span class="cc-dev" title="Deathroll developer">&lt;DEV&gt;</span>' : ''}
         ${p.playtester ? `<span class="cc-playtester" title="1-of-1 Playtester badge">${p.creator ? 'PT' : 'Playtester'}</span>` : ''}
         <span class="seat-net mono-num"></span>
@@ -2693,7 +3126,8 @@
     if (ui.mode === 'online' && room.players.length < MAX_PLAYERS) {
       const empty = document.createElement('button');
       empty.type = 'button'; empty.className = 'seat-empty';
-      empty.textContent = room.players.length === 1 ? '+ Tap to copy invite link (2–3P)' : '+ Invite 3rd player';
+      empty.textContent = room.players.length === 1 ? '+ Tap to copy invite link (2–3P)' :
+        room.round.active || room.round.finished ? '+ Invite 3rd player for next round' : '+ Invite 3rd player';
       empty.addEventListener('click', copyInviteLink);
       el.seatsRow.appendChild(empty);
     }
@@ -2792,22 +3226,36 @@
   const chancesText = () => { const n = ui.gauntletRun ? ui.gauntletRun.lives : 0; return n > 0 ? `${n} second chance${n > 1 ? 's' : ''}` : 'No second chances'; };
   const rollCeilingText = () => { const f = ENGINE.forecast(room); return String(f.max); };
 
+  const pageTitle = document.title;
+  let alertRound = null;
+  function updateTurnAlert(ready) {
+    const next = ready && prefs.turnAlerts ? room.round.id : null;
+    if (next && next !== alertRound) playLock(true);
+    alertRound = next;
+    document.title = next ? 'Your turn! · ' + pageTitle : pageTitle;
+  }
   function renderControlsOnly() {
     if (!room) return;
     const r = room.round;
     const isGauntlet = ui.mode === 'gauntlet';
-    const canEdit = !isGauntlet && (ui.mode === 'local' || ui.isHost) && !roundLocked();
+    const watching = ui.mode === 'online' && !getMySeat();
+    const canEdit = !room.practice && !isGauntlet && (ui.mode === 'local' || ui.isHost) && !roundLocked();
     el.perksTray.classList.toggle('is-locked', ui.animating);
     const over = r.finished && !ui.animating; // hold the rematch buttons until the last roll lands
+    updateTurnAlert(ui.mode === 'online' && !watching && !r.finished && !ui.animating &&
+      room.players.length >= 2 && room.players[r.turnIndex]?.id === ui.myPeerId &&
+      !draftPending() && !waitingOnDrafts().waiting.length);
     const limit = canEdit ? wagerLimit() : MAX_WAGER;
 
     el.summaryText.textContent = isGauntlet
       ? `${ui.gauntletRun.isDaily ? ui.gauntletRun.mod.name : `${TIERS[ui.gauntletRun.tier].name} · ${formatGold(room.wager)}`} · ${chancesText()}`
+      : room.practice ? 'Classic practice · No wager'
       : `${formatGold(room.wager)} · ${room.mult}× · ${room.ruleset === 'perks' ? 'Perks ON' : 'Classic'}`;
 
     el.btnToggleWager.hidden = isGauntlet || !canEdit;
     if (!canEdit || isGauntlet) { el.wagerDrawer.hidden = true; el.btnToggleWager.setAttribute('aria-expanded', 'false'); }
 
+    renderTableDiceStyle();
     el.inputWager.value = room.wager; el.inputWager.disabled = !canEdit;
     el.wagerChips.forEach((c) => { c.disabled = !canEdit || Number(c.dataset.wager) > limit; c.classList.toggle('is-active', Number(c.dataset.wager) === room.wager); });
     el.btnRulesetToggle.disabled = !canEdit;
@@ -2822,11 +3270,15 @@
     }
 
     el.btnRoll.hidden = over;
-    el.postRoundActions.hidden = !over;
+    el.postRoundActions.hidden = !over || watching;
     if (el.btnShareDaily) el.btnShareDaily.hidden = true;
 
     if (!over) {
-      if (room.players.length < 2) {
+      if (watching) {
+        el.btnRoll.disabled = true;
+        el.btnRollLabel.textContent = room.waiting.some((p) => p.id === ui.myPeerId) ? 'Queued for next round' : 'Waiting for an open seat…';
+        el.btnRollHint.hidden = true;
+      } else if (room.players.length < 2) {
         el.btnRoll.disabled = true; el.btnRollLabel.textContent = 'Waiting for 2nd player…'; el.btnRollHint.hidden = true;
       } else {
         const actor = room.players[r.turnIndex];
@@ -2867,9 +3319,11 @@
         : entry > 0 ? `${tierLabel} · ${formatGold(entry)}` : run.isDaily ? 'Free' : tierLabel;
     } else {
       const canHostNext = ui.mode === 'local' || ui.isHost;
-      el.btnDouble.hidden = false; el.btnRematch.disabled = !canHostNext; el.btnDouble.disabled = !canHostNext || room.wager * 2 > wagerLimit();
+      const nextSeats = ui.mode === 'online' ? nextOnlinePlayers() : room.players;
+      const nextLimit = wagerLimit(nextSeats);
+      el.btnDouble.hidden = Boolean(room.practice); el.btnRematch.disabled = !canHostNext; el.btnDouble.disabled = !canHostNext || Boolean(room.practice) || nextSeats.length < 2 || room.wager * 2 > nextLimit;
       el.rematchText.textContent = 'Rematch';
-      el.rematchWager.textContent = formatGold(canHostNext ? Math.min(room.wager, wagerLimit()) : room.wager);
+      el.rematchWager.textContent = room.practice ? 'No wager' : formatGold(canHostNext ? Math.min(room.wager, nextLimit) : room.wager);
       el.doubleWager.textContent = formatGold(room.wager * 2);
     }
   }
@@ -2877,6 +3331,8 @@
   function renderTable() {
     if (room && dice.on && ui.animating) return; // the roll in progress redraws when it lands, so nothing gives it away
     renderTopbarRoom(); renderTopbarAccount();
+    if (joinAttempt && room) clearJoinAttempt(); // a validated response may seat, queue, or admit a spectator
+    if (joinAttempt) { renderJoinAttempt(); return; }
     renderBossRule(false);
     if (!room) {
       el.rollWarning.hidden = true;
@@ -2931,7 +3387,7 @@
       el.turnBanner.textContent = o.title;
       el.rollSubline.textContent = o.noGold
         ? o.detail
-        : `${o.detail} · ${o.amount < 0 ? '-' : '+'}${formatGold(Math.abs(o.amount))}${winners.length > 1 ? ' each' : ''}`;
+        : `${o.detail} · ${o.amount < 0 ? '-' : '+'}${formatGold(Math.abs(o.amount))}${o.amount > 0 && winners.length > 1 ? ' each' : ''}`;
     } else if (room.players.length < 2) {
       el.rollNumber.textContent = formatNum(r.currentMax);
       el.turnBanner.textContent = 'Waiting for 1–2 players';
@@ -2950,6 +3406,13 @@
       const doomIn = r.doom ? r.doom - r.rollCount : 0;
       el.turnBanner.textContent = `${isMe ? 'Your turn' : `${actor.name}'s turn`}${doomIn > 0 ? ` · Doom ${doomIn === 1 ? 'is on this roll' : `in ${doomIn} rolls`}` : ''}`;
       el.rollSubline.textContent = r.lastRoll.nonRoll ? r.lastRoll.perkEvent || '' : `${r.lastRoll.name} rolled ${formatNum(r.lastRoll.value)} (1–${formatNum(r.lastRoll.max)})`;
+    }
+
+    if (ui.mode === 'online' && !getMySeat()) {
+      el.rollSubline.textContent = room.waiting.some((p) => p.id === ui.myPeerId) ? 'Watching · You’ll play when a seat opens next round.' : 'Watching · Waiting for a seat.';
+    } else if (r.voided && !r.active) {
+      const invite = room.players.length < 2 ? ` · Tap ${ui.roomCode} to copy the invite` : '';
+      el.rollSubline.textContent = 'Previous round voided. No wager was paid.' + invite;
     }
 
     const logPct = r.finished ? 0 : r.startMax <= 2 ? 100 : Math.max(3, (Math.log(r.currentMax) / Math.log(r.startMax)) * 100);
@@ -2998,7 +3461,11 @@
       : `Level ${acct.level} · ${formatNum(acct.xp)} / ${formatNum(xpNeeded)} XP`;
     el.profileXpFill.style.width = `${Math.min(100, (acct.xp / xpNeeded) * 100)}%`;
     el.profileStatsMini.textContent = `${acct.wins}W–${acct.losses}L · ${achievementPoints(acct)} pts`;
-    el.profileTabs.forEach((t) => t.classList.toggle('is-active', t.dataset.ptab === ui.activeProfileTab));
+    el.profileTabs.forEach((t) => {
+      const selected = t.dataset.ptab === ui.activeProfileTab;
+      t.classList.toggle('is-active', selected);
+      t.setAttribute('aria-selected', String(selected));
+    });
 
     const tab = ui.activeProfileTab;
     const onlyUnlocked = ui.collectionFilter === 'unlocked';
@@ -3006,7 +3473,7 @@
     if (tab === 'finishes') {
       closeFittings=DR_TABLE.mount(el.profileTabBody,acct,()=>{
         saveAccounts();dice.r?.setLook(...DR_TABLE.equipped(acct));
-      });
+      },motionPaused);
       return;
     }
     if (tab === 'perks') {
@@ -3117,7 +3584,7 @@
       const shown = onlyUnlocked ? visibleCards.filter((c) => acct.unlockedCards.includes(c.id)) : visibleCards;
       const ownedCards = visibleCards.filter((c) => acct.unlockedCards.includes(c.id)).length;
       el.profileTabBody.innerHTML = `
-        ${filterBarHtml('Calling Cards', ownedCards, visibleCards.length)}
+        ${filterBarHtml('Backgrounds', ownedCards, visibleCards.length)}
         <div class="cc-picker-list">${shown.map((c) => {
           const unlocked = acct.unlockedCards.includes(c.id);
           const eq = acct.equippedCard === c.id;
@@ -3144,21 +3611,22 @@
       const shownFrames = onlyUnlocked ? visibleFrames.filter((f) => acct.unlockedFrames.includes(f.id)) : visibleFrames;
       el.profileTabBody.innerHTML = `
         ${filterBarHtml('Emblems', ownedEmblems, visibleEmblems.length)}
+        ${ART ? '<a class="cosmetics-fitting-link" href="cosmetics.html" target="_blank" rel="noopener">Open the cosmetics fitting room</a>' : ''}
         <div class="cosmetic-grid">${shownEmblems.map(([id, e]) => {
           const unlocked = acct.unlockedEmblems.includes(id);
           const eq = acct.equippedEmblem === id;
           return `<button type="button" class="grid-card equip-emblem ${eq ? 'is-equipped' : ''}" data-id="${id}" ${!unlocked ? 'disabled' : ''} title="${escapeHtml(e.hint || e.name)}">
-            <span class="grid-emb">${emblemHtml(e)}</span>
+            <span class="grid-emb">${emblemHtml(e, id)}</span>
             <span>${escapeHtml(e.name)}</span>
             <span class="muted-xs">${eq ? 'Equipped' : unlocked ? 'Equip' : (e.price ? formatGold(e.price) : 'Locked')}</span>
           </button>`;
         }).join('')}</div>
-        <div class="field-label" style="margin-top:6px">Frames (${acct.unlockedFrames.length}/${visibleFrames.length})</div>
+        <div class="field-label" style="margin-top:6px">Borders (${acct.unlockedFrames.length}/${visibleFrames.length})</div>
         <div class="cosmetic-grid">${shownFrames.map((f) => {
           const unlocked = acct.unlockedFrames.includes(f.id);
           const eq = acct.equippedFrame === f.id;
-          return `<button type="button" class="grid-card frame-${f.id} equip-frame ${eq ? 'is-equipped' : ''}" data-id="${f.id}" ${!unlocked ? 'disabled' : ''} title="${escapeHtml(f.hint)}">
-            <span class="frame-swatch frame-${f.id}" aria-hidden="true"></span>
+          return `<button type="button" class="grid-card ${ART?.borderClasses(f.id) ? '' : `frame-${f.id}`} equip-frame ${eq ? 'is-equipped' : ''}" data-id="${f.id}" ${!unlocked ? 'disabled' : ''} title="${escapeHtml(f.hint)}">
+            ${frameSwatch(f.id)}
             <strong style="color:var(--rarity-${f.rarity})">${escapeHtml(f.rarity)}</strong>
             <span>${escapeHtml(f.name)}</span>
             <span class="muted-xs">${eq ? 'Equipped' : unlocked ? 'Equip' : (f.price ? formatGold(f.price) : 'Locked')}</span>
@@ -3183,7 +3651,7 @@
           return `
             <div class="cosmetic-item ${eq ? 'is-equipped' : ''} ${!unlocked ? 'is-locked' : ''}">
               <div>
-                <strong${t.id === 'creator' ? ' class="gm-title"' : ''}>${escapeHtml(t.format(acct.name))}</strong>
+                <strong ${!ART || t.exclusive || t.id === 'none' ? (t.id === 'creator' ? 'class="gm-title"' : '') : titleAttributes(t, 'cosmetic-title-sample')}>${escapeHtml(t.format(acct.name))}</strong>
                 <span class="title-rarity-pill" style="color:var(--rarity-${t.rarity})">${t.rarity}</span>
                 <div class="muted-xs">${escapeHtml(t.hint)}</div>
               </div>
@@ -3198,6 +3666,8 @@
       renderAchievementsTab(acct, onlyUnlocked);
     } else if (tab === 'stats') {
       renderStatsTab(acct);
+    } else if (tab === 'settings') {
+      renderSettingsTab();
     } else {
       renderAccountTab(acct);
     }
@@ -3422,8 +3892,8 @@
     const inActiveRound = Boolean(room && room.round.active && !room.round.finished);
     const achById = (id) => ACHIEVEMENTS.find((a) => a.id === id);
     const catalog = [
-      ...FRAMES.filter((f) => f.price > 0 && !f.exclusive).map((f) => ({ kind: 'frames', kindLabel: 'Frame', id: f.id, name: f.name, rarity: f.rarity, price: f.price, reqAch: f.reqAch || null, raw: f })),
-      ...Object.values(CALLING_CARDS).filter((c) => c.price > 0 && !c.exclusive).map((c) => ({ kind: 'cards', kindLabel: 'Card', id: c.id, name: c.name, rarity: c.rarity, price: c.price, reqAch: c.reqAch || null, raw: c })),
+      ...FRAMES.filter((f) => f.price > 0 && !f.exclusive).map((f) => ({ kind: 'frames', kindLabel: 'Border', id: f.id, name: f.name, rarity: f.rarity, price: f.price, reqAch: f.reqAch || null, raw: f })),
+      ...Object.values(CALLING_CARDS).filter((c) => c.price > 0 && !c.exclusive).map((c) => ({ kind: 'cards', kindLabel: 'Background', id: c.id, name: c.name, rarity: c.rarity, price: c.price, reqAch: c.reqAch || null, raw: c })),
       ...Object.entries(EMBLEMS).filter(([, e]) => e.price > 0 && !e.exclusive).map(([id, e]) => ({ kind: 'emblems', kindLabel: 'Emblem', id, name: e.name, rarity: e.rarity, price: e.price, reqAch: e.reqAch || null, raw: e })),
       ...TITLES.filter((t) => t.price > 0 && !t.exclusive).map((t) => ({ kind: 'titles', kindLabel: 'Title', id: t.id, name: t.label, rarity: t.rarity, price: t.price, reqAch: t.reqAch || null, raw: t }))
     ];
@@ -3446,8 +3916,8 @@
     const vendorCount = catalog.filter((x) => Boolean(x.reqAch)).length;
     const filters = [
       ['all', `All (${catalog.length})`],
-      ['frames', 'Frames'],
-      ['cards', 'Cards'],
+      ['frames', 'Borders'],
+      ['cards', 'Backgrounds'],
       ['emblems', 'Emblems'],
       ['titles', 'Titles'],
       ['vendor', `Vendor (${vendorCount})`]
@@ -3459,17 +3929,17 @@
     });
 
     const previewHtml = (item) => {
-      if (item.kind === 'frames') return `<div class="shop-preview shop-preview-frame"><span class="frame-swatch frame-${item.id}"></span></div>`;
+      if (item.kind === 'frames') return `<div class="shop-preview shop-preview-frame">${frameSwatch(item.id)}</div>`;
       if (item.kind === 'cards') return `<div class="shop-preview shop-preview-card frame-${item.rarity}"><div class="cc-bg" aria-hidden="true">${cardBgHtml(item.raw)}</div><div class="cc-scrim" aria-hidden="true"></div></div>`;
-      if (item.kind === 'emblems') return `<div class="shop-preview shop-preview-emb"><span class="grid-emb">${emblemHtml(item.raw)}</span></div>`;
-      return `<div class="shop-preview shop-preview-title title-${item.rarity}">${escapeHtml(item.raw.format(acct.name))}</div>`;
+      if (item.kind === 'emblems') return `<div class="shop-preview shop-preview-emb"><span class="grid-emb">${emblemHtml(item.raw, item.id)}</span></div>`;
+      return `<div ${titleAttributes(item.raw, 'shop-preview shop-preview-title')}>${escapeHtml(item.raw.format(acct.name))}</div>`;
     };
 
     el.profileTabBody.innerHTML = `
       <div class="shop-banner">
         <div>
           <strong>Azeroth Cosmetic Vault</strong>
-          <div class="muted-xs">Cosmetics only · ${ownedCount}/${catalog.length} owned · ${formatGold(acct.goldSpent || 0)} spent</div>
+          <div class="muted-xs">Cosmetics only · ${ownedCount}/${catalog.length} owned</div>
         </div>
         <span class="shop-balance mono-num">${formatGold(acct.gold)}</span>
       </div>
@@ -3545,6 +4015,92 @@
     }));
   }
 
+  function renderSettingsTab() {
+    const slider = (key, label) => `
+      <label class="pref-row">
+        <span>${label}</span>
+        <input type="range" min="0" max="100" value="${prefs[key]}" data-volume="${key}">
+        <output>${prefs[key]}%</output>
+      </label>`;
+    const toggle = (key, label, hint) => `
+      <label class="pref-row">
+        <span>${label}<small>${hint}</small></span>
+        <input type="checkbox" role="switch" data-setting="${key}" ${prefs[key] ? 'checked' : ''}>
+      </label>`;
+    el.profileTabBody.innerHTML = `
+      <section class="acct-section preferences">
+        <h3>Appearance</h3>
+        <label class="field"><span class="field-label">Theme</span>
+          <select id="settings-theme">
+            <option value="">Device</option>
+            <option value="dark">Dark</option>
+            <option value="light">Light</option>
+          </select>
+        </label>
+        <label class="field">
+          <span class="field-label">Motion</span>
+          <select id="preview-motion" aria-describedby="preview-motion-detail">
+            ${[['device', 'Device'], ['on', 'On'], ['off', 'Off']].map(([value, label]) =>
+              `<option value="${value}"${motionMode === value ? ' selected' : ''}>${label}</option>`).join('')}
+          </select>
+        </label>
+        <p class="mode-desc" id="preview-motion-detail" role="status">${motionDescription()}</p>
+        <label class="field">
+          <span class="field-label">Dice Style</span>
+          <select id="preview-dice-style" aria-describedby="dice-style-detail">
+            <option value="animated"${personalDice3d() ? ' selected' : ''}>Animated 3D</option>
+            <option value="classic"${personalDice3d() ? '' : ' selected'}>Classic numbers</option>
+          </select>
+        </label>
+        <p class="mode-desc" id="dice-style-detail">${diceStyleDescription()}</p>
+      </section>
+      <section class="acct-section preferences">
+        <h3>Audio &amp; feedback</h3>
+        <button class="chip" id="settings-muted" ${prefs.soundOn ? 'hidden' : ''}>Sound muted · Unmute</button>
+        ${slider('effects', 'Sound effects')}
+        ${slider('ambience', 'Tavern ambience')}
+        ${navigator.vibrate ? toggle('haptics', 'Haptic feedback', 'Vibrate on victory or defeat.') : ''}
+      </section>
+      <section class="acct-section preferences">
+        <h3>Gameplay</h3>
+        ${toggle('turnAlerts', 'Turn alerts', 'Chime and mark the browser tab on your online turn.')}
+        ${toggle('confirmLeave', 'Confirm before leaving', 'Ask before leaving an active match. Gauntlet saves automatically.')}
+      </section>`;
+    $('settings-theme').value = prefs.theme || '';
+    $('settings-theme').onchange = (e) => {
+      prefs.theme = e.target.value || null;
+      applyTheme(); savePrefs(); renderTopbarAccount();
+      if (room) renderSeats();
+    };
+    $('settings-muted').onclick = () => el.btnSound.click();
+    el.profileTabBody.querySelectorAll('[data-volume]').forEach((input) => {
+      input.oninput = () => {
+        prefs[input.dataset.volume] = input.valueAsNumber;
+        input.nextElementSibling.value = input.value + '%';
+        savePrefs(); syncAudio();
+      };
+      input.onchange = () => { if (input.dataset.volume === 'effects') playTick(520); };
+    });
+    el.profileTabBody.querySelectorAll('[data-setting]').forEach((input) => {
+      input.onchange = () => {
+        prefs[input.dataset.setting] = input.checked;
+        savePrefs();
+        if (input.dataset.setting === 'turnAlerts' && room) renderControlsOnly();
+      };
+    });
+    $('preview-motion').addEventListener('change', (e) => {
+      motionMode = validMotionMode(e.target.value);
+      try { localStorage.setItem(MOTION_KEY, motionMode); } catch {}
+      applyMotionPreference();
+    });
+    $('preview-dice-style').addEventListener('change', (e) => {
+      diceStyle = validDiceStyle(e.target.value);
+      try { localStorage.setItem(DICE_STYLE_KEY, diceStyle); } catch {}
+      syncDicePresentation();
+      if (typeof renderLobbyDiceStyle === 'function') renderLobbyDiceStyle();
+    });
+  }
+
   function renderAccountTab(acct) {
     const claimed = Object.keys(CLAIM_REWARDS).filter((k) => acct[k]).map((k) => CLAIM_REWARDS[k].name);
     el.profileTabBody.innerHTML = `
@@ -3557,11 +4113,6 @@
         <p id="redeem-msg" class="muted-xs" role="status">${claimed.length ? `This character holds the 1-of-1 ${claimed.join(' and ')} set${claimed.length > 1 ? 's' : ''}.` : ''}</p>
       </section>
       ${acct.creator ? '<section class="acct-section"><button id="equip-gm" type="button" class="secondary-btn frame-creator">Equip Gamemaster set</button></section>' : ''}
-      <section class="acct-section">
-        <span class="field-label">3D Dice</span>
-        <p class="mode-desc">Turn off if rolls feel slow on this device.</p>
-        <button type="button" class="ghost-btn" id="dice-toggle" aria-pressed="${prefs.dice !== false}">${prefs.dice !== false ? 'On' : 'Off'}</button>
-      </section>
       <section class="acct-section">
         <span class="field-label">Reset Account</span>
         <p class="mode-desc">Clears ${escapeHtml(acct.name)}'s gold, level, record, and unlocks. Name, class, PIN${claimed.length ? ', and 1-of-1 sets' : ''} stay.</p>
@@ -3596,11 +4147,6 @@
       showToast('Gamemaster', 'Set equipped', CLAIM_REWARDS.creator.detail);
     });
 
-    $('dice-toggle').addEventListener('click', () => {
-      prefs.dice = prefs.dice === false; savePrefs();
-      if (prefs.dice && !dice.r) loadDice(); else setDice(prefs.dice);
-      renderProfileModal();
-    });
     const resetBtn = $('acct-reset');
     let armed = false;
     resetBtn.addEventListener('click', () => {
@@ -3647,13 +4193,14 @@
   function syncProfileToRoom() {
     if (!room) return;
     const acct = activeAccount(); if (!acct) return;
-    const me = ui.mode === 'local' ? room.players[0] : getMySeat();
+    const me = ui.mode === 'local' ? room.players[0] : getMySeat() || (ui.mode === 'online' && room.waiting.find((p) => p.id === ui.myPeerId));
     if (me) {
       me.name = acct.name; me.title = acct.equippedTitle; me.emblem = acct.equippedEmblem;
       me.card = acct.equippedCard; me.frame = acct.equippedFrame;
       me.level = acct.level || 1; me.paragon = acct.paragon || 0;
       me.playtester = acct.playtester; me.creator = acct.creator;
       if (ui.mode === 'online') {
+        me.bank = acct.gold;
         if (ui.isHost) broadcastState();
         else sendPacket('profile_sync', { ...myPlayerDescriptor(), perks: me.perks });
       }
@@ -3721,30 +4268,38 @@
   }
 
   function showAuthView() {
+    clearJoinAttempt();
     flushRoll(); closeTransport(); forgetHostedRoom(); sessionStorage.removeItem(OPEN_RUN_KEY); room = null; ui.roomCode = null;
     el.viewLobby.hidden = true; el.viewTable.hidden = true; el.viewAuth.hidden = false;
+    $('motion-notice').hidden = true;
     el.inviteAuthNote.hidden = !ui.inviteCode;
     if (ui.inviteCode) el.inviteAuthCode.textContent = ui.inviteCode;
     renderTopbarAccount(); renderTopbarRoom(); updateSignupPreview(); renderSavedAccounts(); setAuthMode('pick');
   }
 
   function showLobbyView() {
+    clearJoinAttempt();
     cloud?.changed(ui.activeAcctKey);
     const acct = activeAccount(); if (!acct) { showAuthView(); return; }
     flushRoll(); closeTransport(); forgetHostedRoom(); sessionStorage.removeItem(OPEN_RUN_KEY); room = null; ui.roomCode = null; ui.isHost = false;
     el.viewAuth.hidden = true; el.viewTable.hidden = true; el.viewLobby.hidden = false;
-    renderTopbarAccount(); renderTopbarRoom();
+    renderTopbarAccount(); renderTopbarRoom(); renderLobbyDiceStyle();
     const hasInvite = Boolean(ui.inviteCode);
     el.inviteLobbyBanner.hidden = !hasInvite;
     el.lobbyInviteActions.hidden = !hasInvite;
     el.lobbyDefaultActions.hidden = hasInvite;
     if (hasInvite) { el.inviteLobbyCode.textContent = ui.inviteCode; el.btnJoinInvite.textContent = `Join Table ${ui.inviteCode}`; }
     else syncUrl(null);
+    maybeShowMotionNotice();
     el.viewLobby.querySelectorAll('.tip-text').forEach((t) => { t.hidden = true; });
     el.viewLobby.querySelectorAll('.tip-btn').forEach((t) => t.setAttribute('aria-expanded', 'false'));
     renderTierPicker();
     renderDailyBoard();
-    if (!hasInvite) openMode(savedRun('daily') ? 'daily' : savedRun('tier') ? 'gauntlet' : lobbyMode || 'daily');
+    if (!hasInvite) {
+      const unfinishedMode = savedRun('daily') ? 'daily' : savedRun('tier') ? 'gauntlet' : null;
+      $('lobby-quick-start').hidden = acct.roundsPlayed > 0 || Boolean(unfinishedMode);
+      openMode(unfinishedMode || lobbyMode || 'daily');
+    }
     runPendingClaim();
   }
 
@@ -3766,7 +4321,7 @@
     markMode(mode);
     const left = modePanels[i].offsetLeft - modePanels[0].offsetLeft, way = Math.sign(left - modeTrack.scrollLeft);
     modeTrack.scrollTo({ left, behavior: 'instant' });
-    if (smooth && way && !matchMedia('(prefers-reduced-motion: reduce)').matches) modePanels[i].animate([{ transform: `translateX(${way * 28}px)`, opacity: 0.4 }, { transform: 'none', opacity: 1 }], { duration: 130, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    if (smooth && way && !motionPaused()) modePanels[i].animate([{ transform: `translateX(${way * 28}px)`, opacity: 0.4 }, { transform: 'none', opacity: 1 }], { duration: 130, easing: 'cubic-bezier(.2,.8,.2,1)' });
   }
   modeTabs.forEach((t, i) => {
     t.addEventListener('click', () => openMode(t.dataset.mode, true));
@@ -3800,34 +4355,76 @@
   function showTableView() {
     hideOutcome();
     el.viewAuth.hidden = true; el.viewLobby.hidden = true; el.viewTable.hidden = false;
+    $('motion-notice').hidden = true;
     el.chatLog.innerHTML = ''; ui.lastRollSeq = 0;
+    $('roll-announcement').textContent = '';
+    el.viewTable.classList.toggle('is-practice', Boolean(room?.practice));
     dice.r?.setLook(...DR_TABLE.equipped(activeAccount()));
-    loadDice(); el.stage.classList.remove('show-number');
+    syncDicePresentation(); el.stage.classList.remove('show-number');
     el.wagerDrawer.hidden = true; el.btnToggleWager.setAttribute('aria-expanded', 'false');
     renderTopbarRoom(); renderTopbarAccount();
   }
 
   function createOnlineRoom() {
     const code = genCode();
+    ui.mode = 'online';
     room = makeInitialRoom(code, myPlayerDescriptor(), ui.ruleset);
+    room.dice3d = lobbyDice3d();
     showTableView();
     appendLog('system', `Table ${code} created (${ui.ruleset === 'perks' ? 'Perks ON' : 'Classic'}). Tap code above to copy link.`);
     connectOnline(code, true, 0); renderTable();
   }
 
+  function clearJoinAttempt() {
+    clearTimeout(joinDeadline);
+    joinDeadline = null;
+    joinAttempt = null;
+    el.joinRecovery.hidden = true;
+    el.viewTable.classList.remove('awaiting-join');
+  }
+
+  function renderJoinAttempt() {
+    const timedOut = joinAttempt.timedOut;
+    el.viewTable.classList.add('awaiting-join');
+    el.joinRecovery.hidden = false;
+    const heading = timedOut ? 'Couldn’t join the table' : 'Joining table';
+    const status = timedOut
+      ? 'No response from the table. Check the code and ask the host if it’s still open, then retry.'
+      : 'Waiting for a response from the host.';
+    if (el.joinRecoveryTitle.textContent !== heading) el.joinRecoveryTitle.textContent = heading;
+    if (el.joinRecoveryStatus.textContent !== status) el.joinRecoveryStatus.textContent = status;
+    el.btnJoinRetry.hidden = !timedOut;
+  }
+
   function joinOnlineRoom(code, brokerIdx = 0) {
     const clean = sanitizeCode(code);
     if (clean.length < 3) { el.inputJoinCode.focus(); return; }
+    clearJoinAttempt();
+    const attempt = joinAttempt = { code: clean, brokerIdx, timedOut: false };
+    el.joinRecoveryCode.value = clean;
+    el.joinCopyStatus.hidden = true;
+    el.joinCopyStatus.textContent = '';
     ui.inviteCode = null; room = null; showTableView();
     appendLog('system', `Joining table ${clean}…`);
+    joinDeadline = setTimeout(() => {
+      if (joinAttempt !== attempt || ui.mode !== 'online' || ui.isHost || ui.roomCode !== clean) return;
+      if (room) { clearJoinAttempt(); renderTable(); return; }
+      attempt.timedOut = true;
+      // A guest without a table response should not keep listening and retrying indefinitely.
+      closeTransport();
+      room = null;
+      ui.connState = 'idle';
+      renderTable();
+    }, JOIN_DEADLINE_MS);
     connectOnline(clean, false, brokerIdx); renderTable();
   }
 
-  function startLocalTable() {
+  function startLocalTable(practice = false) {
     closeTransport(); ui.mode = 'local'; ui.isHost = true; ui.roomCode = null; syncUrl(null);
-    room = makeInitialRoom('LOCAL', myPlayerDescriptor('local_1'), ui.ruleset);
+    room = makeInitialRoom('LOCAL', myPlayerDescriptor('local_1'), practice ? 'classic' : ui.ruleset);
+    if (practice) { room.practice = true; room.noWager = true; }
     room.players.push({ id: 'local_2', name: 'Jaina', cls: 'mage', title: 'archmage', emblem: 'star', card: 'dalaran', frame: 'rare', level: 1, paragon: 0, net: 0, perks: [], spentPerks: [] });
-    showTableView(); appendLog('system', 'Local 2P table ready.'); renderTable();
+    showTableView(); appendLog('system', practice ? 'Classic practice table ready. Same device, no wagers or rewards.' : 'Local 2P table ready.'); renderTable();
   }
 
   const tierOpen = (tier) => IS_PREVIEW || TIER_IDS.indexOf(tier) <= ((activeAccount() || {}).tiersCleared || 0);
@@ -4008,7 +4605,7 @@
     const b = document.createElement('button');
     b.type = 'button'; b.dataset.card = cid;
     b.className = `starter-card-opt ${cid === ui.selectedStarterCard ? 'is-selected' : ''}`;
-    b.innerHTML = `<div class="cc-bg" aria-hidden="true"><img src="${c.img}" alt="" /></div><div class="cc-scrim" aria-hidden="true"></div><span>${escapeHtml(c.name)}</span>`;
+    b.innerHTML = `<div class="cc-bg" aria-hidden="true">${cardBgHtml(c)}</div><div class="cc-scrim" aria-hidden="true"></div><span>${escapeHtml(c.name)}</span>`;
     b.addEventListener('click', () => {
       ui.selectedStarterCard = cid;
       el.signupCards.querySelectorAll('.starter-card-opt').forEach((x) => x.classList.toggle('is-selected', x === b));
@@ -4022,7 +4619,8 @@
     const b = document.createElement('button');
     b.type = 'button'; b.dataset.emblem = eid; b.title = e.name;
     b.className = `emblem-opt ${eid === ui.selectedStarterEmblem ? 'is-selected' : ''}`;
-    b.innerHTML = `<img src="${e.img}" alt="${escapeHtml(e.name)}" />`;
+    b.setAttribute('aria-label', e.name);
+    b.innerHTML = emblemHtml(e, eid);
     b.addEventListener('click', () => {
       ui.selectedStarterEmblem = eid;
       el.signupEmblems.querySelectorAll('.emblem-opt').forEach((x) => x.classList.toggle('is-selected', x === b));
@@ -4065,17 +4663,52 @@
   el.rulePerks.classList.toggle('is-active', ui.ruleset === 'perks');
   el.ruleClassic.classList.toggle('is-active', ui.ruleset === 'classic');
 
+  el.lobbyDiceStyle.addEventListener('change', () => {
+    ui.lobbyDice3d = el.lobbyDiceStyle.value === 'animated';
+  });
   el.btnCreateRoom.addEventListener('click', createOnlineRoom);
   el.joinForm.addEventListener('submit', (e) => { e.preventDefault(); joinOnlineRoom(el.inputJoinCode.value, 0); });
   el.btnJoinInvite.addEventListener('click', () => joinOnlineRoom(ui.inviteCode, ui.inviteBroker));
   el.btnCancelInvite.addEventListener('click', () => { ui.inviteCode = null; showLobbyView(); });
+  el.btnJoinRetry.addEventListener('click', () => {
+    if (joinAttempt?.timedOut) joinOnlineRoom(joinAttempt.code, joinAttempt.brokerIdx);
+  });
+  el.btnJoinCopy.addEventListener('click', async () => {
+    const attempt = joinAttempt;
+    if (!attempt) return;
+    let copied = false;
+    try { await navigator.clipboard.writeText(attempt.code); copied = true; } catch {}
+    if (joinAttempt !== attempt) return;
+    if (!copied) { el.joinRecoveryCode.focus(); el.joinRecoveryCode.select(); }
+    el.joinCopyStatus.hidden = false;
+    el.joinCopyStatus.textContent = copied ? 'Table code copied.' : 'The code is selected. Copy it from the field.';
+  });
+  el.btnJoinBack.addEventListener('click', () => {
+    if (!joinAttempt) return;
+    el.inputJoinCode.value = joinAttempt.code;
+    ui.inviteCode = null;
+    showLobbyView();
+    openMode('table');
+    $('mode-tab-table').focus({ preventScroll: true });
+  });
   el.btnStartGauntlet.addEventListener('click', () => { if (!resumeRun('tier')) startGauntletRun(0); });
-  el.btnPlayLocal.addEventListener('click', startLocalTable);
+  el.btnPlayLocal.addEventListener('click', () => startLocalTable());
+  $('btn-classic-practice').addEventListener('click', () => startLocalTable(true));
   el.btnSwitchAccount.addEventListener('click', () => { setActiveAccount(null); showAuthView(); });
 
   el.roomPill.addEventListener('click', copyInviteLink);
   el.btnLeave.addEventListener('click', () => {
-    if (ui.mode === 'online') sendPacket('leave', { id: ui.myPeerId });
+    if (prefs.confirmLeave && room?.round.active && !room.round.finished && ui.mode !== 'gauntlet' &&
+        (ui.mode === 'local' || ui.isHost || getMySeat()) &&
+        !window.confirm(ui.mode === 'online' && ui.isHost ? 'Close this table for everyone?' : 'Leave this round before it ends?')) return;
+    if (ui.mode === 'online') {
+      if (ui.isHost && room) {
+        flushRoll();
+        room.closed = true;
+        broadcastState();
+      }
+      sendPacket('leave', { id: ui.myPeerId });
+    }
     ui.inviteCode = null;
     showLobbyView();
   });
@@ -4085,6 +4718,18 @@
     el.wagerDrawer.hidden = !open;
     el.btnToggleWager.setAttribute('aria-expanded', String(open));
     el.btnToggleWager.textContent = open ? 'Settings ▴' : 'Settings ▾';
+  });
+
+  el.tableDiceStyle.addEventListener('change', () => {
+    if (!canEditTableDiceStyle()) { if (room) renderTableDiceStyle(); return; }
+    const value = el.tableDiceStyle.value;
+    if (value !== 'animated' && value !== 'classic') return;
+    const animated = value === 'animated';
+    if (room.dice3d === animated) return;
+    room.dice3d = animated;
+    broadcastState();
+    syncDicePresentation();
+    renderControlsOnly();
   });
 
   el.wagerChips.forEach((c) => c.addEventListener('click', () => {
@@ -4176,8 +4821,9 @@
     startNewRound(null, true, false);
   });
   el.btnDouble.addEventListener('click', () => {
-    if (!room || !room.round.finished || ui.animating || !(ui.mode === 'local' || ui.isHost)) return;
-    if (room.wager * 2 <= wagerLimit()) startNewRound(room.wager * 2, true, true);
+    if (!room || room.practice || !room.round.finished || ui.animating || !(ui.mode === 'local' || ui.isHost)) return;
+    const nextSeats = ui.mode === 'online' ? nextOnlinePlayers() : room.players;
+    if (nextSeats.length >= 2 && room.wager * 2 <= wagerLimit(nextSeats)) startNewRound(room.wager * 2, true, true);
   });
   if (el.btnShareDaily) el.btnShareDaily.addEventListener('click', copyDailyShareCard);
 
@@ -4208,6 +4854,15 @@
   }
   el.btnAccount.addEventListener('click', () => openProfile());
   el.btnOpenProfile.addEventListener('click', () => openProfile('cards'));
+  $('btn-motion-settings').addEventListener('click', () => {
+    $('motion-notice').hidden = true;
+    openProfile('settings');
+    $('preview-motion').focus();
+  });
+  $('btn-motion-dismiss').addEventListener('click', () => {
+    $('motion-notice').hidden = true;
+    el.btnOpenProfile.focus({ preventScroll: true });
+  });
   if (el.btnLobbyShop) el.btnLobbyShop.addEventListener('click', () => openProfile('shop'));
   if (el.btnLobbyStats) el.btnLobbyStats.addEventListener('click', () => openProfile('stats'));
   if (el.btnLobbyIndex) el.btnLobbyIndex.addEventListener('click', () => openProfile('perks'));
@@ -4217,7 +4872,7 @@
   el.btnSignout.addEventListener('click', () => { el.modalProfile.close(); setActiveAccount(null); showAuthView(); });
   el.profileTabs.forEach((t) => t.addEventListener('click', () => { ui.activeProfileTab = t.dataset.ptab; renderProfileModal(); }));
 
-  el.btnSound.addEventListener('click', () => { prefs.soundOn = !prefs.soundOn; savePrefs(); renderTopbarRoom(); if (prefs.soundOn) playTick(520); });
+  el.btnSound.addEventListener('click', () => { prefs.soundOn = !prefs.soundOn; savePrefs(); renderSound(); syncAudio(); if (prefs.soundOn) playTick(520); });
   el.btnTheme.addEventListener('click', () => {
     prefs.theme = isDarkTheme() ? 'light' : 'dark'; applyTheme(); savePrefs();
     renderTopbarAccount(); if (room) renderSeats(); if (el.modalProfile.open) renderProfileModal();
@@ -4250,17 +4905,66 @@
     showToast('Gauntlet', 'Run moved', 'This run is open in another tab.');
   });
 
-  window.addEventListener('beforeunload', () => { if (ui.mode === 'online' && ui.roomCode) sendPacket('leave', { id: ui.myPeerId }); });
-
   // A transfer never includes the local PIN, a hosted room, or the browser session.
   let transfers, cloud;
+  function renderLocalSaveNotice() {
+    const pending = localSavePending(ui.activeAcctKey);
+    for (const notice of el.localSaveNotices) {
+      if (notice.hidden && pending) {
+        const result = notice.querySelector('[data-local-save-result]');
+        if (result) { result.hidden = true; result.textContent = ''; }
+      }
+      notice.hidden = !pending;
+    }
+  }
+
+  function localWriteChanged(key) {
+    renderLocalSaveNotice();
+    try { cloud?.changed(key); } catch {} // optional cloud metadata is separate from the local write
+  }
+
+  function wireLocalSaveNotices() {
+    for (const notice of el.localSaveNotices) {
+      notice.append($('local-save-notice-template').content.cloneNode(true));
+      const result = notice.querySelector('[data-local-save-result]');
+      const tell = (text) => { result.hidden = false; result.textContent = text; };
+      notice.querySelector('[data-local-save-retry]').addEventListener('click', () => {
+        const key = ui.activeAcctKey;
+        if (!key || !localSavePending(key)) return;
+        const account = pendingAccountWrites.get(key);
+        if (account && persistLocalAccount(key, account)) accounts[key] = account;
+        for (const [slot, raw] of pendingRunWrites.get(key) || []) persistLocalRun(key, slot, raw);
+        if (localSavePending(key)) tell('The browser still couldn’t save. Download a backup and keep this tab open.');
+        else {
+          result.hidden = true;
+          showToast('Local save', 'Progress saved in this browser', 'Download a backup for a separate copy.');
+        }
+      });
+      const backup = notice.querySelector('[data-local-save-backup]');
+      backup.addEventListener('click', async () => {
+        const key = ui.activeAcctKey;
+        if (!key) return;
+        backup.disabled = true;
+        try {
+          if (!transfers) throw new Error('Backup tools aren’t available in this browser.');
+          await transfers.download(key);
+          tell('Backup prepared. Open Downloads or Files to check the copy before closing this tab.');
+        } catch (err) { tell(err.message || 'Couldn’t prepare a backup. Keep this tab open.'); }
+        finally { backup.disabled = false; }
+      });
+    }
+    renderLocalSaveNotice();
+  }
+
   function initTransfers() {
     if (!window.DeathrollSaves) return;
     const game = {
       notify: message => showToast('Cloud save','Needs a look',message),
       store: ACCOUNTS_KEY, runKey, schema: ACCOUNT_SCHEMA, preview: IS_PREVIEW,
       active: () => ui.activeAcctKey,
-      canRestore: () => !room && el.viewTable.hidden,
+      canRestore: () => !room && el.viewTable.hidden && !localSavePending(ui.activeAcctKey),
+      localSavePending,
+      backupOverrides: (key) => ({ account: pendingAccountWrites.get(key), runs: pendingRunWrites.get(key) }),
       validClass: cls => typeof cls === 'string' && has(WOW_CLASSES, cls),
       normalize: normalizeAccount, migrate: migrateAccount,
       pinHash: pin => pin ? simpleHash(pin) : '',
@@ -4291,6 +4995,8 @@
 
   // --- Boot ---
   applyTheme();
+  wireLocalSaveNotices();
+  applyMotionPreference();
   const params = new URLSearchParams(window.location.search);
   const invited = sanitizeCode(params.get('code'));
   if (invited.length >= 3) { ui.inviteCode = invited; ui.inviteBroker = Number(params.get('b')) || 0; }

@@ -1,0 +1,1009 @@
+/* Molten Core — currents crest below the stationary iron. */
+.fx-background-molten-1 { mix-blend-mode: screen; opacity: .22; animation: fx-background-molten-1 8s ease-in-out infinite; }
+@keyframes fx-background-molten-1 {
+  0%, 100% { transform: translateX(-3%); opacity: 0; }
+  44% { opacity: .58; }
+  92% { transform: translateX(4%); opacity: 0; }
+}
+
+/* The Frozen Throne — distant lightning, foreground flurries. */
+.fx-background-frozenthrone-1 { mix-blend-mode: screen; opacity: .12; animation: fx-background-frozenthrone-1 11s ease-in-out infinite; }
+.fx-background-frozenthrone-2 { opacity: .48; animation: fx-background-frozenthrone-2 7s linear infinite; }
+@keyframes fx-background-frozenthrone-1 {
+  0%, 55%, 75%, 100% { opacity: 0; }
+  61% { opacity: .96; }
+  64% { opacity: .25; }
+  67% { opacity: .57; }
+}
+@keyframes fx-background-frozenthrone-2 {
+  0%, 100% { opacity: 0; }
+  0% { transform: translate(7%, -35%); }
+  22%, 74% { opacity: .65; }
+  100% { transform: translate(-7%, 36%); }
+}
+
+/* Ragnaros Flame */
+.fx-emblem-flame-1 { transform-origin: 35% 48%; mix-blend-mode: screen; animation: fx-emblem-flame-1 4.6s ease-in-out infinite; }
+@keyframes fx-emblem-flame-1 {
+  0%, 100% { transform: scale(.98); opacity: .3; }
+  33% { transform: skewX(-5deg) scaleY(1.05); opacity: .86; }
+  71% { transform: skewX(4deg) scaleY(.95); opacity: .52; }
+}
+
+/* Dark Iron Forge — the second nine-slice shares the corner anchors. */
+.fx-border-darkiron-1::after {
+  content: ""; position: absolute; inset: -13px -30px;
+  border-image: url("borders/darkiron/seams.webp") 57 111 / 13px 30px / 2px 4px stretch;
+  mix-blend-mode: plus-lighter; opacity: .4;
+  animation: fx-border-darkiron-1 6.8s ease-in-out infinite;
+}
+@keyframes fx-border-darkiron-1 { 0%, 100% { opacity: 0; } 46% { opacity: 1; } 62% { opacity: .64; } }
+
+/* Shadowflame Crown — keep the upper jaw anchored during the breath. */
+.fx-border-shadowflame-1, .fx-border-nightfin-1 { border-width: 0 !important; }
+.fx-border-shadowflame-1 { transform-origin: 70% 0; animation: fx-border-shadowflame-1 9s ease-in-out infinite; }
+.fx-border-shadowflame-2 { mix-blend-mode: plus-lighter; animation: fx-border-shadowflame-2 9s ease-in-out infinite; }
+.fx-border-shadowflame-3 { opacity: 0; transform-origin: right center; animation: fx-border-shadowflame-3 9s ease-in-out infinite; }
+@keyframes fx-border-shadowflame-1 { 45% { transform: skewX(-2.4deg); } 72% { transform: skewX(1deg); } }
+@keyframes fx-border-shadowflame-2 { 0%, 100% { opacity: .15; } 40%, 61% { opacity: 1; } }
+@keyframes fx-border-shadowflame-3 {
+  0%, 43%, 71%, 100% { opacity: 0; transform: scale(.1) rotate(-8deg); }
+  51% { opacity: 1; transform: scale(.86) rotate(-10deg); }
+  59% { opacity: .94; transform: scale(1) rotate(-4deg); }
+  69% { opacity: 0; transform: translateX(-5px) scale(1.1,.6); }
+}
+
+/* Nightfin — the fin follows the mane a beat later. */
+.fx-border-nightfin-2 { mix-blend-mode: plus-lighter; animation: fx-border-nightfin-2 5.5s ease-in-out infinite; }
+.fx-border-nightfin-3 { transform-origin: left center; animation: fx-border-nightfin-3 7s ease-in-out infinite; }
+.fx-border-nightfin-4 { transform-origin: center bottom; animation: fx-border-nightfin-4 7s -5.5s ease-in-out infinite; }
+@keyframes fx-border-nightfin-2 { 50% { opacity: .12; } }
+@keyframes fx-border-nightfin-3 { 50% { transform: skewY(-1.5deg) scaleX(1.04); opacity: .67; } }
+@keyframes fx-border-nightfin-4 { 50% { transform: skewX(8deg) scaleY(.9); opacity: .74; } }
+
+/* Sapphire Crest — a brief reflection on the left setting. */
+.fx-border-rare-1 {
+  mix-blend-mode: plus-lighter;
+  opacity: 0;
+  animation: fx-border-rare-1 8s ease-in-out infinite;
+}
+@keyframes fx-border-rare-1 {
+  0%, 36%, 66%, 100% { opacity: 0; }
+  49% { opacity: .9; }
+}
+
+/* Fel-Forged Legion — the two hot seams flare independently. */
+.fx-border-felflame-1, .fx-border-felflame-2 {
+  mix-blend-mode: plus-lighter;
+  opacity: .28;
+  animation: fx-border-felflame-1 6.3s ease-in-out infinite;
+}
+.fx-border-felflame-2 { animation-delay: -2.3s; animation-duration: 7.7s; }
+@keyframes fx-border-felflame-1 {
+  0%, 100% { opacity: .16; }
+  16%, 29%, 74% { opacity: .96; }
+  22%, 45%, 81% { opacity: .05; }
+  58% { opacity: .54; }
+}
+
+/* Kirin Tor Runes — one quarter-cycle per tile, clockwise. */
+.fx-border-arcane-1, .fx-border-arcane-2, .fx-border-arcane-3, .fx-border-arcane-4 {
+  mix-blend-mode: plus-lighter;
+  opacity: 0;
+  animation: fx-border-arcane-1 10s ease-in-out infinite;
+}
+.fx-border-arcane-2 { animation-delay: -7.5s; }
+.fx-border-arcane-3 { animation-delay: -5s; }
+.fx-border-arcane-4 { animation-delay: -2.5s; }
+@keyframes fx-border-arcane-1 {
+  0%, 25%, 100% { opacity: 0; }
+  10%, 15% { opacity: 1; }
+}
+
+/* Azeroth Epic - smoke trails from the two claw sockets. */
+.fx-border-epic-1, .fx-border-epic-2 {
+  opacity: .68;
+  transform-origin: bottom center;
+  animation: fx-border-epic-1 7s ease-in-out infinite;
+}
+.fx-border-epic-2 { --mirror: -1; animation-delay: -3s; }
+@keyframes fx-border-epic-1 {
+  0%, 100% { transform: scale(var(--mirror, 1), .45); opacity: 0; }
+  42% { transform: scale(var(--mirror, 1), .78); opacity: .94; }
+  85% { transform: translateX(3px) scale(var(--mirror, 1), 1); opacity: 0; }
+}
+
+/* Emerald Dreamweave */
+.fx-border-emerald-1, .fx-border-emerald-2 {
+  transform-origin: 34% 88%;
+  animation: fx-border-emerald-1 10s ease-in-out infinite;
+}
+.fx-border-emerald-2 { --open: 29deg; }
+@keyframes fx-border-emerald-1 {
+  0%, 20%, 100% { transform: rotate(0deg); }
+  52%, 68% { transform: rotate(var(--open, -32deg)); }
+}
+.fx-border-emerald-3 { transform-origin: right bottom; animation: fx-border-emerald-3 5s ease-in-out infinite; }
+@keyframes fx-border-emerald-3 {
+  0%, 100% { transform: skewX(-5deg); }
+  50% { transform: skewX(11deg) scaleY(.84); }
+}
+
+/* Frostmourne Ice - slow growth, then a staggered fracture. */
+.fx-border-frostmourne-1, .fx-border-frostmourne-2,
+.fx-border-frostmourne-3, .fx-border-frostmourne-4 {
+  transform-origin: left bottom;
+  animation: fx-border-frostmourne-1 9s ease-in-out infinite;
+}
+.fx-border-frostmourne-2 { transform-origin: right bottom; animation-delay: -.55s; }
+.fx-border-frostmourne-3, .fx-border-frostmourne-4 { transform-origin: center top; animation-delay: -.31s; }
+.fx-border-frostmourne-4 { animation-delay: -.67s; }
+@keyframes fx-border-frostmourne-1 {
+  0%, 13%, 100% { transform: scale(.12, .1); opacity: 0; }
+  42% { opacity: .85; }
+  76%, 81% { transform: scale(1); opacity: 1; }
+  83% { transform: scale(.9, .56); opacity: .65; }
+  86% { transform: scale(.8, .45); opacity: 0; }
+}
+
+/* Blood Moon Eclipse - fixed-size cradle and three lunar shadows. */
+.fx-border-bloodmoon-2, .fx-border-bloodmoon-3, .fx-border-bloodmoon-4 {
+  opacity: 0;
+  animation: fx-border-bloodmoon-2 12s linear infinite;
+}
+.fx-border-bloodmoon-3 { animation-delay: -10s; }
+.fx-border-bloodmoon-4 { animation-delay: -8s; }
+@keyframes fx-border-bloodmoon-2 {
+  0%, 36%, 100% { opacity: 0; }
+  16%, 20% { opacity: 1; }
+}
+
+/* Black Dragonflight - match the stretch between the two 51px caps. */
+.fx-border-obsidian-1, .fx-border-obsidian-2,
+.fx-border-obsidian-3, .fx-border-obsidian-4 {
+  width: calc(25% - 22.5px) !important;
+  left: 45px !important;
+  opacity: 0;
+  animation: fx-border-obsidian-1 8s ease-in-out infinite;
+}
+.fx-border-obsidian-2 { left: calc(25% + 22.5px) !important; }
+.fx-border-obsidian-1 { animation-delay: -.68s; }
+.fx-border-obsidian-3 { left: 50% !important; animation-delay: -7.32s; }
+.fx-border-obsidian-4 { left: calc(75% - 22.5px) !important; animation-delay: -6.64s; }
+@keyframes fx-border-obsidian-1 {
+  0%, 32%, 100% { transform: translateY(0); opacity: 0; }
+  6%, 25% { opacity: 1; }
+  15% { transform: translateY(-3px) skewX(-9deg); }
+}
+
+/* Black Temple: only the painted green tongues climb out of the bowls. */
+.fx-background-blacktemple-1 {
+  mix-blend-mode: screen;
+  opacity: .08;
+  transform-origin: 57.5% 58%;
+  animation: fx-background-blacktemple-1 5.7s ease-in-out infinite;
+}
+
+@keyframes fx-background-blacktemple-1 {
+  0%, 100% { transform: scaleY(.95); opacity: .22; }
+  14% { transform: scaleY(1.16) skewX(4deg); opacity: .83; }
+  27%, 77% { transform: scaleY(1.02) skewX(-5deg); opacity: .35; }
+  45% { transform: scaleY(1.24) skewX(2deg); opacity: .9; }
+  56% { transform: scaleY(1.1) skewX(-2deg); opacity: .62; }
+  88% { transform: scaleY(1.15) skewX(6deg); opacity: .7; }
+}
+
+/* Karazhan Spire: the third raven banks around the lamp as the flame swells. */
+.fx-background-karazhan-1 {
+  transform-origin: 57.07% 50.4%;
+  opacity: 0;
+  animation: fx-background-karazhan-1 9.4s ease-in-out infinite;
+}
+
+@keyframes fx-background-karazhan-1 {
+  0%, 100% { opacity: 0; }
+  0% { transform: rotate(33deg) scale(.82); }
+  20% { opacity: .82; }
+  35% { opacity: .66; }
+  57% { opacity: 1; transform: rotate(-12deg) scale(1.12); }
+  77% { opacity: .8; }
+  95%, 100% { transform: rotate(-54deg) scale(1); opacity: 0; }
+}
+
+/* Ulduar Titan Forge: matching object-position and hub keep the axle pinned. */
+.fx-background-ulduar-1 {
+  transform-origin: 57.4% 53.125%;
+  animation: fx-background-ulduar-1 12s linear infinite;
+}
+
+@keyframes fx-background-ulduar-1 {
+  from { transform: rotate(0); }
+  to { transform: rotate(1turn); }
+}
+
+/* Naxxramas Dread: the lower green cloud deck crosses the keel. */
+.fx-background-naxxramas-1 {
+  mix-blend-mode: screen;
+  opacity: .06;
+  animation: fx-background-naxxramas-1 11.8s linear infinite;
+}
+
+@keyframes fx-background-naxxramas-1 {
+  0%, 100% { opacity: 0; }
+  0% { transform: translate(-12%, -4%); }
+  33% { opacity: .48; }
+  63% { opacity: .33; }
+  100% { transform: translate(10%, -19%); }
+}
+
+/* Emerald Dream: a few leaves tumble over the sleeping dragon. */
+.fx-background-emerald-1 {
+  opacity: 0;
+  transform-origin: 57% 47%;
+  animation: fx-background-emerald-1 8.6s ease-in-out infinite;
+}
+
+@keyframes fx-background-emerald-1 {
+  0%, 100% { opacity: 0; }
+  0% { transform: translate(-9%, -23%) rotate(-12deg); }
+  19%, 72% { opacity: .97; }
+  37% { transform: translate(-2%, -6%) rotate(12deg); }
+  66% { transform: translate(4%, -11%) rotate(-8deg); }
+  100% { transform: translate(14%, 28%) rotate(22deg); }
+}
+
+/* Ahn'Qiraj Obelisk: one low sheet of windblown sand crosses the steps. */
+.fx-background-ahnqiraj-1 {
+  mix-blend-mode: screen;
+  opacity: .07;
+  animation: fx-background-ahnqiraj-1 7.8s linear infinite;
+}
+
+@keyframes fx-background-ahnqiraj-1 {
+  0%, 100% { opacity: 0; }
+  0% { transform: translate(19%, -12%); }
+  23% { opacity: .38; }
+  47% { opacity: .59; }
+  72% { opacity: .25; }
+  100% { transform: translate(-20%, -4%); }
+}
+
+/* Darkmoon Faire: pick up the gold bulbs along the painted tent ropes. */
+.fx-background-darkmoon-1 {
+  mix-blend-mode: screen;
+  opacity: .25;
+  animation: fx-background-darkmoon-1 6.5s ease-in-out infinite;
+}
+
+@keyframes fx-background-darkmoon-1 {
+  0%, 100% { opacity: .24; }
+  9%, 45% { opacity: .96; }
+  14%, 59% { opacity: .46; }
+  19%, 75% { opacity: .84; }
+  31%, 87% { opacity: .08; }
+}
+
+/* Suramar Nighthold */
+.fx-background-nighthold-1 { mix-blend-mode: screen; opacity: .45; animation: fx-background-nighthold-1 9.6s linear infinite; }
+
+@keyframes fx-background-nighthold-1 {
+  0%, 68%, 100% { opacity: 0; }
+  0% { transform: translate(7%, -29%); }
+  24% { opacity: .94; }
+  68%, 100% { transform: translate(-6%, 38%); }
+}
+
+/* Blackrock Foundry */
+.fx-background-blackrock-1 { mix-blend-mode: plus-lighter; opacity: .45; animation: fx-background-blackrock-1 4.5s linear infinite; }
+
+@keyframes fx-background-blackrock-1 {
+  0%, 100% { opacity: 0; }
+  0% { transform: translate(-.25%, -5%); }
+  26%, 69% { opacity: .78; }
+  48% { opacity: .48; }
+  100% { transform: translate(.45%, 11%); }
+}
+
+/* Castle of the Blood Moon */
+.fx-background-bloodcastle-1 { transform-origin: 55% 34%; animation: fx-background-bloodcastle-1 10.2s ease-in-out infinite; }
+
+@keyframes fx-background-bloodcastle-1 {
+  0%, 100% { transform: translate(-.7%, 3%) rotate(-3deg); }
+  31% { transform: translate(1.8%, -5%) rotate(3deg); }
+  52% { transform: translate(2.4%, -3%) rotate(1deg); }
+  76% { transform: translate(1.1%, 4%) rotate(-4deg); }
+}
+
+/* Emerald Nightmare */
+.fx-background-nightmare-1 { transform-origin: 57.35% 51%; animation: fx-background-nightmare-1 10.8s ease-in-out infinite; }
+
+@keyframes fx-background-nightmare-1 {
+  0%, 48%, 79%, 100% { transform: rotate(-17deg) scaleY(1) rotate(17deg); opacity: 1; }
+  60%, 64% { transform: rotate(-17deg) scaleY(.06) rotate(17deg); opacity: 0; }
+}
+
+/* Sulfuron Firelands */
+.fx-background-firelands-1 { opacity: .44; animation: fx-background-firelands-1 6.4s linear infinite; }
+
+@keyframes fx-background-firelands-1 {
+  0%, 100% { opacity: 0; }
+  0% { transform: translate(-.28%, 9%); }
+  32%, 61% { opacity: .85; }
+  50% { transform: translate(.55%, -6%) skewX(-1deg); }
+  100% { transform: translate(1.6%, -35%); }
+}
+
+/* Nordrassil World Tree */
+.fx-background-nordrassil-1 { mix-blend-mode: screen; opacity: .53; animation: fx-background-nordrassil-1 7.7s ease-in-out infinite; }
+
+@keyframes fx-background-nordrassil-1 {
+  0%, 100% { opacity: 0; }
+  0% { transform: translate(-.38%, 20%); }
+  23%, 73% { opacity: .45; }
+  50% { transform: translate(0, -1%); opacity: 1; }
+  100% { transform: translate(.63%, -23%); }
+}
+
+/* Icecrown Citadel */
+.fx-background-icecrown-1 { mix-blend-mode: plus-lighter; opacity: .45; transform-origin: 57.7% 57%; animation: fx-background-icecrown-1 8.3s ease-in-out infinite; }
+
+@keyframes fx-background-icecrown-1 {
+  0%, 100% { opacity: .12; transform: scale(.95); }
+  47% { opacity: .84; transform: scale(1.11); }
+  61% { opacity: .64; transform: scale(1.03); }
+}
+
+.fx-background-icecrown-2 { opacity: .46; animation: fx-background-icecrown-2 9.8s linear infinite; }
+
+@keyframes fx-background-icecrown-2 {
+  0%, 100% { opacity: 0; }
+  0% { transform: translate(-4.3%, -47%); }
+  19%, 72% { opacity: .81; }
+  100% { transform: translate(6.4%, 46%); }
+}
+
+/* Goblin Vault */
+.fx-background-goblinvault-1 { opacity: 0; transform-origin: 62% 74%; animation: fx-background-goblinvault-1 6.8s ease-in-out infinite; }
+
+@keyframes fx-background-goblinvault-1 {
+  0%, 69%, 100% { opacity: 0; }
+  0% { transform: translate(-1.1%, -8%) rotate(-4deg); }
+  19%, 48% { opacity: 1; }
+  37% { transform: translate(.7%, -1.8%) rotate(9deg); }
+  69%, 100% { transform: translate(3.4%, 15%) rotate(-3deg); }
+}
+
+.fx-background-goblinvault-2 { mix-blend-mode: plus-lighter; opacity: .43; animation: fx-background-goblinvault-2 5.2s ease-in-out infinite; }
+
+@keyframes fx-background-goblinvault-2 {
+  0%, 35%, 65%, 100% { opacity: 0; }
+  11% { opacity: .57; }
+  44% { opacity: 1; }
+  51% { opacity: .41; }
+  54% { opacity: .82; }
+}
+
+/* Sulfuras Forged */
+.fx-background-sulfuras-1 { mix-blend-mode: plus-lighter; opacity: .4; animation: fx-background-sulfuras-1 7.8s ease-in-out infinite; }
+
+@keyframes fx-background-sulfuras-1 {
+  0%, 100% { opacity: .05; }
+  35% { opacity: .87; }
+  54% { opacity: .45; }
+  66% { opacity: .63; }
+}
+
+.fx-background-sulfuras-2 { opacity: .5; animation: fx-background-sulfuras-2 5.1s linear infinite; }
+
+@keyframes fx-background-sulfuras-2 {
+  0%, 100% { opacity: 0; }
+  0% { transform: translate(-1.3%, 11%); }
+  23% { opacity: .98; }
+  62% { opacity: .62; }
+  100% { transform: translate(3.6%, -52%); }
+}
+
+/* Azeroth Eclipse */
+.fx-background-eclipse-1 { mix-blend-mode: screen; opacity: .44; transform-origin: 57.65625% 41%; animation: fx-background-eclipse-1 11.8s ease-in-out infinite; }
+
+@keyframes fx-background-eclipse-1 {
+  0%, 100% { transform: rotate(-9deg); opacity: .36; }
+  56% { transform: rotate(15deg); opacity: .91; }
+}
+
+.fx-background-eclipse-2 { transform-origin: 87% 49%; animation: fx-background-eclipse-2 10.3s ease-in-out infinite; }
+
+@keyframes fx-background-eclipse-2 {
+  0%, 100% { transform: translate(-.36%, 1%) rotate(-2deg); }
+  46% { transform: translate(1.45%, -9%) rotate(7deg); }
+  72% { transform: translate(.7%, -3%) rotate(4deg); }
+}
+
+/* Tomb of Sargeras */
+.fx-background-feltomb-1 { mix-blend-mode: plus-lighter; opacity: .42; animation: fx-background-feltomb-1 6.9s ease-in-out infinite; }
+
+@keyframes fx-background-feltomb-1 {
+  0%, 100% { opacity: .14; }
+  18%, 52% { opacity: .9; }
+  32% { opacity: .36; }
+  43% { opacity: .55; }
+  71% { opacity: .26; }
+  84% { opacity: .51; }
+}
+
+.fx-background-feltomb-2 { mix-blend-mode: screen; opacity: .64; transform-origin: 57.5% 70%; animation: fx-background-feltomb-2 9.6s ease-in-out infinite; }
+
+@keyframes fx-background-feltomb-2 {
+  0%, 100% { opacity: 0; }
+  0% { transform: translate(-.5%, 12%) skewX(-4deg) scaleY(.91); }
+  42% { transform: translate(.2%, -2%) skewX(0) scaleY(1); opacity: 1; }
+  67% { opacity: .68; }
+  100% { transform: translate(1%, -24%) skewX(5deg) scaleY(1.1); }
+}
+
+/* Sunwell Plateau */
+.fx-background-sunwell-1 { mix-blend-mode: plus-lighter; opacity: .32; transform-origin: 57.66% 73%; animation: fx-background-sunwell-1 8.1s ease-in-out infinite; }
+
+@keyframes fx-background-sunwell-1 {
+  0%, 100% { transform: scaleX(.82); opacity: .11; }
+  30% { transform: scaleX(.99); opacity: .41; }
+  64% { transform: scaleX(1.65); opacity: .84; }
+}
+
+.fx-background-sunwell-2 { mix-blend-mode: plus-lighter; opacity: .38; animation: fx-background-sunwell-2 9.6s linear infinite; }
+
+@keyframes fx-background-sunwell-2 {
+  0%, 100% { opacity: 0; }
+  0% { transform: translate(-.48%, 8%); }
+  19%, 60% { opacity: .83; }
+  44% { transform: translate(.24%, -19%); }
+  100% { transform: translate(-.19%, -56%); }
+}
+
+/* Obsidian Dragon Sanctum */
+.fx-background-obsidian-1 { transform-origin: 55% 87%; animation: fx-background-obsidian-1 7.8s ease-in-out infinite; }
+
+@keyframes fx-background-obsidian-1 {
+  0%, 8%, 100% { transform: scale(1); }
+  48% { transform: scale(1.012, 1.065) translateY(-1%); }
+  66% { transform: scale(1.009, 1.034); }
+}
+
+.fx-background-obsidian-2 { mix-blend-mode: plus-lighter; opacity: .39; transform-origin: 64% 76%; animation: fx-background-obsidian-2 7.8s ease-in-out infinite; }
+
+@keyframes fx-background-obsidian-2 {
+  0%, 11%, 100% { opacity: .12; transform: translateY(0); }
+  49% { opacity: 1; transform: translateY(-2%); }
+  73% { opacity: .41; transform: translateY(-.7%); }
+}
+
+/* Throne of Thunder */
+.fx-background-thunderisle-1 { mix-blend-mode: screen; opacity: .96; animation: fx-background-thunderisle-1 11.6s ease-in-out infinite; }
+
+@keyframes fx-background-thunderisle-1 {
+  0%, 37%, 66%, 100% { opacity: .01; }
+  42% { opacity: .93; }
+  47% { opacity: .33; }
+  51% { opacity: 1; }
+}
+
+.fx-background-thunderisle-2 { opacity: .3; animation: fx-background-thunderisle-2 4.8s linear infinite; }
+
+@keyframes fx-background-thunderisle-2 {
+  0%, 100% { opacity: 0; }
+  0% { transform: translate(3.8%, -46%); }
+  17%, 78% { opacity: .48; }
+  100% { transform: translate(-4.7%, 54%); }
+}
+
+/* The Maelstrom Abyss */
+.fx-background-maelstrom-1 { transform-origin: 56.875% 57%; animation: fx-background-maelstrom-1 11.8s linear infinite; }
+
+@keyframes fx-background-maelstrom-1 {
+  0%, 100% { opacity: 0; }
+  0% { transform: rotate(-12deg); }
+  19%, 73% { opacity: 1; }
+  100% { transform: rotate(40deg); }
+}
+
+.fx-background-maelstrom-2 { opacity: .46; transform-origin: 56.875% 57%; animation: fx-background-maelstrom-2 6.5s linear infinite; }
+
+@keyframes fx-background-maelstrom-2 {
+  0%, 100% { opacity: 0; }
+  0% { transform: rotate(-9deg) scale(.92); }
+  18%, 68% { opacity: .75; }
+  100% { transform: rotate(14deg) scale(1.21); }
+}
+
+/* Dragon Aspect Spire */
+.fx-background-valdrakken-1 { mix-blend-mode: plus-lighter; opacity: .27; animation: fx-background-valdrakken-1 10.3s ease-in-out infinite; }
+
+@keyframes fx-background-valdrakken-1 {
+  0%, 100% { opacity: .08; }
+  36% { opacity: .39; }
+  69% { opacity: .19; }
+  80% { opacity: .32; }
+}
+
+.fx-background-valdrakken-2 { mix-blend-mode: plus-lighter; opacity: .56; animation: fx-background-valdrakken-2 10.3s ease-in-out infinite; }
+
+@keyframes fx-background-valdrakken-2 {
+  0%, 100% { opacity: 0; transform: translate(-13.84%, 23%); }
+  7% { opacity: 1; transform: translate(-13.84%, 23%); }
+  16% { opacity: .08; }
+  25% { opacity: 1; transform: translate(-7.96%, 1.6%); }
+  34% { opacity: .1; }
+  43% { opacity: 1; transform: translate(0, -2.2%); }
+  52% { opacity: .08; }
+  61% { opacity: 1; transform: translate(7.11%, 1.6%); }
+  70% { opacity: .12; }
+  79% { opacity: 1; transform: translate(12.5%, 23%); }
+  88%, 93% { opacity: 0; transform: translate(12.5%, 23%); }
+}
+
+/* Ny'alotha, Black Empire */
+.fx-background-nyalotha-1 { transform-origin: 57.5% 89%; animation: fx-background-nyalotha-1 9.6s ease-in-out infinite; }
+
+@keyframes fx-background-nyalotha-1 {
+  0%, 100% { transform: scale(1); }
+  52% { transform: scale(1.02, 1.044); }
+}
+
+.fx-background-nyalotha-2 { transform-origin: 57.46% 25%; animation: fx-background-nyalotha-2 11.9s ease-in-out infinite; }
+
+@keyframes fx-background-nyalotha-2 {
+  0%, 100% { transform: translate(-.36%, .8%); }
+  27%, 40% { transform: translate(1.08%, -1.2%); }
+  54% { transform: translate(.48%, .52%); }
+  78%, 87% { transform: translate(-1.07%, -.5%); }
+}
+
+/* Algalon's Planetarium */
+.fx-background-celestial-1 { mix-blend-mode: screen; opacity: .51; transform-origin: 65% 35%; animation: fx-background-celestial-1 10.5s ease-in-out infinite; }
+
+@keyframes fx-background-celestial-1 {
+  0%, 100% { opacity: .06; transform: scale(.99); }
+  25% { opacity: .33; }
+  48% { opacity: .98; transform: scale(1); }
+  66% { opacity: .67; }
+  75% { opacity: .79; }
+}
+
+.fx-background-celestial-2 { transform-origin: 55.55% 60%; animation: fx-background-celestial-2 11.6s ease-in-out infinite; }
+
+@keyframes fx-background-celestial-2 {
+  0%, 100% { transform: translate(-.08%, .2%) rotate(-.2deg); }
+  25% { transform: translate(.88%, -2.4%) rotate(4deg); }
+  49% { transform: translate(.18%, -5.8%) rotate(7deg); }
+  75% { transform: translate(-.71%, -2.9%) rotate(3deg); }
+}
+
+/* Gilded Brutosaur Vault */
+.fx-background-brutosaur-1 { transform-origin: 63% 90%; animation: fx-background-brutosaur-1 8.4s ease-in-out infinite; }
+
+@keyframes fx-background-brutosaur-1 {
+  0%, 50%, 100% { transform: translate(0, 0) skewX(0); }
+  13% { transform: translate(-.23%, -2.9%) skewX(.75deg); }
+  27% { transform: translate(-.26%, -.35%) skewX(-.4deg); }
+  39% { transform: translate(-.25%, -2%) skewX(.45deg); }
+  63% { transform: translate(.23%, -2.6%) skewX(-.75deg); }
+  76% { transform: translate(.26%, -.35%) skewX(.3deg); }
+  88% { transform: translate(.18%, -2.1%) skewX(-.42deg); }
+}
+
+.fx-background-brutosaur-2 { mix-blend-mode: plus-lighter; opacity: .76; transform-origin: 60% 65%; animation: fx-background-brutosaur-2 4.2s ease-in-out infinite; }
+
+@keyframes fx-background-brutosaur-2 {
+  0%, 100% { transform: translate(-.25%, -.75%) rotate(1.2deg); opacity: .61; }
+  24% { transform: translate(.06%, 1.4%) rotate(-1.8deg); opacity: .97; }
+  48% { transform: translate(.27%, -.78%) rotate(-1.1deg); opacity: .71; }
+  78% { transform: translate(-.07%, 2.4%) rotate(2deg); opacity: .92; }
+}
+
+/* Antorus, Burning Throne */
+.fx-background-argus-1 { transform-origin: 57.5% 48%; animation: fx-background-argus-1 11.7s ease-in-out infinite; }
+
+@keyframes fx-background-argus-1 {
+  0%, 100% { transform: translate(.12%, -.32%) rotate(-.5deg); }
+  50% { transform: translate(.62%, -4.8%) rotate(2.2deg); }
+}
+
+.fx-background-argus-2 { mix-blend-mode: plus-lighter; opacity: .42; transform-origin: 57.4% 47%; animation: fx-background-argus-2 8.1s ease-in-out infinite; }
+
+@keyframes fx-background-argus-2 {
+  0%, 100% { opacity: .06; transform: scale(.96); }
+  33% { opacity: .62; transform: scale(1.005); }
+  43% { opacity: 1; transform: scale(1.046); }
+  49% { opacity: .37; }
+  56% { opacity: .89; transform: scale(1.01); }
+  74% { opacity: .33; }
+}
+
+/* Runeblade */
+.fx-emblem-frost-1 { mix-blend-mode: screen; opacity: 0; animation: fx-emblem-frost-1 7.8s ease-in-out infinite; }
+
+@keyframes fx-emblem-frost-1 {
+  0%, 9%, 76%, 100% { transform: translate(0, 0); opacity: 0; }
+  14%, 22% { transform: translate(0, 0); opacity: .94; }
+  28% { transform: translate(0, 0); opacity: 0; }
+  29%, 48% { transform: translate(13%, -13.2%); opacity: 0; }
+  34%, 42% { transform: translate(13%, -13.2%); opacity: 1; }
+  49%, 72% { transform: translate(26%, -26%); opacity: 0; }
+  55%, 65% { transform: translate(26%, -26%); opacity: .9; }
+}
+
+.fx-emblem-frost-2 { opacity: 0; animation: fx-emblem-frost-2 5.1s ease-in-out infinite; }
+
+@keyframes fx-emblem-frost-2 {
+  0%, 17% { transform: translate(0, 0); opacity: 0; }
+  31% { opacity: .96; }
+  74% { opacity: .75; }
+  100% { transform: translate(3%, 24%); opacity: 0; }
+}
+
+/* Dominion Helm */
+.fx-emblem-helm-1 { transform-origin: 50% 51%; mix-blend-mode: screen; opacity: 0.16; animation: fx-emblem-helm-1 6.8s ease-in-out infinite; }
+
+@keyframes fx-emblem-helm-1 {
+  0%, 10%, 73%, 100% { opacity: .08; transform: scaleY(1); }
+  29% { transform: scaleY(1.74); opacity: 1; }
+  49% { transform: scaleY(1.32); opacity: .5; }
+}
+
+.fx-emblem-helm-2 { transform-origin: 50% 69%; mix-blend-mode: screen; opacity: 0; animation: fx-emblem-helm-2 6.8s ease-in-out infinite; }
+
+@keyframes fx-emblem-helm-2 {
+  0%, 24% { transform: translate(0, 0) scale(.65, .7); opacity: 0; }
+  37% { opacity: .84; }
+  64% { opacity: .44; }
+  92%, 100% { transform: translate(11%, 6%) scale(1.66, 2.1); opacity: 0; }
+}
+
+/* Ragnaros Core */
+.fx-emblem-m_combustion-1 { transform-origin: 50% 50%; mix-blend-mode: screen; opacity: 0.05; animation: fx-emblem-m_combustion-1 4.6s ease-in-out infinite; }
+
+@keyframes fx-emblem-m_combustion-1 {
+  0%, 20%, 80%, 100% { opacity: .02; transform: scale(.96); }
+  32% { opacity: .65; transform: scale(1.048); }
+  39% { opacity: .17; transform: scale(1); }
+  48% { opacity: .49; transform: scale(1.03); }
+  66% { opacity: .06; transform: scale(.98); }
+}
+
+/* Lich Sovereign */
+.fx-emblem-m_coldsnap-1 { transform-origin: 50% 38%; mix-blend-mode: screen; opacity: 0; animation: fx-emblem-m_coldsnap-1 9.4s ease-in-out infinite; }
+
+@keyframes fx-emblem-m_coldsnap-1 {
+  0%, 5%, 88%, 100% { opacity: 0; transform: scale(.8, .55); }
+  44%, 58% { opacity: .65; transform: scale(1); }
+  61% { opacity: .09; transform: scale(1,.97); }
+  64% { opacity: .46; transform: scale(.99,.97); }
+}
+
+.fx-emblem-m_coldsnap-2 { transform-origin: 29% 39%; opacity: 0; animation: fx-emblem-m_coldsnap-2 9.4s ease-in-out infinite; }
+
+@keyframes fx-emblem-m_coldsnap-2 {
+  0%, 55%, 87%, 100% { opacity: 0; transform: scale(.1); }
+  60% { opacity: .95; transform: scale(1.08); }
+  65% { opacity: .78; transform: scale(1.08); }
+}
+
+/* Destroyer Fang */
+.fx-emblem-m_blackwing-1 { mix-blend-mode: screen; opacity: 0.05; animation: fx-emblem-m_blackwing-1 7.2s ease-in-out infinite; }
+
+@keyframes fx-emblem-m_blackwing-1 {
+  0%, 91%, 100% { opacity: .03; }
+  34% { opacity: .65; }
+  56% { opacity: .22; }
+}
+
+.fx-emblem-m_blackwing-2 { transform-origin: 6% 39%; opacity: 0; animation: fx-emblem-m_blackwing-2 7.2s ease-in-out infinite; }
+
+@keyframes fx-emblem-m_blackwing-2 {
+  0%, 14% { opacity: 0; transform: scale(.5); }
+  36% { opacity: .96; transform: translateY(1%) scale(1, 1.2); }
+  42% { opacity: 1; transform: translateY(4%) scale(.85, 1.45); }
+  64% { opacity: .92; }
+  77%, 100% { opacity: 0; transform: translateY(44%) scale(.62, 1.14); }
+}
+
+/* Old God Sigil */
+.fx-emblem-m_darkpact-1 { transform-origin: 49.5% 48%; opacity: 1; animation: fx-emblem-m_darkpact-1 9.6s ease-in-out infinite; }
+
+@keyframes fx-emblem-m_darkpact-1 {
+  0%, 100% { transform: rotate(0); }
+  29% { transform: rotate(2.1deg) scale(1.01); }
+  70% { transform: rotate(-1.65deg) scale(.993); }
+}
+
+.fx-emblem-m_darkpact-2 { transform-origin: 49.5% 47%; opacity: 1; animation: fx-emblem-m_darkpact-2 9.6s ease-in-out infinite; }
+
+@keyframes fx-emblem-m_darkpact-2 {
+  0%, 47%, 59%, 100% { transform: scaleY(1); opacity: 1; }
+  51%, 52% { transform: scaleY(.03); opacity: .1; }
+}
+
+/* Sovereign Crown */
+.fx-emblem-m_kings-1 { transform-origin: 22% 55%; mix-blend-mode: plus-lighter; opacity: 0; animation: fx-emblem-m_kings-1 7.6s ease-in-out infinite; }
+
+@keyframes fx-emblem-m_kings-1 {
+  0%, 10%, 29% { opacity: 0; transform: translate(0,0); }
+  19% { opacity: 1; transform: translate(0,0) scale(1.18); }
+  30%, 53% { opacity: 0; transform: translate(27.5%,-3.8%) scale(1.5); }
+  41% { opacity: 1; transform: translate(27.5%,-3.8%) scale(1.78); }
+  54%, 74%, 100% { opacity: 0; transform: translate(55.5%,0); }
+  64% { opacity: 1; transform: translate(55.5%,0) scale(1.18); }
+}
+
+.fx-emblem-m_kings-2 { mix-blend-mode: screen; opacity: 0; animation: fx-emblem-m_kings-2 7.6s ease-in-out infinite; }
+
+@keyframes fx-emblem-m_kings-2 {
+  0%, 6%, 78%, 100% { opacity: 0; }
+  21%, 60% { opacity: .11; }
+  42% { opacity: .31; }
+}
+
+/* Eternal Ankh */
+.fx-emblem-m_reincarn-1 { transform-origin: 46% 89%; mix-blend-mode: screen; opacity: 0.08; animation: fx-emblem-m_reincarn-1 10.4s ease-in-out infinite; }
+
+@keyframes fx-emblem-m_reincarn-1 {
+  0%, 10%, 100% { transform: scaleY(.96); opacity: 0; }
+  45%, 65% { transform: scaleY(1); opacity: .82; }
+  76% { transform: scaleY(.99); opacity: .23; }
+  91% { transform: scaleY(.98); opacity: 0; }
+}
+
+.fx-emblem-m_reincarn-2 { transform-origin: 40% 43%; opacity: 1; animation: fx-emblem-m_reincarn-2 10.4s ease-in-out infinite; }
+
+@keyframes fx-emblem-m_reincarn-2 {
+  0%, 8%, 97%, 100% { transform: scale(.24) rotate(-29deg); }
+  40%, 57% { transform: scale(1.02) rotate(3deg); }
+  75% { transform: scale(.78) rotate(-8deg); }
+}
+
+/* Algalon Astrolabe */
+.fx-emblem-m_celestial-1 { transform-origin: 50% 48%; opacity: 1; animation: fx-emblem-m_celestial-1 11.7s ease-in-out infinite; }
+
+@keyframes fx-emblem-m_celestial-1 {
+  0%, 100% { transform: rotate(0); }
+  33% { transform: rotate(16deg); }
+  73% { transform: rotate(-12deg); }
+}
+
+.fx-emblem-m_celestial-2 { transform-origin: 50% 46.5%; mix-blend-mode: plus-lighter; opacity: 0.05; animation: fx-emblem-m_celestial-2 11.7s ease-in-out infinite; }
+
+@keyframes fx-emblem-m_celestial-2 {
+  0%, 12%, 56%, 100% { opacity: 0; transform: scale(.55); }
+  33% { opacity: .74; transform: scale(1.22); }
+  73% { opacity: .78; transform: scale(1.18); }
+}
+
+/* Brutosaur Medallion */
+.fx-emblem-m_auctioneer-1 { transform-origin: 42% 61%; opacity: 1; animation: fx-emblem-m_auctioneer-1 8.8s ease-in-out infinite; }
+
+@keyframes fx-emblem-m_auctioneer-1 {
+  0%, 100% { transform: scaleX(1); }
+  33% { transform: scaleX(.90) skewY(-2deg); }
+  57% { transform: scaleX(.98) skewY(.8deg); }
+  79% { transform: scaleX(.95) skewY(1.5deg); }
+}
+
+.fx-emblem-m_auctioneer-2 { transform-origin: 52% 37%; opacity: 1; animation: fx-emblem-m_auctioneer-2 8.8s ease-in-out infinite; }
+
+@keyframes fx-emblem-m_auctioneer-2 {
+  0%, 100% { transform: rotate(0); }
+  37% { transform: translate(-1%, 2%) rotate(4deg); }
+  63% { transform: translate(0, 2%) rotate(-1deg); }
+  84% { transform: translate(-.5%, .8%) rotate(1.6deg); }
+}
+
+/* Grand Marshal Crest */
+.fx-emblem-m_warlord-1 { transform-origin: 50% 24%; opacity: 1; animation: fx-emblem-m_warlord-1 6.9s ease-in-out infinite; }
+
+@keyframes fx-emblem-m_warlord-1 {
+  0%, 100% { transform: skewX(0deg); }
+  27% { transform: skewX(-2.2deg) scaleY(.97); }
+  58% { transform: skewX(.8deg); }
+  78% { transform: skewX(1.6deg) scaleY(1.01); }
+}
+
+.fx-emblem-m_warlord-2 { transform-origin: 65% 50%; mix-blend-mode: plus-lighter; opacity: 0.02; animation: fx-emblem-m_warlord-2 6.9s ease-in-out infinite; }
+
+@keyframes fx-emblem-m_warlord-2 {
+  0%, 16%, 46%, 100% { opacity: 0; }
+  25% { opacity: .64; }
+  30% { opacity: .21; }
+  35% { opacity: .41; }
+}
+
+/* Titanforged Relic */
+.fx-emblem-m_titanforge-1 { transform-origin: 0% 50%; opacity: 1; animation: fx-emblem-m_titanforge-1 10.2s ease-in-out infinite; }
+
+@keyframes fx-emblem-m_titanforge-1 {
+  0%, 14%, 93%, 100% { transform: scaleX(1); }
+  34% { transform: scaleX(.975); }
+  43%, 60% { transform: scaleX(.885) translateY(-1.3%); }
+  67% { transform: scaleX(.9); }
+  82% { transform: scaleX(.96); }
+}
+
+.fx-emblem-m_titanforge-2 { transform-origin: 100% 50%; opacity: 1; animation: fx-emblem-m_titanforge-2 10.2s ease-in-out infinite; }
+
+@keyframes fx-emblem-m_titanforge-2 {
+  0%, 14%, 93%, 100% { transform: scaleX(1); }
+  34% { transform: scaleX(.975); }
+  43%, 60% { transform: scaleX(.885) translateY(1.3%); }
+  67% { transform: scaleX(.9); }
+  82% { transform: scaleX(.96); }
+}
+
+/* Sunwell Radiant. Upper primaries catch the light before two motes lift away. */
+.fx-border-sunwell-1 { border-width: 0 !important; }
+
+.fx-border-sunwell-1::after {
+  content: ""; position: absolute; inset: 0;
+  border-image: url("borders/sunwell/featherlight.webp") 81 159 57 159 / 27px 53px 19px 53px / 18px 10px 8px 10px stretch;
+  mix-blend-mode: plus-lighter; opacity: .2; animation: fx-border-sunwell-1 8.5s ease-in-out infinite;
+}
+
+.fx-border-sunwell-2, .fx-border-sunwell-3 { opacity: .9; animation: fx-border-sunwell-2 8.5s ease-in-out infinite; }
+
+.fx-border-sunwell-3 { animation-delay: -3.6s; --lift-x: -5px; }
+
+@keyframes fx-border-sunwell-1 { 0%, 15%, 100% { opacity: .04; } 39% { opacity: .74; } 58% { opacity: .22; } 72% { opacity: .42; } }
+
+@keyframes fx-border-sunwell-2 {
+  0%, 17% { transform: translate(0, 5px) scale(.7); opacity: 0; }
+  42% { opacity: 1; }
+  82%, 100% { transform: translate(var(--lift-x, 5px), -1px); opacity: 0; }
+}
+
+/* Sulfuras Gold. The boss stays at the center of the haft on short cards. */
+.fx-border-legendary-1 { border-width: 0 !important; }
+
+.fx-border-legendary-2 { top: calc(50% - 7px) !important; }
+
+.fx-border-legendary-3 { transform-origin: center 15%; animation: fx-border-legendary-3 7.6s ease-in-out infinite; }
+
+.fx-border-legendary-4 { transform-origin: 30% 90%; animation: fx-border-legendary-4 7.6s ease-out infinite; }
+
+@keyframes fx-border-legendary-3 {
+  0%, 18%, 100% { transform: scaleY(.35); opacity: .68; }
+  62% { transform: scaleY(.83); opacity: 1; }
+  79% { transform: scale(.92, 1); opacity: 1; }
+  89% { transform: scale(1.12, .42); opacity: .85; }
+}
+
+@keyframes fx-border-legendary-4 {
+  0%, 60%, 100% { opacity: 0; transform: scale(.4); }
+  68% { opacity: .98; }
+  86% { opacity: 0; transform: translate(4px, -2px) scale(1); }
+}
+
+/* Old God Void. The two eyes never blink in sync. */
+.fx-border-voidwhisper-1 { border-width: 0 !important; }
+
+.fx-border-voidwhisper-2 { transform-origin: 91% 45%; animation: fx-border-voidwhisper-2 8.7s ease-in-out infinite; }
+
+.fx-border-voidwhisper-3 { animation: fx-border-voidwhisper-3 11.7s ease-in-out infinite; }
+
+.fx-border-voidwhisper-4 { animation: fx-border-voidwhisper-4 7.2s ease-in-out infinite; }
+
+@keyframes fx-border-voidwhisper-2 {
+  0%, 100% { transform: rotate(0deg); }
+  46% { transform: rotate(-5deg) scaleX(.93); }
+  78% { transform: rotate(1deg); }
+}
+
+@keyframes fx-border-voidwhisper-3 {
+  0%, 23%, 27%, 72%, 76%, 79%, 83%, 100% { transform: scaleY(1); opacity: 1; }
+  25%, 74%, 81% { transform: scaleY(.07); opacity: .13; }
+}
+
+@keyframes fx-border-voidwhisper-4 {
+  0%, 47%, 53%, 100% { transform: scaleY(1); opacity: 1; }
+  50% { transform: scaleY(.04); opacity: .1; }
+}
+
+/* Stormforged Titan: static ferrule highlights; motion is on the recessed rails. */
+.fx-border-stormforged-1 { border-width: 0 !important; }
+.fx-border-stormforged-1::after {
+  content: ""; position: absolute; inset: 0;
+  border-image: url("borders/stormforged/cores.webp") 111 138 84 138 / 37px 46px 28px 46px / 18px 10px 8px 10px stretch;
+  mix-blend-mode: plus-lighter;
+  opacity: .38;
+}
+
+/* Algalon Celestial. Each thread connects two stars. The orbit follows its own card. */
+.fx-border-celestial-1 { border-width: 0 !important; }
+
+.fx-border-celestial-1::after {
+  content: ""; position: absolute; inset: 0;
+  border-image: url("borders/celestial/points.webp") 90 270 66 270 / 30px 90px 22px 90px / 18px 10px 8px 10px stretch;
+  mix-blend-mode: plus-lighter; opacity: .28; animation: fx-border-celestial-1 11.8s ease-in-out infinite;
+}
+
+.fx-border-celestial-2, .fx-border-celestial-3 {
+  left: 58px !important; width: calc(100% - 112px) !important;
+  transform-origin: left center; opacity: .3; animation: fx-border-celestial-2 11.8s ease-in-out infinite;
+}
+
+.fx-border-celestial-3 {
+  left: 73px !important; width: calc(100% - 146px) !important;
+  transform-origin: right center; animation-delay: -5.9s;
+}
+
+@keyframes fx-border-celestial-1 { 0%, 50%, 100% { opacity: .14; } 20%, 70% { opacity: .92; } }
+
+@keyframes fx-border-celestial-2 {
+  0%, 7%, 50%, 100% { transform: scaleX(.01); opacity: 0; }
+  20%, 32% { transform: scaleX(1); opacity: .88; }
+  42% { transform: scaleX(1); opacity: 0; }
+}
+
+@supports (width: 1cqw) and selector(:has(*)) {
+  :has(> .fx-border-celestial-4) { container-type: size; }
+  .fx-border-celestial-4 { animation: fx-border-celestial-4 11.8s linear infinite; }
+}
+
+@keyframes fx-border-celestial-4 {
+  0%, 100% { transform: translate(0, 0); }
+  19% { transform: translate(calc(50cqw - 16px), 0); }
+  21% { transform: translate(calc(50cqw - 4px), 12px); }
+  29% { transform: translate(calc(50cqw - 4px), calc(100cqh - 6px)); }
+  31% { transform: translate(calc(50cqw - 16px), calc(100cqh + 5px)); }
+  69% { transform: translate(calc(16px - 50cqw), calc(100cqh + 5px)); }
+  71% { transform: translate(calc(4px - 50cqw), calc(100cqh - 6px)); }
+  79% { transform: translate(calc(4px - 50cqw), 12px); }
+  81% { transform: translate(calc(16px - 50cqw), 0); }
+}
+
+/* Grand Tavern Sovereign. Independent iron pivots; the foam rolls down the tankard. */
+.fx-border-tavernking-1 { border-width: 0 !important; }
+
+.fx-border-tavernking-2, .fx-border-tavernking-3 {
+  transform-origin: center 8%; animation: fx-border-tavernking-2 5.7s ease-in-out infinite;
+}
+
+.fx-border-tavernking-3 { animation-delay: -2.9s; animation-duration: 6.6s; }
+
+.fx-border-tavernking-4 { transform-origin: top center; animation: fx-border-tavernking-4 10.6s ease-in-out infinite; }
+
+@keyframes fx-border-tavernking-2 { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+
+@keyframes fx-border-tavernking-4 {
+  0%, 10%, 100% { opacity: 0; transform: scaleY(.6); }
+  40% { opacity: .9; transform: scaleY(1.1); }
+  76% { opacity: .8; transform: scaleY(1.5); }
+  91% { opacity: 0; transform: translateY(3px) scaleY(1.5); }
+}
+
+/* Gilded Brutosaur. The neck turns at the first scale; coins roll off the tail. */
+.fx-border-brutosaur-1 { border-width: 0 !important; }
+
+.fx-border-brutosaur-2 { transform-origin: 91% 62%; animation: fx-border-brutosaur-2 10.8s ease-in-out infinite; }
+
+.fx-border-brutosaur-3, .fx-border-brutosaur-4 {
+  transform-origin: center; animation: fx-border-brutosaur-3 10.8s ease-in-out infinite;
+}
+
+.fx-border-brutosaur-4 { animation-delay: -.85s; --coin-x: 11px; }
+
+@keyframes fx-border-brutosaur-2 {
+  0%, 19%, 100% { transform: rotate(0deg); }
+  35%, 50% { transform: rotate(-3deg) scaleX(1.03); }
+  75% { transform: rotate(2deg) scaleX(.96); }
+}
+
+@keyframes fx-border-brutosaur-3 {
+  0%, 36%, 100% { opacity: 0; transform: translate(-1px, -4px) rotate(-8deg) scaleX(.76); }
+  47% { opacity: 1; }
+  65%, 80% { opacity: 1; transform: translate(var(--coin-x, 5px), 0) rotate(0deg); }
+  95% { opacity: 0; transform: translate(var(--coin-x, 5px), 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(:root:not([data-preview-motion="on"])) [class*="fx-"],
+  :where(:root:not([data-preview-motion="on"])) [class*="fx-"]::after { animation: none !important; }
+}
+.motion-off [class*="fx-"], .motion-off [class*="fx-"]::after { animation: none !important; }

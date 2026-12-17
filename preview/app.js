@@ -125,26 +125,71 @@
   }
 
   // --- Web Audio ---
-  let audioCtx = null;
+  let audioCtx = null, effectsBus, hearth, ambienceBus;
   function getAudio() {
     if (!prefs.soundOn) return null;
-    if (!audioCtx) { const C = window.AudioContext || window.webkitAudioContext; if (C) audioCtx = new C(); }
+    if (!audioCtx) {
+      const C = window.AudioContext || window.webkitAudioContext;
+      if (!C) return null;
+      audioCtx = new C();
+      effectsBus = audioCtx.createGain();
+      effectsBus.gain.value = prefs.effects / 100;
+      effectsBus.connect(audioCtx.destination);
+    }
     if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
     return audioCtx;
+  }
+  // A quiet hearth and occasional plucked strings. Build once per page, on demand.
+  function tavernLoop(ctx) {
+    const rate = ctx.sampleRate, buffer = ctx.createBuffer(1, 32 * rate, rate);
+    const data = buffer.getChannelData(0);
+    let low = 0, air = 0, crackle = 0;
+    for (let i = 0; i < data.length; i++) {
+      const noise = Math.random() * 2 - 1;
+      low += .024 * (noise - low);
+      air += .002 * (low - air);
+      if (Math.random() < 4 / rate) crackle = Math.random() * .04;
+      crackle *= .996;
+      data[i] = ((low - air) * .18 + noise * crackle) * Math.min(1, i / 1500, (data.length - i) / 1500);
+    }
+    for (const [start, hz] of [[2,147],[2.45,220],[3,294],[4.5,330],[6,294],[15,196],[15.5,247],[16,294],[18,220],[25,147],[26,220]]) {
+      for (let i = 0; i < rate * 3; i++) {
+        const t = i / rate, a = t * 2 * Math.PI * hz;
+        data[Math.round(start * rate) + i] += .028 * Math.min(1, t * 100) * Math.exp(-2.6 * t)
+          * (Math.sin(a) + .36 * Math.sin(2.002 * a) + .15 * Math.sin(3 * a));
+      }
+    }
+    return buffer;
+  }
+  function syncAudio() {
+    const audible = prefs.soundOn && !document.hidden && prefs.ambience > 0;
+    if (effectsBus) effectsBus.gain.value = prefs.soundOn ? prefs.effects / 100 : 0;
+    if (audible && !hearth) {
+      const ctx = getAudio();
+      if (!ctx) return;
+      hearth = ctx.createBufferSource();
+      hearth.buffer = tavernLoop(ctx);
+      hearth.loop = true;
+      ambienceBus = ctx.createGain();
+      ambienceBus.gain.value = 0;
+      hearth.connect(ambienceBus).connect(ctx.destination);
+      hearth.start();
+    }
+    if (ambienceBus) ambienceBus.gain.setTargetAtTime(audible ? prefs.ambience / 100 : 0, audioCtx.currentTime, .05);
   }
   function playTick(pitch = 420) {
     const ctx = getAudio(); if (!ctx) return;
     const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
     o.type = 'triangle'; o.frequency.setValueAtTime(pitch, t); o.frequency.exponentialRampToValueAtTime(140, t + 0.032);
     g.gain.setValueAtTime(0.05, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.035);
-    o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.038);
+    o.connect(g).connect(effectsBus); o.start(t); o.stop(t + 0.038);
   }
   function playLock(clutch) {
     const ctx = getAudio(); if (!ctx) return;
     const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
     o.type = 'sine'; o.frequency.setValueAtTime(clutch ? 660 : 320, t); o.frequency.exponentialRampToValueAtTime(clutch ? 880 : 210, t + 0.11);
     g.gain.setValueAtTime(0.08, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.13);
-    o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.14);
+    o.connect(g).connect(effectsBus); o.start(t); o.stop(t + 0.14);
   }
   function playFanfare() {
     const ctx = getAudio(); if (!ctx) return;
@@ -152,7 +197,7 @@
       const t = ctx.currentTime + i * 0.075, o = ctx.createOscillator(), g = ctx.createGain();
       o.type = 'triangle'; o.frequency.setValueAtTime(f, t);
       g.gain.setValueAtTime(0.07, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
-      o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.3);
+      o.connect(g).connect(effectsBus); o.start(t); o.stop(t + 0.3);
     });
   }
   function playPerkCue() {
@@ -161,7 +206,7 @@
       const t = ctx.currentTime + i * 0.06, o = ctx.createOscillator(), g = ctx.createGain();
       o.type = 'sine'; o.frequency.setValueAtTime(f, t);
       g.gain.setValueAtTime(0.065, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
-      o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.2);
+      o.connect(g).connect(effectsBus); o.start(t); o.stop(t + 0.2);
     });
   }
   function playVictory(big = false) {
@@ -173,7 +218,7 @@
         const o = ctx.createOscillator(), g = ctx.createGain();
         o.type = 'triangle'; o.frequency.setValueAtTime(hz, t);
         g.gain.setValueAtTime(k ? 0.05 : 0.085, t); g.gain.exponentialRampToValueAtTime(0.001, t + len);
-        o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + len + 0.02);
+        o.connect(g).connect(effectsBus); o.start(t); o.stop(t + len + 0.02);
       });
     });
   }
@@ -185,7 +230,7 @@
       const o = ctx.createOscillator(), g = ctx.createGain();
       o.type = idx === 0 ? 'sawtooth' : 'triangle'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.88, t + 0.65);
       g.gain.setValueAtTime(idx === 0 ? 0.05 : 0.08, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.7);
-      o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.72);
+      o.connect(g).connect(effectsBus); o.start(t); o.stop(t + 0.72);
     });
   }
 
@@ -195,6 +240,17 @@
     catch { return { soundOn: true, theme: null, defaultRule: 'perks', tier: 'normal' }; }
   }
   const prefs = loadPrefs();
+  Object.assign(prefs, {
+    effects: Number.isFinite(prefs.effects) ? Math.min(100, Math.max(0, prefs.effects)) : 100,
+    ambience: Number.isFinite(prefs.ambience) ? Math.min(100, Math.max(0, prefs.ambience)) : 0,
+    haptics: prefs.haptics !== false, turnAlerts: prefs.turnAlerts === true, confirmLeave: prefs.confirmLeave !== false
+  });
+  function unlockAudio() {
+    if (prefs.soundOn) { getAudio(); syncAudio(); }
+  }
+  document.addEventListener('pointerdown', unlockAudio, { once: true });
+  document.addEventListener('keydown', unlockAudio, { once: true });
+  document.addEventListener('visibilitychange', syncAudio);
   const savePrefs = () => { try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch {} };
 
   const STAT_KEYS = [
@@ -2097,9 +2153,9 @@
   const dice = { on: false, r: null, down: null, gesture: null, peeking: false, max: 2, landedAt: 0, swap: null, tapAt: 0, loading: false, unavailable: false };
 
   const osMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const MOTION_KEY = 'wow_deathroll_preview_motion_v1';
-  const MOTION_NOTICE_KEY = 'wow_deathroll_preview_motion_notice_v1';
-  const DICE_STYLE_KEY = 'wow_deathroll_preview_dice_style_v1';
+  const MOTION_KEY = IS_PREVIEW ? 'wow_deathroll_preview_motion_v1' : 'wow_deathroll_motion_v1';
+  const MOTION_NOTICE_KEY = IS_PREVIEW ? 'wow_deathroll_preview_motion_notice_v1' : 'wow_deathroll_motion_notice_v1';
+  const DICE_STYLE_KEY = IS_PREVIEW ? 'wow_deathroll_preview_dice_style_v1' : 'wow_deathroll_dice_style_v1';
   const legacyDiceStyle = prefs.dice === false ? 'classic' : 'animated';
   const validDiceStyle = (style) => style === 'animated' || style === 'classic' ? style : legacyDiceStyle;
   const validMotionMode = (mode) => mode === 'on' || mode === 'off' ? mode : 'device';
@@ -2114,7 +2170,7 @@
   const wants3DDice = () => !motionPaused() && (typeof preferredDice3d === 'function' ? preferredDice3d() : personalDice3d());
 
   function motionDescription() {
-    if (motionMode === 'on') return 'Card and roll effects are on in Preview, even if your device reduces motion.';
+    if (motionMode === 'on') return 'Card and roll effects are on, even if your device reduces motion.';
     if (motionMode === 'off') return 'Cards stay still and rolls show the result immediately.';
     return osMotion.matches ? 'Your device has Reduce Motion on, so card and roll effects are paused.'
       : 'Following your device’s Reduce Motion setting. Card and roll effects are on.';
@@ -2203,11 +2259,11 @@
     for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (hollow ? 520 : 260));
     const n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
     n.buffer = buf; f.type = 'bandpass'; f.frequency.value = hollow ? 240 : 900 + Math.random() * 700; g.gain.value = Math.min(1, power) * (hollow ? 0.9 : 0.4);
-    n.connect(f).connect(g).connect(ctx.destination); n.start(t);
+    n.connect(f).connect(g).connect(effectsBus); n.start(t);
     const o = ctx.createOscillator(), og = ctx.createGain();
     o.frequency.setValueAtTime(hollow ? 110 : 190, t); o.frequency.exponentialRampToValueAtTime(55, t + 0.09);
     og.gain.setValueAtTime(0.14 * Math.min(1, power), t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
-    o.connect(og).connect(ctx.destination); o.start(t); o.stop(t + 0.12);
+    o.connect(og).connect(effectsBus); o.start(t); o.stop(t + 0.12);
   }
 
   // Put the die for the next roll on the table, once the last result has had a moment.
@@ -2439,7 +2495,7 @@
     const o = outcomeOf(snapshot);
     const win = o.kind !== 'lose';
     if (win) playVictory(o.big); else playDeathToll();
-    if (navigator.vibrate) { try { navigator.vibrate(win ? [40, 40, 90] : [180, 60, 260]); } catch {} }
+    if (prefs.haptics && navigator.vibrate) { try { navigator.vibrate(win ? [40, 40, 90] : [180, 60, 260]); } catch {} }
     const calm = motionPaused();
     const hold = calm ? 1500 : o.big ? 3600 : 2300;
     const { amount } = o;
@@ -2893,7 +2949,7 @@
     const daily = run && run.isDaily ? `daily-draft:${run.date}:${ui.gauntletStage}:${ui.pendingDrafts}:${(ui.draftOffer && ui.draftOffer.rerolls) || 0}` : null;
     return ENGINE.draftOffers(me.perks, { rand: daily ? ENGINE.seededRand(daily) : rand01, forged: me.forged || [], forgeChance, upgrades: allowUpgrades, slots: slotsFor(room), opponent: run ? room.players[1].perks : null });
   }
-  const ONLINE_DRAFT_KEY = 'wow_dr3_preview_draft_offer';
+  const ONLINE_DRAFT_KEY = IS_PREVIEW ? 'wow_dr3_preview_draft_offer' : 'wow_dr3_draft_offer';
   function restoreOnlineOffer(key) {
     if (ui.mode !== 'online') return null;
     try {
@@ -2971,6 +3027,8 @@
   // --- Table Rendering ---
   function renderTopbarRoom() {
     const inTable = !el.viewTable.hidden;
+    renderSound();
+    if (!inTable) updateTurnAlert(false);
     el.topbar.classList.toggle('in-table', inTable);
     el.btnLeave.hidden = !inTable;
     el.btnLeave.textContent = ui.mode === 'gauntlet' && !ui.gauntletRun?.over ? 'Save & exit' : 'Leave';
@@ -2995,8 +3053,13 @@
       const count = room ? room.players.length : 1;
       el.connLabel.textContent = ui.connState === 'live' ? `Online · ${count}/${MAX_PLAYERS}` : 'Connecting…';
     }
-    el.iconSoundOn.hidden = !prefs.soundOn;
-    el.iconSoundOff.hidden = prefs.soundOn;
+  }
+  function renderSound() {
+    el.iconSoundOn.toggleAttribute('hidden', !prefs.soundOn);
+    el.iconSoundOff.toggleAttribute('hidden', prefs.soundOn);
+    el.btnSound.setAttribute('aria-pressed', String(prefs.soundOn));
+    el.btnSound.title = prefs.soundOn ? 'Mute sound' : 'Unmute sound';
+    if ($('settings-muted')) $('settings-muted').hidden = prefs.soundOn;
   }
 
   // Every seat has the same fixed spots: name, title, status, turn tag, perks. A seat is built once and then only
@@ -3163,6 +3226,14 @@
   const chancesText = () => { const n = ui.gauntletRun ? ui.gauntletRun.lives : 0; return n > 0 ? `${n} second chance${n > 1 ? 's' : ''}` : 'No second chances'; };
   const rollCeilingText = () => { const f = ENGINE.forecast(room); return String(f.max); };
 
+  const pageTitle = document.title;
+  let alertRound = null;
+  function updateTurnAlert(ready) {
+    const next = ready && prefs.turnAlerts ? room.round.id : null;
+    if (next && next !== alertRound) playLock(true);
+    alertRound = next;
+    document.title = next ? 'Your turn! · ' + pageTitle : pageTitle;
+  }
   function renderControlsOnly() {
     if (!room) return;
     const r = room.round;
@@ -3171,6 +3242,9 @@
     const canEdit = !room.practice && !isGauntlet && (ui.mode === 'local' || ui.isHost) && !roundLocked();
     el.perksTray.classList.toggle('is-locked', ui.animating);
     const over = r.finished && !ui.animating; // hold the rematch buttons until the last roll lands
+    updateTurnAlert(ui.mode === 'online' && !watching && !r.finished && !ui.animating &&
+      room.players.length >= 2 && room.players[r.turnIndex]?.id === ui.myPeerId &&
+      !draftPending() && !waitingOnDrafts().waiting.length);
     const limit = canEdit ? wagerLimit() : MAX_WAGER;
 
     el.summaryText.textContent = isGauntlet
@@ -3942,8 +4016,27 @@
   }
 
   function renderSettingsTab() {
+    const slider = (key, label) => `
+      <label class="pref-row">
+        <span>${label}</span>
+        <input type="range" min="0" max="100" value="${prefs[key]}" data-volume="${key}">
+        <output>${prefs[key]}%</output>
+      </label>`;
+    const toggle = (key, label, hint) => `
+      <label class="pref-row">
+        <span>${label}<small>${hint}</small></span>
+        <input type="checkbox" role="switch" data-setting="${key}" ${prefs[key] ? 'checked' : ''}>
+      </label>`;
     el.profileTabBody.innerHTML = `
-      <section class="acct-section">
+      <section class="acct-section preferences">
+        <h3>Appearance</h3>
+        <label class="field"><span class="field-label">Theme</span>
+          <select id="settings-theme">
+            <option value="">Device</option>
+            <option value="dark">Dark</option>
+            <option value="light">Light</option>
+          </select>
+        </label>
         <label class="field">
           <span class="field-label">Motion</span>
           <select id="preview-motion" aria-describedby="preview-motion-detail">
@@ -3952,8 +4045,6 @@
           </select>
         </label>
         <p class="mode-desc" id="preview-motion-detail" role="status">${motionDescription()}</p>
-      </section>
-      <section class="acct-section">
         <label class="field">
           <span class="field-label">Dice Style</span>
           <select id="preview-dice-style" aria-describedby="dice-style-detail">
@@ -3962,7 +4053,41 @@
           </select>
         </label>
         <p class="mode-desc" id="dice-style-detail">${diceStyleDescription()}</p>
+      </section>
+      <section class="acct-section preferences">
+        <h3>Audio &amp; feedback</h3>
+        <button class="chip" id="settings-muted" ${prefs.soundOn ? 'hidden' : ''}>Sound muted · Unmute</button>
+        ${slider('effects', 'Sound effects')}
+        ${slider('ambience', 'Tavern ambience')}
+        ${navigator.vibrate ? toggle('haptics', 'Haptic feedback', 'Vibrate on victory or defeat.') : ''}
+      </section>
+      <section class="acct-section preferences">
+        <h3>Gameplay</h3>
+        ${toggle('turnAlerts', 'Turn alerts', 'Chime and mark the browser tab on your online turn.')}
+        ${toggle('confirmLeave', 'Confirm before leaving', 'Ask before leaving an active match. Gauntlet saves automatically.')}
       </section>`;
+    $('settings-theme').value = prefs.theme || '';
+    $('settings-theme').onchange = (e) => {
+      prefs.theme = e.target.value || null;
+      applyTheme(); savePrefs(); renderTopbarAccount();
+      if (room) renderSeats();
+    };
+    $('settings-muted').onclick = () => el.btnSound.click();
+    el.profileTabBody.querySelectorAll('[data-volume]').forEach((input) => {
+      input.oninput = () => {
+        prefs[input.dataset.volume] = input.valueAsNumber;
+        input.nextElementSibling.value = input.value + '%';
+        savePrefs(); syncAudio();
+      };
+      input.onchange = () => { if (input.dataset.volume === 'effects') playTick(520); };
+    });
+    el.profileTabBody.querySelectorAll('[data-setting]').forEach((input) => {
+      input.onchange = () => {
+        prefs[input.dataset.setting] = input.checked;
+        savePrefs();
+        if (input.dataset.setting === 'turnAlerts' && room) renderControlsOnly();
+      };
+    });
     $('preview-motion').addEventListener('change', (e) => {
       motionMode = validMotionMode(e.target.value);
       try { localStorage.setItem(MOTION_KEY, motionMode); } catch {}
@@ -4573,6 +4698,9 @@
 
   el.roomPill.addEventListener('click', copyInviteLink);
   el.btnLeave.addEventListener('click', () => {
+    if (prefs.confirmLeave && room?.round.active && !room.round.finished && ui.mode !== 'gauntlet' &&
+        (ui.mode === 'local' || ui.isHost || getMySeat()) &&
+        !window.confirm(ui.mode === 'online' && ui.isHost ? 'Close this table for everyone?' : 'Leave this round before it ends?')) return;
     if (ui.mode === 'online') {
       if (ui.isHost && room) {
         flushRoll();
@@ -4744,7 +4872,7 @@
   el.btnSignout.addEventListener('click', () => { el.modalProfile.close(); setActiveAccount(null); showAuthView(); });
   el.profileTabs.forEach((t) => t.addEventListener('click', () => { ui.activeProfileTab = t.dataset.ptab; renderProfileModal(); }));
 
-  el.btnSound.addEventListener('click', () => { prefs.soundOn = !prefs.soundOn; savePrefs(); renderTopbarRoom(); if (prefs.soundOn) playTick(520); });
+  el.btnSound.addEventListener('click', () => { prefs.soundOn = !prefs.soundOn; savePrefs(); renderSound(); syncAudio(); if (prefs.soundOn) playTick(520); });
   el.btnTheme.addEventListener('click', () => {
     prefs.theme = isDarkTheme() ? 'light' : 'dark'; applyTheme(); savePrefs();
     renderTopbarAccount(); if (room) renderSeats(); if (el.modalProfile.open) renderProfileModal();

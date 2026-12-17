@@ -5,14 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <title>Deathroll — Azeroth Tavern Dice</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect width='28' height='28' rx='6' fill='%23181715'/%3E%3Cpath d='M14 3.5L23.5 9V19L14 24.5L4.5 19V9L14 3.5Z' fill='none' stroke='%23d9a441' stroke-width='2'/%3E%3Ccircle cx='14' cy='14' r='3.4' fill='%23d9a441'/%3E%3C/svg%3E" />
-  <meta name="description" content="Mobile-first 2–3 player World of Warcraft Deathroll with shareable room links, calling cards, emblems, titles, achievements, and 64 roguelike perks." />
+  <meta name="description" content="Mobile-first 2–3 player World of Warcraft Deathroll with shareable room links, player backgrounds, emblems, titles, achievements, and 64 roguelike perks." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="finishes.css?v=1" />
-  <link rel="stylesheet" href="styles.css?v=steady1" />
+  <link rel="stylesheet" href="styles.css?v=settings-01" />
   <link rel="stylesheet" href="compact.css?v=3" />
-  <link rel="stylesheet" href="lobby.css?v=3" />
+  <link rel="stylesheet" href="lobby.css?v=settings-01" />
+  <link rel="stylesheet" href="cosmetics/effects.css?v=storm-charge-jump2" />
+  <link rel="stylesheet" href="cosmetics/motion-backgrounds.css?v=painted-cosmetics-dec16-1" />
+  <link rel="stylesheet" href="cosmetics/motion-borders.css?v=painted-cosmetics-dec16-1" />
+  <link rel="stylesheet" href="cosmetics/motion-emblems.css?v=painted-cosmetics-dec16-1" />
+  <link rel="stylesheet" href="cosmetics/title-lettering.css?v=polish1" />
+  <link rel="stylesheet" href="cosmetics/render.css?v=polish1" />
+  <link rel="stylesheet" href="recovery.css?v=launch-fixes1" />
 </head>
 <body>
   <div class="shell">
@@ -28,6 +35,7 @@
           </span>
           <span class="brand-title">Deathroll</span>
         </a>
+        <span id="preview-badge" class="preview-pill">Preview</span>
         <button id="room-pill" class="room-pill" type="button" hidden title="Tap to copy invite link">
           <span class="status-dot" id="conn-dot"></span>
           <span id="room-code-badge" class="mono-num">A7K4P</span>
@@ -36,7 +44,7 @@
       </div>
 
       <div class="top-right">
-        <button id="btn-account" class="acct-chip" type="button" hidden aria-label="Open profile and calling cards">
+        <button id="btn-account" class="acct-chip" type="button" hidden aria-label="Open profile and cosmetics">
           <span id="acct-pill-emblem" class="acct-emblem" aria-hidden="true"></span>
           <span id="acct-pill-lvl" class="acct-lvl mono-num">Lv 1</span>
           <span id="acct-pill-gold" class="mono-num">1,000g</span>
@@ -61,6 +69,7 @@
         <button id="btn-leave" class="ghost-btn" type="button" hidden>Leave</button>
       </div>
     </header>
+    <div class="local-save-notice" data-local-save-notice hidden></div>
 
     <!-- VIEW 1: CHARACTERS -->
     <main id="view-auth" class="center-view" aria-labelledby="auth-title">
@@ -98,7 +107,7 @@
           </div>
 
           <div class="field">
-            <span class="field-label">Calling card</span>
+            <span class="field-label">Background</span>
             <div id="signup-cards" class="starter-card-grid"></div>
           </div>
 
@@ -122,6 +131,7 @@
           <button id="btn-auth-back" type="button" class="ghost-btn" hidden>Back</button>
           <button id="tab-signup" type="button" class="ghost-btn">New character</button>
           <button id="tab-signin" type="button" class="ghost-btn">Use a save code</button>
+          <a class="ghost-btn" href="help.html" target="_blank" rel="noopener">Rules &amp; help</a>
         </div>
       </div>
     </main>
@@ -142,6 +152,15 @@
       </div>
 
       <div id="lobby-default-actions" class="modes">
+        <aside id="motion-notice" class="motion-notice" aria-label="Motion tip" hidden>
+          <p><strong>Motion paused.</strong> Deathroll follows your device’s Reduce Motion setting.</p>
+          <button id="btn-motion-settings" class="ghost-btn" type="button">Motion settings</button>
+          <button id="btn-motion-dismiss" class="icon-btn" type="button" aria-label="Dismiss motion tip">✕</button>
+        </aside>
+        <div id="lobby-quick-start" class="lobby-quick-start" hidden>
+          <p id="classic-first-rule"><strong>Classic:</strong> Your roll sets the next player’s limit. Roll a 1 and lose.</p>
+          <button id="btn-classic-practice" class="secondary-btn" type="button" aria-describedby="classic-first-rule">Try Classic on this device · No wager</button>
+        </div>
         <div class="mode-tabs" role="tablist" aria-label="Game mode">
           <button type="button" role="tab" id="mode-tab-daily" aria-controls="daily-board" data-mode="daily">Daily</button>
           <button type="button" role="tab" id="mode-tab-gauntlet" aria-controls="gauntlet-board" data-mode="gauntlet">Gauntlet</button>
@@ -168,13 +187,20 @@
           <section id="table-board" class="mode-panel" role="tabpanel" aria-labelledby="mode-tab-table" data-mode="table">
             <header class="mode-scene" id="table-scene">
               <h2>Multiplayer <button type="button" class="tip-btn" aria-label="Perks or Classic" aria-expanded="false" aria-controls="tip-table">?</button></h2>
-              <p>2 or 3 players. First to roll a 1 pays.</p>
+              <p>2 or 3 players. Roll a 1 and lose the in-game wager.</p>
             </header>
             <p id="tip-table" class="tip-text" hidden>Perks: everyone drafts powers first. Classic: plain deathroll. You get a code and a link to send your friends.</p>
             <div class="ruleset-toggle" role="group" aria-label="Table rules">
               <button id="rule-perks" type="button" class="mini-seg is-active" data-rule="perks">Perks</button>
               <button id="rule-classic" type="button" class="mini-seg" data-rule="classic">Classic</button>
             </div>
+            <label class="dice-style-field" for="lobby-dice-style">
+              <span>Dice when hosting</span>
+              <select id="lobby-dice-style">
+                <option value="animated">Animated 3D</option>
+                <option value="classic">Classic numbers</option>
+              </select>
+            </label>
             <button id="btn-create-room" class="cta-btn" type="button">Create table</button>
             <form id="join-form" class="join-row" autocomplete="off">
               <input id="input-join-code" class="mono-num" type="text" maxlength="8" placeholder="Game code" aria-label="Game code" />
@@ -195,11 +221,28 @@
 
     <!-- VIEW 3: ACTIVE TABLE (Mobile-First Compact Vertical Rhythm) -->
     <div id="view-table" class="table-view" hidden>
+      <section id="join-recovery" class="recovery-panel" aria-labelledby="join-recovery-title" hidden>
+        <h2 id="join-recovery-title">Joining table</h2>
+        <p id="join-recovery-status" role="status"></p>
+        <label class="join-recovery-field" for="join-recovery-code">
+          Table code
+          <input id="join-recovery-code" type="text" class="mono-num" readonly spellcheck="false" />
+        </label>
+        <div class="recovery-actions">
+          <button id="btn-join-retry" type="button" class="secondary-btn" hidden>Retry</button>
+          <button id="btn-join-copy" type="button" class="secondary-btn">Copy code</button>
+          <button id="btn-join-back" type="button" class="secondary-btn">Back to lobby</button>
+        </div>
+        <p id="join-copy-status" role="status" hidden></p>
+      </section>
       <!-- Compact 1-Line Collapsible Wager / Gauntlet Bar -->
       <section class="summary-bar" aria-label="Match settings">
         <div class="summary-main">
           <span id="summary-text" class="mono-num">100g · 10× · Perks ON</span>
-          <span id="conn-label" class="muted-xs">Online</span>
+          <span class="summary-presence">
+            <span id="conn-label" class="muted-xs">Online</span>
+            <span id="table-dice-style-status" class="muted-xs" title="Dice style chosen by the host" hidden></span>
+          </span>
         </div>
         <div class="summary-actions">
           <button id="btn-table-index" class="chip" type="button" title="Open Collection &amp; Perk Index">Index</button>
@@ -207,7 +250,7 @@
         </div>
       </section>
 
-      <section id="wager-drawer" class="wager-drawer" hidden aria-label="Wager settings">
+      <section id="wager-drawer" class="wager-drawer" hidden aria-label="Table settings">
         <div id="wager-controls" class="wager-group">
           <div class="chip-row" role="group" aria-label="Gold presets">
             <button type="button" class="chip" data-wager="50">50g</button>
@@ -224,7 +267,16 @@
           <button id="btn-ruleset-toggle" class="chip" type="button">Perks: ON</button>
           <button id="btn-mult" class="chip" type="button">Start: 10×</button>
           <button id="btn-local-seats" class="chip" type="button" hidden>2P · +3rd</button>
+          <a class="chip" href="help.html" target="_blank" rel="noopener">Rules &amp; help</a>
         </div>
+        <label id="table-dice-style-control" class="dice-style-field" for="table-dice-style" hidden>
+          <span>Dice for this table</span>
+          <select id="table-dice-style">
+            <option value="" disabled hidden>Each player’s setting</option>
+            <option value="animated">Animated 3D</option>
+            <option value="classic">Classic numbers</option>
+          </select>
+        </label>
       </section>
 
       <!-- 2–3 CoD-Style Calling Card Player Seats -->
@@ -250,9 +302,9 @@
         </div>
 
         <div id="boss-rule" class="boss-rule" aria-live="polite" hidden></div>
-        <div class="roll-center" aria-live="assertive">
+        <div class="roll-center">
           <div id="turn-banner" class="turn-banner">Waiting for players…</div>
-          <div id="dice-tray" class="dice-tray" aria-label="Dice table"><canvas id="dice-canvas" class="dice-canvas" aria-hidden="true"></canvas><div id="roll-number" class="roll-number mono-num">1,000</div></div>
+          <div id="dice-tray" class="dice-tray" aria-label="Dice table"><canvas id="dice-canvas" class="dice-canvas" aria-hidden="true"></canvas><div id="roll-number" class="roll-number mono-num" aria-hidden="true">1,000</div></div>
           <div class="roll-status">
             <div id="roll-warning" class="roll-warning"></div>
             <div class="roll-said">
@@ -261,6 +313,8 @@
             </div>
           </div>
         </div>
+
+        <div id="roll-announcement" role="status" aria-live="polite" aria-atomic="true"></div>
 
         <div class="decay-wrap">
           <div class="decay-track"><div id="decay-fill" class="decay-fill" style="width: 100%"></div></div>
@@ -321,13 +375,15 @@
           <span id="profile-stats-mini" class="muted-xs mono-num">0W–0L · 0 pts</span>
         </div>
       </div>
+      <div class="local-save-notice local-save-notice-in-profile" data-local-save-notice hidden></div>
 
       <div class="modal-tabs" role="tablist">
         <button type="button" role="tab" class="modal-tab" data-ptab="shop">Gold Shop</button>
         <button type="button" role="tab" class="modal-tab" data-ptab="perks">Perks</button>
-        <button type="button" role="tab" class="modal-tab is-active" data-ptab="cards">Calling Cards</button>
+        <button type="button" role="tab" class="modal-tab" data-ptab="settings">Settings</button>
+        <button type="button" role="tab" class="modal-tab is-active" data-ptab="cards">Backgrounds</button>
         <button type="button" role="tab" class="modal-tab" data-ptab="finishes">Dice &amp; Tables</button>
-        <button type="button" role="tab" class="modal-tab" data-ptab="emblems">Emblems &amp; Frames</button>
+        <button type="button" role="tab" class="modal-tab" data-ptab="emblems">Emblems &amp; Borders</button>
         <button type="button" role="tab" class="modal-tab" data-ptab="titles">Titles</button>
         <button type="button" role="tab" class="modal-tab" data-ptab="achievements">Achievements</button>
         <button type="button" role="tab" class="modal-tab" data-ptab="stats">Stats</button>
@@ -356,6 +412,7 @@
       <div id="boss-preview" class="boss-rule" hidden></div>
       <div id="draft-choices" class="draft-grid"></div>
       <div class="modal-foot">
+        <p id="draft-scroll-cue" hidden>More choices below <span aria-hidden="true">↓</span></p>
         <button id="btn-draft-back" type="button" class="ghost-btn" hidden>← Back</button>
         <button id="btn-skip-draft" type="button" class="ghost-btn" style="margin-left:auto;margin-right:8px">Skip Draft</button>
         <button id="btn-reroll-draft" type="button" class="ghost-btn">Reroll (50g)</button>
@@ -378,18 +435,31 @@
 
   <!-- ACHIEVEMENT TOAST STACK -->
   <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
+  <template id="local-save-notice-template">
+    <section class="recovery-panel">
+      <strong role="alert">Latest progress hasn’t saved in this browser.</strong>
+      <p>Keep this tab open. Retry the save, or download a backup before closing or refreshing.</p>
+      <div class="recovery-actions">
+        <button type="button" class="secondary-btn" data-local-save-retry>Retry local save</button>
+        <button type="button" class="secondary-btn" data-local-save-backup>Download backup</button>
+      </div>
+      <p role="status" data-local-save-result hidden></p>
+    </section>
+  </template>
 
   <!-- Win and lose result, shown over the table -->
   <div id="outcome" class="outcome" role="status" hidden></div>
 
-  <script src="engine.js?v=steady1" defer></script>
+  <script src="engine.js?v=launch-fixes1" defer></script>
   <script src="icons.js" defer></script>
-  <script src="catalog.js?v=1216-zoom" defer></script>
-  <script src="finishes.js?v=1" defer></script>
-  <script src="saves.js?v=4" defer></script>
+  <script src="catalog.js?v=launch-fixes1" defer></script>
+  <script src="finishes.js?v=settings-01" defer></script>
+  <script src="saves.js?v=launch-fixes1" defer></script>
   <script src="cloud-config.js?v=2" defer></script>
-  <script src="cloud.js?v=4" defer></script>
-  <script src="app.js?v=lock1" defer></script>
+  <script src="cloud.js?v=launch-fixes1" defer></script>
+  <script src="cosmetics/manifest.js?v=painted-cosmetics-dec16-1" defer></script>
+  <script src="cosmetics/render.js?v=painted-cosmetics-dec16-1" defer></script>
+  <script src="app.js?v=settings-01" defer></script>
   <script src="compact.js?v=2" defer></script>
 </body>
 </html>

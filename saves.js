@@ -31,15 +31,16 @@ window.DeathrollSaves = (() => {
     const {store, runKey, active, preview, schema, normalize, validRun, canRestore} = game;
     const env = preview ? 'preview' : 'live';
     const previous = key => store + ':recovery:' + key;
+    const cloudLink = key => store + ':cloud:' + key;
     const all = () => JSON.parse(localStorage.getItem(store) || '{}');
     const current = key => Object.hasOwn(all(), key) ? all()[key] : null;
-    function snapshot(key) {
-      const character = current(key);
+    function snapshot(key, overrides) {
+      const character = overrides?.account ? clone(overrides.account) : current(key);
       check(character, 'No saved character found. Check that this browser allows local storage.');
       delete character.pinHash;
       const runs = {};
       for (const slot of slots) {
-        const raw = localStorage.getItem(runKey(slot,key));
+        const raw = overrides?.runs?.has(slot) ? overrides.runs.get(slot) : localStorage.getItem(runKey(slot,key));
         if (raw) {
           const s = JSON.parse(raw);
           delete s.tab;
@@ -90,7 +91,8 @@ window.DeathrollSaves = (() => {
       return a.name + ' · Level ' + a.level + ' · ' + a.gold.toLocaleString() + 'g · ' + a.achievements.length + (a.achievements.length === 1 ? ' achievement' : ' achievements') +
         (runs.length ? ' · ' + runs.join(' · ') : ' · No active runs');
     }
-    async function download(key, data = snapshot(key)) {
+    // Only a manual backup uses unsaved state. Normal cloud snapshots stay on disk.
+    async function download(key, data = snapshot(key, game.backupOverrides?.(key))) {
       validate(data);
       const file = JSON.stringify({savedAt:new Date().toISOString(),data,sha256:await digest(data)});
       const blob = new Blob([file],{type:'application/json'});
@@ -112,56 +114,71 @@ window.DeathrollSaves = (() => {
       return envelope.data;
     }
     // No awaits between the final revision check and the writes. Roll back on a storage error.
-    function install(data, expected, pin = '', cloud = false, note = '') {
+    function install(data, expected, pin = '', cloud = false, note = '', relocate = false) {
       const key = validate(data), records = all(), prior = current(key);
+      const moving = Boolean(cloud && relocate && prior && prior.id !== data.character.id);
+      check(!game.localSavePending?.(active()) && !game.localSavePending?.(key),
+        'Retry the unsaved local progress before restoring. Download a backup if saving still fails.');
       check(canRestore(), 'Save and exit the table before restoring a character.');
       check(cloud || !active() || active() === key,'Sign out before restoring a different character.');
       check(cloud || !prior || active() === key,'Sign in to this local character first, then restore from Profile → Account.');
-      check(!prior || prior.id === data.character.id,'Another character already uses that name on this device. No saves were changed.');
+      check(!relocate || moving,'This character changed. Reopen the save before restoring.');
+      check(!prior || prior.id === data.character.id || moving,'Another character already uses that name on this device. No saves were changed.');
       check(!Object.values(records).some(a => a.id === data.character.id && a.name.toLowerCase() !== key));
       check((prior ? canonical(snapshot(key)) : null) === expected,'This character changed. Reopen the save before restoring.');
       const next = normalize(clone(data.character));
       game.migrate(next);
-      next.pinHash = prior ? prior.pinHash || '' : game.pinHash(pin);
+      next.pinHash = prior && !moving ? prior.pinHash || '' : game.pinHash(pin);
       const before = new Map();
-      function write(k,v) {
-        before.set(k,localStorage.getItem(k));
-        if (v === null) localStorage.removeItem(k); else localStorage.setItem(k,JSON.stringify(v));
+      function writeRaw(k,raw) {
+        if (!before.has(k)) before.set(k,localStorage.getItem(k));
+        if (raw === null) localStorage.removeItem(k); else localStorage.setItem(k,raw);
       }
+      const write = (k,v) => writeRaw(k,v === null ? null : JSON.stringify(v));
+      const move = (from,to) => {
+        const raw = localStorage.getItem(from);
+        if (raw !== null) { writeRaw(to,raw); writeRaw(from,null); }
+      };
       try {
-        if (prior) write(previous(key),snapshot(key));
+        if (moving) {
+          // Keep the old character, its runs and link, in the same recoverable write as the new save.
+          const name = availableName(records,prior.name), aside = name.toLowerCase();
+          records[aside] = { ...prior, name };
+          for (const slot of slots) move(runKey(slot,key),runKey(slot,aside));
+          move(previous(key),previous(aside));
+          move(cloudLink(key),cloudLink(aside));
+        } else if (prior) write(previous(key),snapshot(key));
         for (const slot of slots) write(runKey(slot,key), data.runs[slot] || null);
         records[key] = next;
         write(store,records);
       } catch {
+        let rollbackFailed = false;
         for(const [k,v] of [...before].reverse()) {
-          if (v === null) localStorage.removeItem(k); else localStorage.setItem(k,v);
+          try {
+            if (localStorage.getItem(k) === v) continue;
+            if (v === null) localStorage.removeItem(k); else localStorage.setItem(k,v);
+          } catch { rollbackFailed = true; }
         }
-        throw new Error('Not enough browser storage to restore safely. Free some space and retry.');
+        throw new Error(rollbackFailed
+          ? 'Browser storage interrupted the restore and some changes couldn’t be undone. Keep your backups before trying again.'
+          : 'Couldn’t write to browser storage. No saves were changed. Free space or check your browser’s settings and retry.');
       }
       if (!cloud) game.changed(key);
       game.activate(key, note);
     }
     // Make room for a different character with the same name: "Thrall" becomes "Thrall 2", runs and all.
-    function setAside(key) {
-      const records = all(), old = records[key];
+    function availableName(records, oldName) {
+      const taken = (key) => Object.hasOwn(records,key) || [previous(key),cloudLink(key),...slots.map(slot=>runKey(slot,key))]
+        .some(storageKey => localStorage.getItem(storageKey) !== null);
       let n = 2, name;
-      do { name = old.name.slice(0, 17 - String(n).length).trim() + ' ' + n; n++; } while (Object.hasOwn(records, name.toLowerCase()));
-      const next = name.toLowerCase(), move = (from, to) => {
-        const raw = localStorage.getItem(from);
-        if (raw !== null) { localStorage.setItem(to, raw); localStorage.removeItem(from); }
-      };
-      records[next] = {...old, name}; delete records[key];
-      localStorage.setItem(store, JSON.stringify(records));
-      for (const slot of slots) move(runKey(slot,key), runKey(slot,next));
-      move(previous(key), previous(next));
-      return next;
+      do { name = oldName.slice(0, 17 - String(n).length).trim() + ' ' + n; n++; } while (taken(name.toLowerCase()));
+      return name;
     }
     function panel(root,key) {
       const area = document.createElement('section');
       area.className='acct-section';
       area.innerHTML = '<span class="field-label">Backup file</span>' +
-        (key ? '<p class="mode-desc">A file with all of this character’s progress. Keep it private.</p>' : '') +
+        (key ? '<p class="mode-desc">A separate copy of this character’s progress at download time. Keep it private and save it somewhere outside this browser.</p>' : '') +
         '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
         (key ? '<button type="button" class="secondary-btn" data-export>Download backup</button>' : '') +
         '<button type="button" class="ghost-btn" data-import>Restore file</button>' +
@@ -177,6 +194,8 @@ window.DeathrollSaves = (() => {
       function show(raw) {
         const data=usable(raw), dropped=Object.keys(data.runs).length<Object.keys(raw.runs).length;
         const k=validate(data), exists=current(k);
+        check(!game.localSavePending?.(active()) && !game.localSavePending?.(k),
+          'Retry the unsaved local progress before restoring. Download a backup if saving still fails.');
         check(canRestore(),'Save and exit your table before restoring.');
         check(!key || key===k,'Sign out to restore a different character.');
         check(!exists || key===k,'Sign in to the local character first. Then use Profile → Account to restore.');
@@ -201,7 +220,7 @@ window.DeathrollSaves = (() => {
       if(q('[data-undo]'))q('[data-undo]').onclick=()=>attempt(()=>show(JSON.parse(localStorage.getItem(previous(key)))));
       return area;
     }
-    return {panel,download,snapshot,validate,usable,setAside,describe,install,digest,canonical,current,previous};
+    return {panel,download,snapshot,validate,usable,describe,install,digest,canonical,current,previous};
   }
   return {init};
 })();

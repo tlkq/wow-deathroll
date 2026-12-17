@@ -1629,6 +1629,16 @@ button, input, select { font: inherit; color: inherit; }
 .acct-section { display: flex; flex-direction: column; align-items: stretch; gap: 7px; padding-bottom: 14px; }
 .acct-section + .acct-section { border-top: 1px solid var(--border); padding-top: 14px; }
 .acct-section p { margin: 0; }
+.preferences h3 { margin: 0 0 4px; color: var(--gold); font-size: 15px; }
+.preferences .field { display: grid; grid-template-columns: 1fr 54%; align-items: center; }
+.preferences select { min-width: 0; }
+.pref-row { display: flex; gap: 10px; align-items: center; min-height: 40px; cursor: pointer; font-size: 14px; }
+.pref-row span { flex: 1; }
+.pref-row small { display: block; margin-top: 3px; color: var(--text-muted); line-height: 1.4; }
+.pref-row input { accent-color: var(--gold); margin: 0; cursor: pointer; }
+.pref-row input[type=checkbox] { width: 21px; height: 21px; }
+.pref-row input[type=range] { width: 36%; height: 36px; }
+.pref-row output { width: 4ch; text-align: right; font-variant-numeric: tabular-nums; }
 .redeem-row { display: flex; gap: 7px; }
 .redeem-row input { flex: 1; min-width: 0; font-size: 16px; }
 .ghost-btn.is-danger { color: var(--danger); border-color: var(--danger); background: var(--danger-soft); }

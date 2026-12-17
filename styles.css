@@ -390,7 +390,10 @@ button, input, select { font: inherit; color: inherit; }
   animation: playtester-gleam 3.6s linear infinite;
 }
 @keyframes playtester-gleam { from { background-position: 130% 0; } to { background-position: -130% 0; } }
-@media (prefers-reduced-motion: reduce) { .cc-playtester { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+  :where(:root:not([data-preview-motion="on"])) .cc-playtester { animation: none; }
+}
+.motion-off .cc-playtester { animation: none; }
 .cc-title {
   font-family: var(--font-display);
   font-size: 11px;
@@ -940,10 +943,11 @@ button, input, select { font: inherit; color: inherit; }
   50% { box-shadow: inset 0 0 0 2px rgba(66, 38, 4, 0.92), inset 0 0 30px rgba(255, 224, 102, 0.72), 0 0 28px rgba(255, 206, 56, 0.98), 0 0 10px rgba(255, 255, 255, 1); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .calling-card[class*="frame-"]::after,
-  .frame-swatch::after,
-  .frame-legendary, .frame-voidwhisper, .frame-stormforged, .frame-celestial, .frame-brutosaur { animation: none; }
+  :where(:root:not([data-preview-motion="on"])) :is(.calling-card[class*="frame-"], .frame-swatch)::after,
+  :where(:root:not([data-preview-motion="on"])) :is(.frame-legendary, .frame-voidwhisper, .frame-stormforged, .frame-celestial, .frame-brutosaur) { animation: none; }
 }
+.motion-off :is(.calling-card[class*="frame-"], .frame-swatch)::after,
+.motion-off :is(.frame-legendary, .frame-voidwhisper, .frame-stormforged, .frame-celestial, .frame-brutosaur) { animation: none; }
 
 /* An outline sits outside every frame's own glow, so the turn marker reads on all five. */
 .calling-card.is-turn { outline: 2.5px solid var(--turn); outline-offset: 2px; }
@@ -1625,12 +1629,29 @@ button, input, select { font: inherit; color: inherit; }
 .acct-section { display: flex; flex-direction: column; align-items: stretch; gap: 7px; padding-bottom: 14px; }
 .acct-section + .acct-section { border-top: 1px solid var(--border); padding-top: 14px; }
 .acct-section p { margin: 0; }
+.preferences h3 { margin: 0 0 4px; color: var(--gold); font-size: 15px; }
+.preferences .field { display: grid; grid-template-columns: 1fr 54%; align-items: center; }
+.preferences select { min-width: 0; }
+.pref-row { display: flex; gap: 10px; align-items: center; min-height: 40px; cursor: pointer; font-size: 14px; }
+.pref-row span { flex: 1; }
+.pref-row small { display: block; margin-top: 3px; color: var(--text-muted); line-height: 1.4; }
+.pref-row input { accent-color: var(--gold); margin: 0; cursor: pointer; }
+.pref-row input[type=checkbox] { width: 21px; height: 21px; }
+.pref-row input[type=range] { width: 36%; height: 36px; }
+.pref-row output { width: 4ch; text-align: right; font-variant-numeric: tabular-nums; }
 .redeem-row { display: flex; gap: 7px; }
 .redeem-row input { flex: 1; min-width: 0; font-size: 16px; }
 .ghost-btn.is-danger { color: var(--danger); border-color: var(--danger); background: var(--danger-soft); }
 
 /* Perk Draft Cards (stacked cleanly on mobile!) */
 .draft-grid { padding: 12px 14px 16px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
+#modal-draft .modal-foot { position: relative; }
+#draft-scroll-cue {
+  position: absolute; bottom: calc(100% + 2px); left: 50%; transform: translateX(-50%);
+  margin: 0; padding: 2px 9px; white-space: nowrap; pointer-events: none;
+  border: 1px solid var(--border-strong); border-radius: 999px;
+  background: var(--surface); color: var(--text); font-size: 11px; font-weight: 700;
+}
 .draft-card {
   padding: 12px;
   border-radius: var(--radius-md);
@@ -1875,7 +1896,12 @@ body.is-shaking .shell { animation: outcome-shake 460ms linear; }
 .stage[data-result="lose"] { border: 2px solid var(--danger); }
 .stage[data-result="lose"] .turn-banner { color: var(--danger); }
 .calling-card.is-dead .cc-art, .calling-card.is-dead { filter: grayscale(0.85); }
-@media (prefers-reduced-motion: reduce) { .outcome, .outcome * { animation: none !important; } body.is-shaking .shell { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+  :where(:root:not([data-preview-motion="on"])) :is(.outcome, .outcome *) { animation: none !important; }
+  :where(:root:not([data-preview-motion="on"])) body.is-shaking .shell { animation: none; }
+}
+.motion-off :is(.outcome, .outcome *, .shell) { animation: none !important; }
+.motion-off :is(.outcome-rays, .outcome-fx) { display: none; }
 body.has-outcome .stage > * { opacity: 0; }
 
 /* --- Layered Warcraft Crest Calling Cards (11 SVG/CSS heraldic banners) --- */
@@ -2564,11 +2590,10 @@ body.has-outcome .stage > * { opacity: 0; }
 @keyframes gm-orbit { to { --gm-angle: 395deg; } }
 @keyframes gm-shimmer { from { background-position: 100% center; } to { background-position: 0 center; } }
 @keyframes gm-crown { to { box-shadow: 0 0 6px #ffe298, 0 0 17px #8e62ff; } }
-@media (prefers-reduced-motion: no-preference) {
-  .calling-card.frame-creator:not(.is-dead)::after, .frame-swatch.frame-creator::after { animation: gm-orbit 8s linear infinite; }
-  .calling-card:not(.is-dead) .cc-title.gm-title { animation: gm-shimmer 4s ease-in-out infinite alternate; }
-  .calling-card:not(.is-dead) .cc-emblem.frame-creator { animation: gm-crown 2.4s ease-in-out infinite alternate; }
-}
+/* The game and fitting room resolve the setting before rendering any card. */
+:where(body:not(.motion-off)) :is(.calling-card.frame-creator:not(.is-dead), .frame-swatch.frame-creator)::after { animation: gm-orbit 8s linear infinite; }
+:where(body:not(.motion-off)) .calling-card:not(.is-dead) .cc-title.gm-title { animation: gm-shimmer 4s ease-in-out infinite alternate; }
+:where(body:not(.motion-off)) .calling-card:not(.is-dead) .cc-emblem.frame-creator { animation: gm-crown 2.4s ease-in-out infinite alternate; }
 @media (forced-colors: active) {
   .cc-title.gm-title { color: CanvasText; filter: none; }
 }
@@ -2584,6 +2609,7 @@ body.has-outcome .stage > * { opacity: 0; }
 #odds-readout.is-lethal { animation: odds-flash 900ms ease-in-out infinite; }
 @keyframes odds-flash { 0%, 45%, 100% { opacity: 1; } 70% { opacity: 0.2; } }
 @media (prefers-reduced-motion: reduce) { #odds-readout.is-lethal { animation: none; } }
+.motion-off #odds-readout.is-lethal { animation: none; }
 
 /* 3D dice table */
 .dice-canvas { display: none; }
@@ -2597,7 +2623,12 @@ body.has-outcome .stage > * { opacity: 0; }
 .has-dice.show-number .roll-number.is-dead { color: #ff5a4a; }
 .has-dice .roll-btn { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 @keyframes dice-number { from { transform: scale(1.5); opacity: 0.2; } }
-@media (prefers-reduced-motion: reduce) { .has-dice.show-number .roll-number { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+  :where(:root:not([data-preview-motion="on"])) #roll-number { transition: none; }
+  :where(:root:not([data-preview-motion="on"])) .has-dice.show-number .roll-number { animation: none; }
+}
+.motion-off #roll-number { transition: none; }
+.motion-off .has-dice.show-number .roll-number { animation: none; }
 
 /* Keep the page at full scale: no double-tap, pinch or field-focus zoom */
 * { touch-action: pan-x pan-y; }
