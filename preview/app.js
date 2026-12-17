@@ -1264,6 +1264,9 @@
     const acct = activeAccount();
     $('btn-settings').hidden = !acct;
     if (!acct) return;
+    // Your gold also rides on your own seat at the table.
+    const seatGold = el.seatsRow?.querySelector('.seat-gold');
+    if (seatGold) setHtml(seatGold, goldPlateHtml(acct.gold));
     if (!el.viewLobby.hidden) {
       renderCallingCard(el.lobbyCallingCard, {
         name: acct.name, cls: acct.cls, title: acct.equippedTitle, emblem: acct.equippedEmblem,
@@ -3353,6 +3356,7 @@
         ${title ? `<span ${titleAttributes(title)}>${escapeHtml(title.label)}</span>` : `<span class="cc-sub">${p.isBot ? escapeHtml(p.botTitle) : ''}</span>`}
         ${p.creator ? '<span class="cc-dev" title="Deathroll developer">&lt;DEV&gt;</span>' : ''}
         ${p.playtester ? `<span class="cc-playtester" title="1-of-1 Playtester badge">${p.creator ? 'PT' : 'Playtester'}</span>` : ''}
+        ${p.me ? '<span class="seat-gold"></span>' : ''}
         <span class="seat-net mono-num"></span>
       </div>
       <button type="button" class="cc-perks" title="Tap to inspect perks" aria-label="Inspect ${escapeHtml(p.name)}'s perks"></button>`;
@@ -3408,6 +3412,8 @@
       setHtml(node.querySelector('.seat-state'), isDead ? '<span class="seat-tag tag-dead">Dead</span>' : isWin ? '<span class="seat-tag tag-win">Win</span>' : isTurn ? '<span class="seat-tag tag-turn">Rolling</span>' : '');
       setHtml(node.querySelector('.seat-notes'), (list.length > 1 ? [list[0], { good: list[0].good, text: `+${list.length - 1}` }] : list).map((n) => `<span class="note ${n.good ? 'is-good' : 'is-bad'}">${escapeHtml(n.text)}</span>`).join(''));
       node.querySelector('.seat-notes').title = list.map((n) => n.text).join(', ');
+      const goldBox = look.me && node.querySelector('.seat-gold');
+      if (goldBox) setHtml(goldBox, goldPlateHtml(activeAccount()?.gold));
       setHtml(node.querySelector('.seat-net'), !p.isBot && p.net ? `${p.net > 0 ? '+' : ''}${formatGold(p.net)}` : '');
       const perks = node.querySelector('.cc-perks');
       perks.classList.toggle('is-empty', !held.length); perks.disabled = !held.length;

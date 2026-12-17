@@ -618,3 +618,8 @@
   .action-dock .roll-btn { font-size: 19px; }
   .chat-log { font-size: 13.5px; }
 }
+
+/* Your gold, on your own seat */
+.seat-gold { flex: none; display: inline-flex; align-items: center; }
+.seat-gold .coin-count { font-size: 13px; }
+.seat-gold .coin-ico { width: 13px; height: 13px; }
