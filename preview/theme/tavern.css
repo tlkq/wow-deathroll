@@ -432,10 +432,13 @@ input, textarea { caret-color: var(--tv-gold-300); }
 
 /* ---------- Top bar ---------- */
 .topbar {
-  background: var(--tv-slate-surface);
-  border: 1px solid var(--tv-slate-500);
+  background:
+    linear-gradient(180deg, rgba(255, 200, 140, 0.07), transparent 45%, rgba(0, 0, 0, 0.28)),
+    var(--tv-grain-wood) 0 0 / 192px 96px,
+    var(--tv-wood-600);
+  border: 1px solid var(--tv-iron-500);
   border-radius: var(--tv-radius-md);
-  box-shadow: 0 0 0 1px var(--tv-slate-950), inset 0 0 0 1px rgba(200, 215, 230, 0.06), inset 0 1px 0 rgba(220, 232, 244, 0.12), inset 0 -10px 26px rgba(0, 0, 0, 0.3), 0 4px 12px rgba(0, 0, 0, 0.45);
+  box-shadow: var(--tv-rim), 0 4px 12px rgba(0, 0, 0, 0.45);
 }
 .room-pill {
   background: linear-gradient(180deg, var(--tv-slate-950), var(--tv-slate-900));

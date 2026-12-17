@@ -4,16 +4,18 @@
    and uses only the tokens and art defined in tavern.css. */
 
 /* ---------- Top bar ---------- */
-/* A band of blackened slate with a rivet in each corner and an iron rule along the bottom */
+/* An oak band with a rivet in each corner, an iron rim and a thin gold rule along the bottom */
 .topbar {
-  border-color: var(--tv-slate-500);
+  border-color: var(--tv-iron-500);
   background:
     var(--tv-rivet) left 3px top 3px / 6px 6px no-repeat,
     var(--tv-rivet) right 3px top 3px / 6px 6px no-repeat,
     var(--tv-rivet) left 3px bottom 3px / 6px 6px no-repeat,
     var(--tv-rivet) right 3px bottom 3px / 6px 6px no-repeat,
-    var(--tv-slate-surface);
-  box-shadow: 0 0 0 1px var(--tv-slate-950), inset 0 1px 0 rgba(196, 202, 208, 0.12), inset 0 -2px 0 var(--tv-slate-950), inset 0 -3px 0 rgba(232, 189, 90, 0.14), 0 4px 12px rgba(0, 0, 0, 0.45);
+    linear-gradient(180deg, rgba(255, 200, 140, 0.07), transparent 45%, rgba(0, 0, 0, 0.28)),
+    var(--tv-grain-wood) 0 0 / 192px 96px,
+    var(--tv-wood-600);
+  box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 1px 0 rgba(255, 224, 176, 0.12), inset 0 -2px 0 var(--tv-iron-900), inset 0 -3px 0 rgba(232, 189, 90, 0.14), 0 4px 12px rgba(0, 0, 0, 0.45);
 }
 /* Preview tag: a small brass-edged plate, dark so the gold buttons stay the brightest thing */
 .preview-pill {
