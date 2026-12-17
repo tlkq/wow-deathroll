@@ -160,20 +160,78 @@
     if (audioCtx.state === 'suspended' || audioCtx.state === 'interrupted') audioCtx.resume().catch(() => {});
     return audioCtx;
   }
-  // Stream the CC0 track only when enabled. Use Web Audio for volume on iOS.
+  // Shuffle without replacement. A single media element keeps iOS playback
+  // permission, and only the current song is fetched. Gains match measured RMS.
+  const songs = [
+    ['the-bards-tale', 'The Bard’s Tale', .16],
+    ['the-old-tower-inn', 'The Old Tower Inn', .14],
+    ['exploration', 'Exploration', .28],
+    ['market-day', 'Market Day', .053],
+    ['harvest-season', 'Harvest Season', .072]
+  ];
+  let queue = [], currentSong = null, musicGain, skipTimer, failures = 0;
+  function showSong() {
+    const link = $('song-credit');
+    if (!link) return;
+    link.textContent = currentSong ? currentSong[1] : 'Tavern playlist';
+    link.href = currentSong ? 'https://opengameart.org/content/medieval-' + currentSong[0] : 'https://opengameart.org/users/randommind';
+    $('song-next').disabled = !prefs.soundOn || !prefs.ambience || !currentSong;
+  }
+  function loadSong() {
+    clearTimeout(skipTimer);
+    if (!queue.length) {
+      queue = songs.slice();
+      for (let i = queue.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [queue[i], queue[j]] = [queue[j], queue[i]];
+      }
+      if (queue[0] === currentSong) [queue[0], queue[1]] = [queue[1], queue[0]];
+    }
+    currentSong = queue.shift();
+    musicGain.gain.cancelScheduledValues(audioCtx.currentTime);
+    musicGain.gain.value = 0;
+    tavernMusic.src = 'audio/' + currentSong[0] + '.mp3';
+    showSong();
+  }
+  function advanceSong() {
+    if (!prefs.soundOn || !prefs.ambience || document.hidden) return;
+    loadSong();
+    syncAudio();
+  }
+  function setupPlaylist(ctx) {
+    tavernMusic = new Audio();
+    musicGain = ctx.createGain();
+    ambienceBus = ctx.createGain();
+    ambienceBus.gain.value = 0;
+    ctx.createMediaElementSource(tavernMusic).connect(musicGain).connect(ambienceBus).connect(ctx.destination);
+    tavernMusic.onplaying = () => {
+      failures = 0;
+      musicGain.gain.setTargetAtTime(currentSong[2], ctx.currentTime, .32);
+    };
+    tavernMusic.ontimeupdate = () => {
+      if (tavernMusic.duration - tavernMusic.currentTime < 2 && !tavernMusic.paused)
+        musicGain.gain.setTargetAtTime(0, ctx.currentTime, .45);
+    };
+    tavernMusic.onended = advanceSong;
+    tavernMusic.onerror = () => {
+      if (++failures < songs.length) skipTimer = setTimeout(advanceSong, 500);
+      else if ($('song-credit')) $('song-credit').textContent = 'Music unavailable';
+    };
+    loadSong();
+  }
+  function skipSong() {
+    if (!tavernMusic || !prefs.ambience || !prefs.soundOn) return;
+    clearTimeout(skipTimer);
+    failures = 0;
+    musicGain.gain.setTargetAtTime(0, audioCtx.currentTime, .045);
+    skipTimer = setTimeout(advanceSong, 190);
+  }
   function syncAudio() {
     const audible = prefs.soundOn && !document.hidden && prefs.ambience > 0;
     if (effectsBus) effectsBus.gain.value = prefs.soundOn ? prefs.effects / 100 : 0;
     const ctx = audible ? getAudio() : null;
-    if (ctx && !tavernMusic) {
-      tavernMusic = new Audio('audio/the-bards-tale.mp3');
-      tavernMusic.loop = true;
-      const musicGain = ctx.createGain();
-      musicGain.gain.value = .16;
-      ambienceBus = ctx.createGain();
-      ambienceBus.gain.value = 0;
-      ctx.createMediaElementSource(tavernMusic).connect(musicGain).connect(ambienceBus).connect(ctx.destination);
-    }
+    if (ctx && !tavernMusic) setupPlaylist(ctx);
+    showSong();
     if (!tavernMusic) return;
     if (!audible) {
       ambienceBus.gain.cancelScheduledValues(audioCtx.currentTime);
@@ -352,6 +410,7 @@
       titles: Array.isArray(p.titles) ? Array.from(new Set(p.titles.filter((id) => TITLES.some((t) => t.id === id)))) : [],
       frames: Array.isArray(p.frames) ? Array.from(new Set(p.frames.filter((id) => FRAMES.some((f) => f.id === id)))) : []
     };
+    window.DR_RIVALS?.normalize(a);
     return a;
   }
 
@@ -1148,10 +1207,17 @@
   }
 
   // --- Room Descriptor & Transport ---
+  // Stable public alias for a character, independent of its tab, display name
+  // and save code. Like display names, these are player-supplied, not verified.
+  function rivalId(acct) {
+    if (!acct?.id) return null;
+    return 'rv_' + ['table:', 'rival:'].map(s => simpleHash(s + acct.id).padStart(8, '0')).join('');
+  }
   function myPlayerDescriptor(idOverride = null) {
     const acct = activeAccount();
     return {
       id: idOverride || ui.myPeerId,
+      rivalId: idOverride ? null : rivalId(acct),
       name: acct.name, cls: acct.cls, title: acct.equippedTitle,
       emblem: acct.equippedEmblem, card: acct.equippedCard, frame: acct.equippedFrame,
       level: acct.level || 1, paragon: acct.paragon || 0,
@@ -1468,6 +1534,7 @@
     if (!id) return null;
     return {
       id,
+      rivalId: window.DR_RIVALS?.valid(p.rivalId) ? p.rivalId : null,
       name: cleanText(p.name, 18).trim() || 'Stranger',
       cls: has(WOW_CLASSES, p.cls) ? p.cls : 'warrior',
       title: TITLES.some((t) => t.id === p.title) ? p.title : 'none',
@@ -2064,6 +2131,7 @@
         existing.level = p.level; existing.paragon = p.paragon;
         existing.playtester = p.playtester; existing.creator = p.creator; existing.bank = p.bank;
         existing.presence = p.presence;
+        if (!existing.rivalId || (!room.round.active && !room.round.finished)) existing.rivalId = p.rivalId;
         if (msg.kind === 'join') room.departedIds = room.departedIds.filter((id) => id !== p.id);
         if (p.perks.length && !room.round.active && !room.round.finished) existing.perks = p.perks.slice(0, slotsFor(room));
         peerSeen.set(p.id, performance.now());
@@ -2630,11 +2698,20 @@
     const meSeated = snapshot.players.find((p) => p.id === myId); if (!meSeated) return;
     if (snapshot.round.id) {
       if (acct.lastRoundId === snapshot.round.id) return;
+      if (ui.mode === 'online') {
+        const recent = Array.isArray(acct.onlineResults) ? acct.onlineResults : [];
+        if (recent.includes(snapshot.round.id)) return;
+        acct.onlineResults = [snapshot.round.id, ...recent.slice(0, 31)];
+      }
       acct.lastRoundId = snapshot.round.id;
     }
     acct.roundsPlayed += 1;
     const won = snapshot.round.winnerIds.includes(myId);
     const unitStake = Math.round(snapshot.wager * (snapshot.round.potBonusMult || 1));
+    if (ui.mode === 'online' && window.DR_RIVALS && meSeated.rivalId === rivalId(acct)) {
+      DR_RIVALS.record(acct, snapshot, meSeated, unitStake);
+      if (el.modalProfile.open && ui.activeProfileTab === 'rivals') renderProfileModal();
+    }
     const pay = ENGINE.payouts(snapshot, snapshot.players.find((p) => p.id === snapshot.round.loserId) || { id: snapshot.round.loserId, perks: [] });
     const run = ui.mode === 'gauntlet' ? ui.gauntletRun : null;
 
@@ -3150,6 +3227,20 @@
         <span class="seat-net mono-num"></span>
       </div>
       <button type="button" class="cc-perks" title="Tap to inspect perks" aria-label="Inspect ${escapeHtml(p.name)}'s perks"></button>`;
+    if (ui.mode === 'online' && !p.me && p.rivalId) {
+      node.dataset.rival = p.rivalId;
+      node.tabIndex = 0;
+      node.setAttribute('aria-label', 'View rivalry with ' + p.name);
+      const inspect = () => {
+        closePerkTooltip();
+        openProfile('rivals', { id: p.rivalId, name: p.name });
+      };
+      node.addEventListener('click', inspect);
+      node.addEventListener('keydown', e => {
+        if (e.target !== node || !['Enter', ' '].includes(e.key)) return;
+        e.preventDefault(); e.stopPropagation(); inspect();
+      });
+    }
     node.querySelector('.cc-perks').addEventListener('click', (e) => {
       e.stopPropagation();
       if (ui.activeTooltip && ui.activeTooltip.kind === 'seat' && ui.activeTooltip.seatId === p.id) closePerkTooltip();
@@ -3166,6 +3257,7 @@
     const nodes = room.players.map((p, idx) => {
       const look = { id: p.id, name: p.name, cls: p.cls, isBot: Boolean(p.isBot), botTitle: p.botTitle, title: p.title, emblem: p.emblem || 'die', card: p.card || 'goldshire',
         frame: p.frame || 'common', level: p.level || 1, paragon: p.paragon || 0, creator: p.creator, playtester: p.playtester, me: p.id === myId };
+      look.rivalId = p.rivalId;
       const key = JSON.stringify(look);
       let node = old.get(key);
       if (node) old.delete(key); else { node = buildSeat(look); node._look = key; }
@@ -3728,6 +3820,9 @@
       renderAchievementsTab(acct, onlyUnlocked);
     } else if (tab === 'stats') {
       renderStatsTab(acct);
+    } else if (tab === 'rivals') {
+      if (window.DR_RIVALS) DR_RIVALS.render(el.profileTabBody, acct, ui.rivalFocus, escapeHtml, formatGold);
+      else el.profileTabBody.textContent = 'Rivals could not load. Refresh to try again.';
     } else if (tab === 'settings') {
       renderSettingsTab();
     } else {
@@ -4121,7 +4216,8 @@
         <button class="chip" id="settings-muted" ${prefs.soundOn ? 'hidden' : ''}>Sound muted · Unmute</button>
         ${slider('effects', 'Sound effects')}
         ${slider('ambience', 'Tavern music')}
-        <p class="mode-desc">The Bard’s Tale · RandomMind · <a href="https://opengameart.org/content/medieval-the-bards-tale" target="_blank" rel="noopener">CC0</a></p>
+        <div class="song-row"><p class="mode-desc"><a id="song-credit" target="_blank" rel="noopener"></a><br>RandomMind · CC0</p>
+          <button id="song-next" type="button" class="chip">Next track</button></div>
         ${navigator.vibrate ? toggle('haptics', 'Haptic feedback', 'Vibrate on victory or defeat.') : ''}
       </section>
       <section class="acct-section preferences">
@@ -4129,6 +4225,8 @@
         ${toggle('turnAlerts', 'Turn alerts', 'Chime and mark the browser tab on your online turn.')}
         ${toggle('confirmLeave', 'Confirm before leaving', 'Ask before leaving an active match. Gauntlet saves automatically.')}
       </section>`;
+    showSong();
+    $('song-next').onclick = skipSong;
     $('settings-theme').value = prefs.theme || '';
     $('settings-theme').onchange = (e) => {
       prefs.theme = e.target.value || null;
@@ -4909,7 +5007,8 @@
     if (ui.mode === 'online') sendPacket('chat', { name: me.name, cls: me.cls, text, emote: false });
   });
 
-  function openProfile(tabName = null) {
+  function openProfile(tabName = null, rivalFocus = null) {
+    ui.rivalFocus = rivalFocus;
     if (typeof tabName === 'string') {
       ui.activeProfileTab = tabName;
       if (tabName === 'perks') { ui.perkFilter = 'all'; ui.perkQuery = ''; }
@@ -4938,7 +5037,7 @@
   el.btnCloseProfile.addEventListener('click', () => el.modalProfile.close());
   el.btnDoneProfile.addEventListener('click', () => el.modalProfile.close());
   el.btnSignout.addEventListener('click', () => { el.modalProfile.close(); setActiveAccount(null); showAuthView(); });
-  el.profileTabs.forEach((t) => t.addEventListener('click', () => { ui.activeProfileTab = t.dataset.ptab; renderProfileModal(); }));
+  el.profileTabs.forEach((t) => t.addEventListener('click', () => { ui.rivalFocus = null; ui.activeProfileTab = t.dataset.ptab; renderProfileModal(); }));
 
   el.btnSound.addEventListener('click', () => { prefs.soundOn = !prefs.soundOn; savePrefs(); renderSound(); syncAudio(); if (prefs.soundOn) playTick(520); });
   el.btnTheme.addEventListener('click', () => {
