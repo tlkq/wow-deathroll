@@ -172,6 +172,44 @@
     </svg>`;
   }
 
+  // Painted cel rigs from the manifest: each window steps through frames of
+  // the painting itself, clipped over the same spot of the still art. The
+  // still stays as it is for Motion Off and whenever an atlas fails to load.
+  let celIndex = 0;
+  function celKey(kind, id) { return `cel-${kind}-${id}`; }
+  function celRig(kind, art, size) {
+    if (!art.cels || !art.cels.length) return '';
+    const key = celKey(kind, art.id);
+    prepareCosmeticArt(key, ...art.cels.map((cel) => cel.src));
+    const n = ++celIndex;
+    const windows = art.cels.map((cel, i) => {
+      const clip = `${key}-${n}-${i}`;
+      return `<clipPath id="${clip}"><rect x="${cel.x}" y="${cel.y}" width="${cel.w}" height="${cel.h}"/></clipPath>`;
+    }).join('');
+    const images = art.cels.map((cel, i) => `<g clip-path="url(#${key}-${n}-${i})"><image class="fx-cel fx-cel-${kind}-${attr(art.id)}-${i + 1}" href="${attr(url(cel.src))}" x="${cel.x}" y="${cel.y}" width="${cel.w}" height="${cel.h * cel.frames}" preserveAspectRatio="none"/></g>`).join('');
+    const focus = (art.focus || '60% 50%').split(/\s+/).map((v) => parseFloat(v) / 100);
+    const style = kind === 'background' ? ` style="--cel-fx:${focus[0]};--cel-fy:${focus[1]}"` : '';
+    return `<svg class="fx-cel-rig fx-cel-rig-${kind} fx-cel-rig-${kind}-${attr(art.id)}"${style} viewBox="0 0 ${size[0]} ${size[1]}" visibility="hidden" aria-hidden="true" focusable="false"><defs>${windows}</defs>${images}</svg>`;
+  }
+  // Border windows sit inside one corner slice, which never stretches, so
+  // image pixels map to CSS pixels by that corner's width/slice ratio.
+  function borderCels(art) {
+    if (!art.cels || !art.cels.length || !art.edge) return '';
+    const key = celKey('border', art.id);
+    prepareCosmeticArt(key, ...art.cels.map((cel) => cel.src));
+    const { edge } = art;
+    const [sT, sR, sB, sL] = edge.slice, [wT, wR, wB, wL] = edge.width, [oT, oR, oB, oL] = edge.outset || [0, 0, 0, 0];
+    return art.cels.map((cel, i) => {
+      const [vert, horiz] = cel.corner.split(' ');
+      const sx = horiz === 'left' ? wL / sL : wR / sR, sy = vert === 'top' ? wT / sT : wB / sB;
+      const w = cel.iw * sx, h = cel.ih * sy;
+      const x = horiz === 'left' ? -oL + cel.ix * sx : -oR + (art.edgeSize[0] - cel.ix - cel.iw) * sx;
+      const y = vert === 'top' ? -oT + cel.iy * sy : -oB + (art.edgeSize[1] - cel.iy - cel.ih) * sy;
+      const box = `width:${w}px;height:${h}px;${vert}:${y}px;${horiz}:${x}px`;
+      return `<span class="fx-cel-window fx-cel-window-border-${attr(art.id)}" style="${attr(box)}"><img class="fx-cel fx-cel-border-${attr(art.id)}-${i + 1}" src="${attr(url(cel.src))}" alt="" decoding="async" style="height:${cel.frames * 100}%"></span>`;
+    }).join('');
+  }
+
   function background(id) {
     if (id === 'creator') return '<span class="gm-horizon" aria-hidden="true"></span>';
     const art = backgrounds.get(id);
@@ -184,6 +222,7 @@
     if (rig) artLayers.splice(1, 0, rig);  // The lower spires paint in front of the eye.
     if (id === 'blackrock') artLayers.push(blackrockPour());
     if (id === 'bloodcastle') artLayers.push(bloodcastleFlight());
+    if (art.cels) artLayers.push(celRig('background', art, [1280, 256]));
     return `<div class="cosmetic-bg-stack">${artLayers.join('')}</div>`;
   }
 
@@ -224,7 +263,7 @@
     const art = emblems.get(id);
     if (!art) return '';
     const layers = [{ src: art.base }, ...(art.layers || [])];
-    const rig = id === 'm_combustion' ? ragnarosCore() : id === 'm_warlord' ? marshalBanners() : '';
+    const rig = id === 'm_combustion' ? ragnarosCore() : id === 'm_warlord' ? marshalBanners() : celRig('emblem', art, [256, 256]);
     return `<span class="cosmetic-emblem-stack" data-tier="${attr(art.tier)}" aria-hidden="true">${layers.map((layer) => image(layer)).join('')}${rig}</span>`;
   }
 
@@ -270,7 +309,7 @@
     }).join('');
     const curls = id === 'epic' ? amethystCurls() : '';
     const heat = id === 'darkiron' ? darkironHeat() : '';
-    return `<span class="cosmetic-border" aria-hidden="true">${curls}${edgeHtml}${pieces}${heat}</span>`;
+    return `<span class="cosmetic-border" aria-hidden="true">${curls}${edgeHtml}${pieces}${heat}${borderCels(art)}</span>`;
   }
 
   function titleAttributes(title, baseClass = 'cc-title') {
