@@ -181,7 +181,6 @@
   border-radius: var(--tv-radius-sm);
   background:
     linear-gradient(180deg, rgba(0, 0, 0, 0.3), transparent 18px),
-    var(--tv-grain-fine) 0 0 / 64px 64px,
     var(--surface-log);
   box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.7), inset 0 0 0 1px rgba(255, 222, 170, 0.04), 0 1px 0 rgba(255, 222, 170, 0.08);
   font-family: var(--tv-font-body);

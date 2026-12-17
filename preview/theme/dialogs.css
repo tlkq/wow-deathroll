@@ -890,7 +890,6 @@
   border-radius: var(--tv-radius-sm);
   background:
     radial-gradient(ellipse 90% 80% at 50% 45%, transparent 55%, rgba(120, 78, 30, 0.22) 100%),
-    var(--tv-grain-fine) 0 0 / 64px 64px,
     linear-gradient(180deg, var(--tv-parch-100), var(--tv-parch-200));
   box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 0 12px rgba(110, 70, 25, 0.25), 0 2px 5px rgba(0, 0, 0, 0.45);
   color: var(--tv-ink);

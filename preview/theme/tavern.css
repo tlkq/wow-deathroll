@@ -255,7 +255,7 @@ body {
   font-variant-numeric: lining-nums;
   font-synthesis-weight: none;
 }
-/* Backdrop: smoky dark, fire glow low and to the side, candle high left, vignette, speckle */
+/* Backdrop: smoky dark, fire glow low and to the side, candle high left, vignette (no speckle tile; it read as a grid) */
 body::before {
   content: '';
   position: fixed;
@@ -267,7 +267,6 @@ body::before {
     radial-gradient(ellipse 60% 45% at 12% -4%, rgba(255, 186, 96, 0.09), transparent 70%),
     radial-gradient(ellipse 50% 40% at 92% 30%, rgba(255, 150, 70, 0.05), transparent 70%),
     radial-gradient(ellipse 85% 75% at 50% 45%, transparent 40%, rgba(0, 0, 0, 0.62) 100%),
-    var(--tv-grain-fine) 0 0 / 64px 64px,
     linear-gradient(180deg, #1a100a, #120b07 55%, #160d07);
 }
 ::selection { background: rgba(232, 189, 90, 0.38); color: #fff8e6; }
@@ -343,7 +342,6 @@ input, textarea { caret-color: var(--tv-gold-300); }
   color: var(--tv-ink);
   background:
     radial-gradient(ellipse 90% 80% at 50% 40%, transparent 55%, rgba(120, 78, 30, 0.22) 100%),
-    var(--tv-grain-fine) 0 0 / 64px 64px,
     linear-gradient(180deg, var(--tv-parch-100), var(--tv-parch-200));
   border: 2px solid var(--tv-iron-600);
   border-radius: var(--tv-radius-md);

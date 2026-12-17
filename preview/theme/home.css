@@ -641,7 +641,6 @@ body.tv-help main {
   text-shadow: none;
   background:
     radial-gradient(ellipse 90% 80% at 50% 40%, transparent 55%, rgba(120, 78, 30, 0.22) 100%) padding-box,
-    var(--tv-grain-fine) 0 0 / 64px 64px padding-box,
     linear-gradient(180deg, var(--tv-parch-100), var(--tv-parch-200)) padding-box,
     linear-gradient(180deg, rgba(255, 210, 150, 0.10), transparent 40%, rgba(0, 0, 0, 0.25)) border-box,
     var(--tv-grain-wood) 0 0 / 192px 96px border-box,
