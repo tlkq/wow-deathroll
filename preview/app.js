@@ -347,10 +347,11 @@
 
   // --- Accounts & Prefs ---
   function loadPrefs() {
-    try { return { soundOn: true, theme: null, defaultRule: 'perks', tier: 'normal', ...JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') }; }
-    catch { return { soundOn: true, theme: null, defaultRule: 'perks', tier: 'normal' }; }
+    try { return { soundOn: true, defaultRule: 'perks', tier: 'normal', ...JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') }; }
+    catch { return { soundOn: true, defaultRule: 'perks', tier: 'normal' }; }
   }
   const prefs = loadPrefs();
+  delete prefs.theme;
   // Preview music has its own level so it never turns on live's ambient loop.
   const MUSIC_KEY = 'wow_deathroll_preview_music_v1';
   let musicLevel = prefs.ambience;
@@ -601,7 +602,7 @@
     topbar: document.querySelector('.topbar'),
     roomPill: $('room-pill'), connDot: $('conn-dot'), roomCodeBadge: $('room-code-badge'), copyTag: $('copy-tag'),
     btnSound: $('btn-sound'), iconSoundOn: $('icon-sound-on'), iconSoundOff: $('icon-sound-off'),
-    btnTheme: $('btn-theme'), btnLeave: $('btn-leave'),
+    btnLeave: $('btn-leave'),
     viewAuth: $('view-auth'), viewLobby: $('view-lobby'), viewTable: $('view-table'),
     tabSignup: $('tab-signup'), tabSignin: $('tab-signin'),
     inviteAuthNote: $('invite-auth-note'), inviteAuthCode: $('invite-auth-code'),
@@ -647,9 +648,9 @@
   };
 
   // --- Helpers ---
-  const isDarkTheme = () => prefs.theme === 'dark' || (prefs.theme !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-  const applyTheme = () => { if (prefs.theme) document.documentElement.setAttribute('data-theme', prefs.theme); else document.documentElement.removeAttribute('data-theme'); };
-  const classColor = (k, onDark = true) => { const c = WOW_CLASSES[k] || WOW_CLASSES.warrior; return onDark ? c.color : (isDarkTheme() ? c.color : c.light); };
+  // The tavern look is always dark; an old saved light or dark choice is ignored.
+  const applyTheme = () => document.documentElement.setAttribute('data-theme', 'dark');
+  const classColor = (k) => (WOW_CLASSES[k] || WOW_CLASSES.warrior).color;
   const escapeHtml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const formatGold = (n) => `${n < 0 ? '-' : ''}${Math.abs(Math.round(n)).toLocaleString()}g`;
   const formatNum = (n) => Number(n).toLocaleString();
@@ -1233,7 +1234,6 @@
 
   function renderTopbarAccount() {
     const acct = activeAccount();
-    el.btnTheme.hidden = Boolean(acct);
     $('btn-settings').hidden = !acct;
     if (!acct) return;
     $('lobby-gold').textContent = formatNum(Math.round(acct.gold));
@@ -4442,13 +4442,6 @@
     el.profileTabBody.innerHTML = `
       <section class="acct-section preferences">
         <h3>Appearance</h3>
-        <label class="field"><span class="field-label">Theme</span>
-          <select id="settings-theme">
-            <option value="">Device</option>
-            <option value="dark">Dark</option>
-            <option value="light">Light</option>
-          </select>
-        </label>
         <label class="field">
           <span class="field-label">Motion</span>
           <select id="preview-motion" aria-describedby="preview-motion-detail">
@@ -4482,12 +4475,6 @@
       </section>`;
     showSong();
     $('song-next').onclick = skipSong;
-    $('settings-theme').value = prefs.theme || '';
-    $('settings-theme').onchange = (e) => {
-      prefs.theme = e.target.value || null;
-      applyTheme(); savePrefs(); renderTopbarAccount();
-      if (room) renderSeats();
-    };
     $('settings-muted').onclick = () => el.btnSound.click();
     el.profileTabBody.querySelectorAll('[data-volume]').forEach((input) => {
       input.oninput = () => {
@@ -5327,10 +5314,6 @@
   el.profileGroups.forEach((g) => g.addEventListener('click', () => showProfileTab(ui.profileGroupLast[g.dataset.pgroup] || PROFILE_GROUPS[g.dataset.pgroup][0])));
 
   el.btnSound.addEventListener('click', () => { prefs.soundOn = !prefs.soundOn; savePrefs(); renderSound(); syncAudio(); if (prefs.soundOn) playTick(520); });
-  el.btnTheme.addEventListener('click', () => {
-    prefs.theme = isDarkTheme() ? 'light' : 'dark'; applyTheme(); savePrefs();
-    renderTopbarAccount(); if (room) renderSeats(); if (el.modalProfile.open) renderProfileModal();
-  });
 
   document.addEventListener('keydown', (e) => {
     if (e.code !== 'Space' || el.viewTable.hidden || el.modalProfile.open || el.modalDraft.open || el.modalLoaded.open) return;

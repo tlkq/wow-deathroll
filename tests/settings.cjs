@@ -41,7 +41,6 @@ const assert = require('node:assert/strict');
       }
       assert.equal(await p.inputValue('[data-volume=ambience]'), '35');
       assert.equal(await p.inputValue('#preview-motion'), 'on');
-      await p.selectOption('#settings-theme', 'dark');
       await p.selectOption('#preview-motion', 'off');
       await p.selectOption('#preview-dice-style', 'classic');
       await p.fill('[data-volume=effects]', '35');
@@ -59,7 +58,6 @@ const assert = require('node:assert/strict');
       await levels(0, 0);
       await p.reload();
       await open();
-      assert.equal(await p.inputValue('#settings-theme'), 'dark');
       assert.equal(await p.inputValue('#preview-motion'), 'off');
       assert.equal(await p.inputValue('#preview-dice-style'), 'classic');
       assert.ok(await p.isChecked('[data-setting=turnAlerts]'));
