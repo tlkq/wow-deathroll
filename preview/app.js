@@ -631,7 +631,7 @@
     inputWager: $('input-wager'), btnRulesetToggle: $('btn-ruleset-toggle'), btnMult: $('btn-mult'), btnLocalSeats: $('btn-local-seats'),
     seatsRow: $('seats-row'), perkCallout: $('perk-callout'), perkTooltip: $('perk-tooltip'), outcome: $('outcome'), perksTray: $('perks-tray'), buildLine: $('build-line'), perksList: $('perks-list'), btnDraftPerk: $('btn-draft-perk'),
     stage: $('roll-stage'), rangeReadout: $('range-readout'), oddsReadout: $('odds-readout'), rollWarning: $('roll-warning'), lethalRange: $('lethal-range'), potReadout: $('pot-readout'),
-    turnBanner: $('turn-banner'), rollNumber: $('roll-number'), diceTray: $('dice-tray'), diceCanvas: $('dice-canvas'), rollSubline: $('roll-subline'),
+    turnBanner: $('turn-banner'), rollNumber: $('roll-number'), diceTray: $('dice-tray'), diceTip: $('dice-tip'), diceCanvas: $('dice-canvas'), rollSubline: $('roll-subline'),
     decayFill: $('decay-fill'), rollsCount: $('rolls-count'), startMaxLabel: $('start-max-label'),
     btnRoll: $('btn-roll'), btnRollLabel: $('btn-roll-label'), btnRollHint: $('btn-roll-hint'),
     postRoundActions: $('post-round-actions'), btnRematch: $('btn-rematch'), rematchText: $('rematch-text'), rematchWager: $('rematch-wager'),
@@ -2521,6 +2521,27 @@
     if (wait > 0) dice.swap = setTimeout(layDie, wait); else layDie();
   }
 
+  // Short tips for the two hidden moves. Each one goes away once the move is used and stays away for this session.
+  const TIP_KEY = 'wow_dr_dice_tips_v1';
+  let tipsUsed = {};
+  try { tipsUsed = JSON.parse(sessionStorage.getItem(TIP_KEY) || '{}') || {}; } catch {}
+  function useTip(k) {
+    if (tipsUsed[k]) return;
+    tipsUsed[k] = true;
+    try { sessionStorage.setItem(TIP_KEY, JSON.stringify(tipsUsed)); } catch {}
+    updateDiceTip();
+  }
+  function updateDiceTip() {
+    const t = el.diceTip; if (!t) return;
+    let text = '';
+    if (dice.on && room && !dice.down) {
+      if (dice.peeking && dice.r.state.mode === 'peek') { if (!tipsUsed.peek) text = 'Drag the mug up to peek'; }
+      else if (!tipsUsed.shake && canThrow()) text = 'Hold to shake, flick to throw';
+    }
+    if (text) t.textContent = text;
+    t.hidden = !text;
+  }
+
   const canThrow = () => dice.on && room && !room.round.finished && !ui.animating && !draftPending() && !el.btnRoll.hidden && !el.btnRoll.disabled;
   function dicePress(e) {
     if (!dice.on || e.button > 0) return;
@@ -2529,10 +2550,11 @@
     getAudio(); clearTimeout(dice.swap); layDie();
     dice.down = { x: e.clientX, y: e.clientY, at: performance.now(), trail: [] };
     dice.r.hold();
+    updateDiceTip();
   }
   function diceMove(e) {
     const d = dice.down; if (!d) return;
-    if (d.peek) { d.moved = Math.max(d.moved, Math.abs(d.y - e.clientY)); dice.r.peek(d.base + (d.y - e.clientY) / 190); return; }
+    if (d.peek) { d.moved = Math.max(d.moved, Math.abs(d.y - e.clientY)); dice.r.peek(d.base + (d.y - e.clientY) / 190); if (d.moved >= 8) useTip('peek'); return; }
     d.trail.push([performance.now(), e.clientX, e.clientY]); if (d.trail.length > 6) d.trail.shift();
   }
   function diceRelease() {
@@ -2542,6 +2564,7 @@
     const a = d.trail[0], b = d.trail[d.trail.length - 1];
     const far = b ? Math.hypot(b[1] - d.x, b[2] - d.y) : 0, dt = a ? Math.max(16, b[0] - a[0]) : 1;
     dice.gesture = { quick: performance.now() - d.at < 220 && far < 14, vx: a ? (b[1] - a[1]) / dt : 0, vy: a ? (b[2] - a[2]) / dt : -1 };
+    if (!dice.gesture.quick) useTip('shake'); else updateDiceTip();
     triggerRoll();
     // A guest's roll comes back from the host. If it never does, put the die down again.
     if (!ui.animating) setTimeout(() => { if (!ui.animating && !dice.down && dice.r.state.mode === 'shake') { dice.gesture = null; layDie(); } }, 5000);
@@ -3626,6 +3649,7 @@
       el.rematchWager.textContent = room.practice ? 'No wager' : formatGold(canHostNext ? Math.min(room.wager, nextLimit) : room.wager);
       el.doubleWager.textContent = formatGold(room.wager * 2);
     }
+    updateDiceTip();
   }
 
   function renderTable() {

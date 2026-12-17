@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <title>Deathroll Preview — Cosmetics, Accounts &amp; Roguelike Perks</title>
-  <link rel="icon" type="image/svg+xml" href="brand/logo-d10-mark.svg?v=1" />
+  <link rel="icon" type="image/svg+xml" href="brand/logo-d20-mark.svg?v=1" />
   <meta name="description" content="Mobile-first 2–3 player World of Warcraft Deathroll with shareable room links, player backgrounds, emblems, titles, achievements, and 64 roguelike perks." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -25,9 +25,9 @@
   <link rel="stylesheet" href="../assets/gamemaster/regalia.css?v=embers2" />
   <link rel="stylesheet" href="rivals.css?v=1" />
   <link rel="stylesheet" href="theme/tavern.css?v=white1" />
-  <link rel="stylesheet" href="brand/brand.css?v=center1" />
+  <link rel="stylesheet" href="brand/brand.css?v=d20a" />
   <link rel="stylesheet" href="theme/home.css?v=nav1" />
-  <link rel="stylesheet" href="theme/table.css?v=tools1" />
+  <link rel="stylesheet" href="theme/table.css?v=tips1" />
   <link rel="stylesheet" href="theme/dialogs.css?v=gold1" />
 </head>
 <body>
@@ -44,8 +44,8 @@
       </div>
 
       <a href="../" class="brand-link" title="Back to Production" aria-label="Deathroll">
-        <span class="brand-crest" aria-hidden="true"><img src="brand/logo-d10-mark.svg?v=1" alt="" width="26" height="26" /></span>
-        <span class="brand-title"><img src="brand/logo-d10.svg?v=1" alt="Deathroll" width="155" height="24" /></span>
+        <span class="brand-crest" aria-hidden="true"><img src="brand/logo-d20-mark.svg?v=1" alt="" width="26" height="26" /></span>
+        <span class="brand-title"><img src="brand/logo-d20.svg?v=1" alt="Deathroll" width="158" height="29" /></span>
       </a>
 
       <div class="top-right">
@@ -303,7 +303,7 @@
         <div id="boss-rule" class="boss-rule" aria-live="polite" hidden></div>
         <div class="roll-center">
           <div id="turn-banner" class="turn-banner">Waiting for players…</div>
-          <div id="dice-tray" class="dice-tray" aria-label="Dice table"><canvas id="dice-canvas" class="dice-canvas" aria-hidden="true"></canvas><div id="roll-number" class="roll-number mono-num" aria-hidden="true">1,000</div></div>
+          <div id="dice-tray" class="dice-tray" aria-label="Dice table"><canvas id="dice-canvas" class="dice-canvas" aria-hidden="true"></canvas><div id="roll-number" class="roll-number mono-num" aria-hidden="true">1,000</div><div id="dice-tip" class="dice-tip" role="status" hidden></div></div>
           <div class="roll-status">
             <div id="roll-warning" class="roll-warning"></div>
             <div class="roll-said">
@@ -475,7 +475,7 @@
   <script src="cosmetics/manifest.js?v=cels2" defer></script>
   <script src="cosmetics/render.js?v=cels2" defer></script>
   <script src="rivals.js?v=tavern1" defer></script>
-  <script src="app.js?v=nav1" defer></script>
+  <script src="app.js?v=tips1" defer></script>
   <script src="compact.js?v=tools1" defer></script>
 </body>
 </html>

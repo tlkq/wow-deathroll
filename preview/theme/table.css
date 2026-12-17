@@ -638,3 +638,28 @@
 .seat-gold { flex: none; display: inline-flex; align-items: center; }
 .seat-gold .coin-count { font-size: 13px; }
 .seat-gold .coin-ico { width: 13px; height: 13px; }
+
+/* Tip for the hidden dice moves: a small iron plate at the foot of the tray */
+.dice-tip[hidden] { display: none; }
+.has-dice .dice-tip {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  z-index: 2;
+  transform: translateX(-50%);
+  max-width: calc(100% - 24px);
+  padding: 6px 11px;
+  border: 1px solid var(--tv-gold-700);
+  border-radius: var(--tv-radius-sm);
+  background: linear-gradient(180deg, #221a13, #120c08);
+  color: var(--tv-text);
+  font-family: var(--tv-font-ui);
+  font-size: 13px;
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 1px 0 rgba(255, 224, 176, 0.1), 0 4px 12px rgba(0, 0, 0, 0.6);
+  animation: dice-tip-in 260ms ease-out;
+}
+@keyframes dice-tip-in { from { opacity: 0; transform: translate(-50%, 6px); } }
+@media (prefers-reduced-motion: reduce) { .has-dice .dice-tip { animation: none; } }
