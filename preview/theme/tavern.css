@@ -980,3 +980,12 @@ body.tv-help { font-size: 17px; line-height: 1.6; }
 .tv-labels-white .cta-btn .kbd-hint {
   text-shadow: var(--tv-text-engrave);
 }
+
+/* ---------- Solid backdrop behind every sheet and popup ---------- */
+/* Fully opaque, so nothing from the lobby or table shows through behind a menu */
+.modal::backdrop {
+  background:
+    radial-gradient(ellipse 120% 70% at 50% 108%, #2a170a, transparent 62%),
+    radial-gradient(ellipse at 50% 55%, #1a100a, #080503 78%),
+    #080503;
+}
