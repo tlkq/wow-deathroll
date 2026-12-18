@@ -314,7 +314,7 @@
 
   function titleAttributes(title, baseClass = 'cc-title') {
     const original = title.exclusive || unchangedTitles.has(title.id);
-    const classes = `${baseClass} title-${title.rarity}${title.id === 'creator' ? ' gm-title' : ''}${original ? '' : ' art-title'}`;
+    const classes = `${baseClass} title-${title.rarity}${title.id === 'creator' ? ' gm-title' : title.id === 'dawn' ? ' dawn-title' : ''}${original ? '' : ' art-title'}`;
     return `class="${attr(classes)}"${original ? '' : ` data-title="${attr(title.id)}"`}`;
   }
 

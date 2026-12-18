@@ -330,3 +330,17 @@
 @keyframes cel-border-brutosaur-1 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-97.916667%); } }
 :where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-brutosaur body:not(.motion-off)) .fx-cel-border-brutosaur-2 { animation: cel-border-brutosaur-2 4s step-end 0s infinite; }
 @keyframes cel-border-brutosaur-2 { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-97.916667%); } }
+
+/* Second Dawn: the light column breathes and the ring of light rolls out over the field; the halo turns its shine; the corner suns flare. */
+@supports (width: 1cqh) and (container-type: size) and selector(.cosmetic-bg-stack:has(> .fx-cel-rig)) { :where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-dawn body:not(.motion-off)) .cosmetic-bg-stack > .fx-cel-rig-background-dawn { display: block; visibility: visible; } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-dawn body:not(.motion-off)) .fx-cel-background-dawn-1 { animation: cel-background-dawn-1 3.2s step-end 0s infinite; }
+@keyframes cel-background-dawn-1 { 0% { transform: translateY(0); animation-timing-function: steps(39); } 97.5%, 100% { transform: translateY(-9984px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-emblem-dawn body:not(.motion-off)) .cosmetic-emblem-stack > .fx-cel-rig-emblem-dawn { display: block; visibility: visible; }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-emblem-dawn body:not(.motion-off)) .fx-cel-emblem-dawn-1 { animation: cel-emblem-dawn-1 3.2s step-end 0s infinite; }
+@keyframes cel-emblem-dawn-1 { 0% { transform: translateY(0); animation-timing-function: steps(39); } 97.5%, 100% { transform: translateY(-9984px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-dawn body:not(.motion-off)) .cosmetic-border > .fx-cel-window-border-dawn { display: block; }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-dawn body:not(.motion-off)) .fx-cel-border-dawn-1 { animation: cel-border-dawn 3.84s step-end 0s infinite; }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-dawn body:not(.motion-off)) .fx-cel-border-dawn-2 { animation: cel-border-dawn 3.84s step-end 0s infinite; }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-dawn body:not(.motion-off)) .fx-cel-border-dawn-3 { animation: cel-border-dawn 3.84s step-end -1.92s infinite; }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-dawn body:not(.motion-off)) .fx-cel-border-dawn-4 { animation: cel-border-dawn 3.84s step-end -1.92s infinite; }
+@keyframes cel-border-dawn { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-97.916667%); } }

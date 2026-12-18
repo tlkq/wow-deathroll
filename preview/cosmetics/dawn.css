@@ -1,0 +1,23 @@
+/* Second Dawn (1-of-1). The title catches the same light as the painting:
+   warm white gold, with a slow wash of light crossing it. */
+.cc-title.dawn-title, .cosmetic-item strong.dawn-title {
+  color: #fff1c9;
+  font-weight: 800;
+  text-shadow: 0 1px 3px #1a1206, 0 0 8px #ffd9864d;
+}
+.cc-title.dawn-title { width: fit-content; max-width: 100%; letter-spacing: .06em; }
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+  .cc-title.dawn-title {
+    background: linear-gradient(100deg, #d9a24a 10%, #f6d78c 32%, #fffbea 46%, #fff 50%, #fffbea 54%, #f6d78c 68%, #d9a24a 90%) 0 0 / 250% 100%;
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+    text-shadow: none;
+    filter: drop-shadow(0 1px 2px #1a1206e6) drop-shadow(0 0 5px #ffd38a70);
+  }
+}
+@keyframes dawn-wash { from { background-position: 100% center; } to { background-position: 0 center; } }
+:where(body:not(.motion-off)) .calling-card:not(.is-dead) .cc-title.dawn-title { animation: dawn-wash 3.84s ease-in-out infinite; }
+@media (forced-colors: active) {
+  .cc-title.dawn-title { color: CanvasText; filter: none; }
+}

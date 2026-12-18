@@ -942,6 +942,26 @@ window.DR_COSMETIC_MANIFEST = {
           "delay": 0.0
         }
       ]
+    },
+    {
+      "id": "dawn",
+      "name": "The Light Returns",
+      "tier": "mythic",
+      "base": "backgrounds/dawn/base.webp",
+      "layers": [],
+      "focus": "66% 60%",
+      "cels": [
+        {
+          "src": "backgrounds/dawn/cels-1.webp",
+          "x": 576,
+          "y": 0,
+          "w": 560,
+          "h": 256,
+          "frames": 40,
+          "dur": 3.2,
+          "delay": 0.0
+        }
+      ]
     }
   ],
   "emblems": [
@@ -1598,6 +1618,25 @@ window.DR_COSMETIC_MANIFEST = {
       "tier": "epic",
       "base": "emblems/m_soul/base.webp",
       "layers": []
+    },
+    {
+      "id": "dawn",
+      "name": "Halo of the Risen",
+      "tier": "mythic",
+      "base": "emblems/dawn/base.webp",
+      "layers": [],
+      "cels": [
+        {
+          "src": "emblems/dawn/cels-1.webp",
+          "x": 0,
+          "y": 0,
+          "w": 256,
+          "h": 256,
+          "frames": 40,
+          "dur": 3.2,
+          "delay": 0.0
+        }
+      ]
     }
   ],
   "borders": [
@@ -2938,6 +2977,94 @@ window.DR_COSMETIC_MANIFEST = {
           "delay": 0.0
         }
       ]
+    },
+    {
+      "id": "dawn",
+      "name": "Dawnforged Aegis",
+      "tier": "mythic",
+      "edge": {
+        "src": "borders/dawn/edge.webp",
+        "width": [
+          30,
+          90,
+          22,
+          90
+        ],
+        "slice": [
+          90,
+          270,
+          66,
+          270
+        ],
+        "outset": [
+          18,
+          10,
+          8,
+          10
+        ],
+        "repeat": "stretch"
+      },
+      "pieces": [
+        {
+          "src": "borders/dawn/crest.webp",
+          "at": "top center",
+          "x": 0,
+          "y": -15,
+          "w": 40,
+          "h": 24,
+          "class": "fx-border-dawn-crest"
+        }
+      ],
+      "edgeSize": [
+        1200,
+        246
+      ],
+      "cels": [
+        {
+          "src": "borders/dawn/cels-1.webp",
+          "corner": "top left",
+          "ix": 0,
+          "iy": 18,
+          "iw": 72,
+          "ih": 72,
+          "frames": 48,
+          "dur": 3.84,
+          "delay": 0.0
+        },
+        {
+          "src": "borders/dawn/cels-2.webp",
+          "corner": "top right",
+          "ix": 1128,
+          "iy": 18,
+          "iw": 72,
+          "ih": 72,
+          "frames": 48,
+          "dur": 3.84,
+          "delay": 0.0
+        },
+        {
+          "src": "borders/dawn/cels-3.webp",
+          "corner": "bottom left",
+          "ix": 0,
+          "iy": 192,
+          "iw": 60,
+          "ih": 54,
+          "frames": 48,
+          "dur": 3.84,
+          "delay": -1.92
+        },
+        {
+          "src": "borders/dawn/cels-4.webp",
+          "corner": "bottom right",
+          "ix": 1140,
+          "iy": 192,
+          "iw": 60,
+          "ih": 54,
+          "frames": 48,
+          "dur": 3.84,
+          "delay": -1.92
+        }
+      ]
     }
   ],
   "titles": {
@@ -2965,7 +3092,8 @@ window.DR_COSMETIC_MANIFEST = {
     "unchanged": [
       "creator",
       "playtester",
-      "stentbound"
+      "stentbound",
+      "dawn"
     ]
   }
 };

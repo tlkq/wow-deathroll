@@ -92,7 +92,8 @@ window.DR_CATALOG = (() => {
     // 1-of-1 Exclusives (hidden from non-holders)
     creator:       { id: 'creator', name: 'The Last Eclipse', rarity: 'mythic', starter: false, exclusive: true, hint: '1-of-1 · Gamemaster', img: `${ASSET_ROOT}/gamemaster/eclipse.webp` },
     playtester:    { id: 'playtester',    name: 'Playtester\'s Die',     rarity: 'legendary', starter: false, exclusive: true, hint: '1-of-1 · Private claim code',          img: cardImg('playtester') },
-    ceilingfan:    { id: 'ceilingfan',    name: 'Ceiling Fan',           rarity: 'legendary', starter: false, exclusive: true, hint: '1-of-1 · Private claim code',          img: cardImg('ceilingfan') }
+    ceilingfan:    { id: 'ceilingfan',    name: 'Ceiling Fan',           rarity: 'legendary', starter: false, exclusive: true, hint: '1-of-1 · Private claim code',          img: cardImg('ceilingfan') },
+    dawn:          { id: 'dawn',          name: 'The Light Returns',     rarity: 'mythic',    starter: false, exclusive: true, hint: '1-of-1 · Private claim code',          img: cardImg('dawn') }
   };
 
   // 64 Earnable/Buyable Emblems (32 Painted WebP + 32 Metallic Engraved RPG Medallions) + 2 Exclusives
@@ -170,12 +171,14 @@ window.DR_CATALOG = (() => {
     // 1-of-1 Exclusives (hidden from non-holders)
     playtester:   { name: 'Prismatic Die',  rarity: 'legendary', starter: false, exclusive: true, hint: '1-of-1 · Private claim code',     img: embImg('playtester') },
     creator:      { name: 'Crown of Fate', rarity: 'mythic', starter: false, exclusive: true, hint: '1-of-1 · Gamemaster', img: `${ASSET_ROOT}/gamemaster/crown.webp` },
-    stone:        { name: 'A Stone',        rarity: 'legendary', starter: false, exclusive: true, hint: '1-of-1 · Private claim code',     img: embImg('stone') }
+    stone:        { name: 'A Stone',        rarity: 'legendary', starter: false, exclusive: true, hint: '1-of-1 · Private claim code',     img: embImg('stone') },
+    dawn:         { name: 'Halo of the Risen', rarity: 'mythic', starter: false, exclusive: true, hint: '1-of-1 · Private claim code',     img: embImg('dawn') }
   };
 
   // Ornamental frames
   const FRAMES = [
     { id: 'creator', name: 'Astral Regalia', rarity: 'mythic', starter: false, exclusive: true, hint: '1-of-1 · Gamemaster' },
+    { id: 'dawn', name: 'Dawnforged Aegis', rarity: 'mythic', starter: false, exclusive: true, hint: '1-of-1 · Private claim code' },
     { id: 'common',      name: 'Iron Slate',             rarity: 'common',    starter: true,  hint: 'Starter frame' },
     { id: 'oak',         name: 'Goldshire Oak',          rarity: 'common',    starter: true,  hint: 'Starter border' },
     { id: 'hide',        name: 'Stitched Hide',           rarity: 'common',    starter: true,  hint: 'Starter border' },
@@ -303,7 +306,8 @@ window.DR_CATALOG = (() => {
     // 1-of-1 Exclusives (hidden from non-holders)
     { id: 'playtester',    label: 'the Playtester',           rarity: 'legendary', format: (n) => `${n} the Playtester`,                   starter: false, exclusive: true, hint: '1-of-1 · Private claim code' },
     { id: 'creator', label: 'Gamemaster', rarity: 'mythic', format: (n) => `Gamemaster ${n}`, starter: false, exclusive: true, hint: '1-of-1 · Gamemaster' },
-    { id: 'stentbound',    label: 'the Stentbound',           rarity: 'legendary', format: (n) => `${n} the Stentbound`,                   starter: false, exclusive: true, hint: '1-of-1 · Private claim code' }
+    { id: 'stentbound',    label: 'the Stentbound',           rarity: 'legendary', format: (n) => `${n} the Stentbound`,                   starter: false, exclusive: true, hint: '1-of-1 · Private claim code' },
+    { id: 'dawn',          label: 'Hope of the Fallen',       rarity: 'mythic',    format: (n) => `${n}, Hope of the Fallen`,              starter: false, exclusive: true, hint: '1-of-1 · Private claim code' }
   ];
 
   // 72 Long-Haul Achievements (no 4-run dumps — true WoW multi-tier progression!)
