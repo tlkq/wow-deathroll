@@ -969,7 +969,7 @@ window.DR_COSMETIC_MANIFEST = {
       "tier": "mythic",
       "base": "backgrounds/ebon/base.webp",
       "layers": [],
-      "focus": "66% 50%",
+      "focus": "66% 28%",
       "cels": [
         {
           "src": "backgrounds/ebon/cels-1.webp",
