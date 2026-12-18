@@ -887,17 +887,17 @@
     'ice_cold', 'cutpurse', 'silent_assassin', 'trickster', 'emergency_save', 'blood_win', 'far_seeker', 'openers_edge', 'grit_thorns',
     'jungle_survivor', 'blessed_roll', 'collector', 'gauntlet_king'
   ];
-  // Anything a player earned stays earned, even when an achievement or level now asks for more. Only accounts
-  // from before the Unlock All button was removed, with every box ticked, are worked out again from their record.
-  // Challenges the save can't recount from its stats. A player who already holds one keeps it.
+  // Challenges the save can't recount from its stats. A player who already holds one keeps it, unless the save
+  // is from before the Unlock All button was removed and has every box it ticked.
   const EVENT_ACHIEVEMENTS = [
     'school_holy', 'school_shadow', 'school_frost', 'school_fire', 'school_nature', 'school_arcane', 'school_steel', 'school_trick',
     'no_perks', 'grit_thorns', 'blessed_roll', 'gauntlet_king'
   ];
   // Rewards now follow challenge difficulty, so unlocks are rebuilt from the player's record under the new ladder.
   // Gold, level, stats, bought items and 1-of-1 sets stay. Nothing pays out gold twice.
-  function reworkLadder(acct) {
-    const had = new Set(acct.achievements);
+  function reworkLadder(acct, from) {
+    const usedUnlockAll = from < 2 && UNLOCK_ALL_IDS.every((id) => acct.achievements.includes(id));
+    const had = new Set(usedUnlockAll ? [] : acct.achievements);
     const keptPurchased = {
       cards: [...(acct.purchased.cards || [])],
       emblems: [...(acct.purchased.emblems || [])],
@@ -937,57 +937,10 @@
     if (acct.schema === ACCOUNT_SCHEMA) return false;
     const from = Number(acct.schema) || 1;
     acct.schema = ACCOUNT_SCHEMA;
-    if (IS_PREVIEW) {
-      if (from >= 4) return false;
-      reworkLadder(acct);
-      return true;
-    }
-    if (from >= 2 || !UNLOCK_ALL_IDS.every((id) => acct.achievements.includes(id))) {
-      acct.achievements.slice().forEach((id) => grantAchievement(acct, ACHIEVEMENTS.find((a) => a.id === id)));
-      grantLevelTitles(acct, true);
-      evaluateMilestones(acct, true);
-      return true;
-    }
-
-    const keptClaims = Object.keys(CLAIM_REWARDS).filter((k) => acct[k]);
-    const keptPurchased = {
-      cards: [...(acct.purchased.cards || [])],
-      emblems: [...(acct.purchased.emblems || [])],
-      titles: [...(acct.purchased.titles || [])],
-      frames: [...(acct.purchased.frames || [])]
-    };
-    const keptSeen = [...(acct.seenPerks || [])];
-    const keptTiers = acct.tiersCleared || 0;
-    const hadNoPerks = acct.achievements.includes('no_perks');
-    const hadGrit = acct.achievements.includes('grit_thorns');
-    const hadBlessed = acct.achievements.includes('blessed_roll');
-
-    const fresh = createAccountRecord(acct.name, acct.cls, '', 'die', 'goldshire');
-    ['achievements', 'unlockedTitles', 'unlockedEmblems', 'unlockedCards', 'unlockedFrames', 'level', 'xp']
-      .forEach((k) => { acct[k] = fresh[k]; });
-    acct.seenPerks = keptSeen;
-    acct.purchased = keptPurchased;
-    grantUnlocks(acct, keptPurchased);
-    keptClaims.forEach((k) => { acct[k] = true; grantUnlocks(acct, CLAIM_REWARDS[k].unlocks); });
-
-    acct.xp = (acct.wins || 0) * 45 + (acct.losses || 0) * 20;
-    while (acct.xp >= acct.level * 150) { acct.xp -= acct.level * 150; acct.level += 1; }
-    grantLevelTitles(acct, true);
-
-    const byId = (id) => ACHIEVEMENTS.find((a) => a.id === id);
-    if (keptTiers >= 1) grantAchievement(acct, byId('gauntlet_king'));
-    if (keptTiers >= 2) grantAchievement(acct, byId('clear_hard'));
-    if (keptTiers >= 3) grantAchievement(acct, byId('clear_expert'));
-    if (keptTiers >= 4) grantAchievement(acct, byId('clear_titan'));
-    if (hadNoPerks) grantAchievement(acct, byId('no_perks'));
-    if (hadGrit) grantAchievement(acct, byId('grit_thorns'));
-    if (hadBlessed) grantAchievement(acct, byId('blessed_roll'));
-    evaluateMilestones(acct, true);
-
-    if (!acct.unlockedTitles.includes(acct.equippedTitle)) acct.equippedTitle = 'none';
-    if (!acct.unlockedEmblems.includes(acct.equippedEmblem)) acct.equippedEmblem = 'die';
-    if (!acct.unlockedCards.includes(acct.equippedCard)) acct.equippedCard = 'goldshire';
-    if (!acct.unlockedFrames.includes(acct.equippedFrame)) acct.equippedFrame = 'common';
+    if (from >= 4) return false;
+    // One-time move to the tiered ladder (preview and live): unlocks are rebuilt from each
+    // player's record; gold, level, stats, bought items and 1-of-1 sets stay.
+    reworkLadder(acct, from);
     return true;
   }
 
@@ -5575,8 +5528,7 @@
 
   const cleanedUp = Object.keys(accounts).filter((key) => { const reset = migrateAccount(accounts[key]); saveAccounts(key); return reset; });
   if (cleanedUp.length) {
-    if (IS_PREVIEW) showToast('Collection rebuilt', 'Rewards now match each challenge', 'Your gold, level, stats and bought items stayed.');
-    else showToast('Account updated', 'New progression', 'Your level, gold, achievements and unlocks carried over.');
+    showToast('Collection rebuilt', 'Rewards now match each challenge', 'Your gold, level, stats, bought items and 1-of-1 sets stayed.');
   }
 
   // iPhone Safari ignores user-scalable=no, so stop its pinch here; double-tap is handled in styles.css
