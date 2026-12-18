@@ -15,7 +15,7 @@
    Parchment   --tv-parch-100 200 300, --tv-ink, --tv-ink-muted
    Slate       --tv-slate-950 ... 300, --tv-slate-hi (cool steel: bars, docks, strips, secondary buttons)
    Leather     --tv-leather-950 ... 400, --tv-stitch (pop-ups and the Collection)
-   Felt        --tv-felt-950 ... 400 (the play surface)
+   Tabletop    --tv-top-950 ... 400 (the play surface: dark stained wood, no grain)
    Stone       --tv-stone-900 ... 400 (inset lists, rows, quiet cards)
    Accents     --tv-accent-frost, --tv-accent-moss (thin lines or small text only)
    Fire        --tv-fire, --tv-ember, --tv-candle, --tv-glow-warm, --tv-glow-gold
@@ -44,7 +44,7 @@
                --tv-rivet, --tv-stud (divider centre), --tv-icon-close, --tv-icon-chevron
    Layer lists --tv-corners (all four brackets, 22px, as background layers)
                --tv-wood-surface (grain + gradient + base colour, as background layers)
-               --tv-slate-surface, --tv-leather-surface, --tv-felt-surface, --tv-stone-surface
+               --tv-slate-surface, --tv-leather-surface, --tv-top-surface, --tv-stone-surface
 
    CLASSES (one-line descriptions sit beside each rule below)
    .tv-panel, .tv-panel--parchment, .tv-panel--plain, .tv-corners,
@@ -195,14 +195,14 @@
   --tv-leather-500: #613026;
   --tv-leather-400: #7d4234;
   --tv-stitch: rgba(214, 170, 120, 0.18);
-  /* Felt: muted bottle green for the play surface */
-  --tv-felt-950: #08120d;
-  --tv-felt-900: #0d1a13;
-  --tv-felt-800: #12241a;
-  --tv-felt-700: #183022;
-  --tv-felt-600: #1f3d2c;
-  --tv-felt-500: #2a5039;
-  --tv-felt-400: #3a6a4c;
+  /* Tabletop: dark stained walnut for the play surface, smooth so the oak rail around it stays the only grain */
+  --tv-top-950: #0f0906;
+  --tv-top-900: #160e09;
+  --tv-top-800: #1d130c;
+  --tv-top-700: #261910;
+  --tv-top-600: #322115;
+  --tv-top-500: #43301f;
+  --tv-top-400: #5b432c;
   /* Stone: warm grey flagstone for inset lists, rows and quiet cards */
   --tv-stone-900: #181614;
   --tv-stone-800: #211e1b;
@@ -235,9 +235,9 @@
   --tv-light: linear-gradient(180deg, rgba(255, 228, 196, 0.06), transparent 40%, rgba(0, 0, 0, 0.26));
   --tv-slate-surface: var(--tv-light), var(--tv-slate-800);
   --tv-leather-surface: var(--tv-light), var(--tv-leather-800);
-  --tv-felt-surface:
-    radial-gradient(90% 75% at 50% 42%, rgba(120, 190, 140, 0.08), transparent 70%),
-    var(--tv-light), var(--tv-felt-800);
+  --tv-top-surface:
+    radial-gradient(90% 75% at 50% 42%, rgba(255, 180, 110, 0.07), transparent 70%),
+    var(--tv-light), var(--tv-top-800);
   --tv-stone-surface: var(--tv-light), var(--tv-stone-800);
   --tv-wood-surface:
     linear-gradient(180deg, rgba(255, 196, 130, 0.05), transparent 38%, rgba(0, 0, 0, 0.22)),
@@ -389,11 +389,11 @@ input, textarea { caret-color: var(--tv-gold-300); }
   border: 1px solid var(--tv-stone-500);
   box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 1px 0 rgba(255, 235, 210, 0.07), inset 0 -8px 20px rgba(0, 0, 0, 0.22), 0 4px 12px rgba(0, 0, 0, 0.4);
 }
-/* The play surface: bottle-green felt (table.css refines it) */
+/* The play surface: dark stained tabletop (table.css refines it) */
 .stage {
-  background: var(--tv-felt-surface);
+  background: var(--tv-top-surface);
   border: 1px solid var(--tv-iron-500);
-  box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 0 0 1px rgba(150, 210, 170, 0.06), inset 0 2px 10px rgba(0, 0, 0, 0.35), inset 0 -10px 26px rgba(0, 0, 0, 0.32), var(--tv-shadow-drop);
+  box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 0 0 1px rgba(214, 190, 150, 0.06), inset 0 2px 10px rgba(0, 0, 0, 0.35), inset 0 -10px 26px rgba(0, 0, 0, 0.32), var(--tv-shadow-drop);
 }
 /* .tv-panel--plain: the same wood without a drop shadow, for panels inside panels */
 .tv-panel--plain { box-shadow: var(--tv-rim); }
