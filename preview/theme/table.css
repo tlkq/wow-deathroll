@@ -259,9 +259,9 @@
   box-shadow: 0 0 0 1px var(--tv-iron-900), inset 0 1px 0 rgba(255, 224, 176, 0.1), var(--tv-shadow-drop);
 }
 
-/* ---------- Roll stage: green felt inside an oak rail (the roll itself is untouched) ---------- */
-/* The felt fills the content box; the oak rail is the padding band around it, so nothing moves.
-   States only change --tbl-tint (a wash over the felt); the selector list matches the
+/* ---------- Roll stage: a dark stained tabletop inside an oak rail (the roll itself is untouched) ---------- */
+/* The tabletop fills the content box; the oak rail is the padding band around it, so nothing moves.
+   States only change --tbl-tint (a wash over the tabletop); the selector list matches the
    base rules' specificity so this one background wins for every state. */
 .stage, .stage[data-danger], .stage[data-result] {
   background:
@@ -270,9 +270,9 @@
     linear-gradient(0deg, rgba(0, 0, 0, 0.35), transparent 6px) content-box,
     linear-gradient(90deg, rgba(0, 0, 0, 0.4), transparent 6px) content-box,
     linear-gradient(270deg, rgba(0, 0, 0, 0.4), transparent 6px) content-box,
-    radial-gradient(90% 75% at 50% 42%, rgba(120, 190, 140, 0.10), transparent 70%) content-box,
+    radial-gradient(90% 75% at 50% 42%, rgba(255, 180, 110, 0.08), transparent 70%) content-box,
     linear-gradient(180deg, rgba(0, 0, 0, 0.05), rgba(0, 0, 0, 0.35)) content-box,
-    linear-gradient(var(--tv-felt-800), var(--tv-felt-800)) content-box,
+    linear-gradient(var(--tv-top-800), var(--tv-top-800)) content-box,
     linear-gradient(180deg, rgba(255, 196, 130, 0.09), transparent 30%, rgba(0, 0, 0, 0.3)) padding-box,
     var(--tv-grain-wood) 0 0 / 192px 96px padding-box,
     var(--tv-wood-600);
@@ -361,8 +361,8 @@
   height: 7px;
   border: 1px solid var(--tv-iron-900);
   border-radius: var(--tv-radius-pill);
-  background: linear-gradient(180deg, var(--tv-iron-900), var(--tv-felt-950));
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(160, 210, 175, 0.08);
+  background: linear-gradient(180deg, var(--tv-iron-900), var(--tv-top-950));
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 222, 170, 0.06);
 }
 .decay-fill {
   position: relative;

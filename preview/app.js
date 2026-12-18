@@ -26,7 +26,7 @@
   const HOSTED_ROOM_KEY = IS_PREVIEW ? 'wow_dr3_preview_hosted' : 'wow_dr3_hosted';
   const RUN_KEY = IS_PREVIEW ? 'wow_deathroll_preview_run_v1' : 'wow_deathroll_run_v1';
   const OPEN_RUN_KEY = IS_PREVIEW ? 'wow_dr3_preview_open_run' : 'wow_dr3_open_run';
-  const ACCOUNT_SCHEMA = 3;
+  const ACCOUNT_SCHEMA = 4;
   const MIN_WAGER_LIMIT = 100; // a broke player can always sit at a 100g table
   const MAX_WAGER = 1000000;
   // Salted SHA-256 of the private claim codes. Never commit the codes themselves.
@@ -49,8 +49,6 @@
   const STARTER_EMBLEMS = Object.keys(EMBLEMS).filter((k) => EMBLEMS[k].starter);
   const STARTER_CARDS = Object.keys(CALLING_CARDS).filter((k) => CALLING_CARDS[k].starter);
   const STARTER_FRAMES = FRAMES.filter((f) => f.starter).map((f) => f.id);
-  // New Preview rewards attached to achievements already present in older saves.
-  const PREVIEW_BORDER_BACKFILLS = { cutpurse: 'rope', openers_edge: 'antler' };
 
   // --- Zero-Dependency MQTT 3.1.1 over WebSocket ---
   class MiniMqtt {
@@ -395,7 +393,7 @@
     'flawlessClears', 'clutchRolls', 'lowSurvivals', 'savesTriggered', 'highCurses', 'marathonWins',
     'iceBlockWins', 'pickPocketCasts', 'counterspellWins', 'tricksterCasts', 'emergencyWins',
     'bloodlustWins', 'farSightWins', 'openerWins', 'highStakesWins', 'doubleWins', 'rerollsUsed',
-    'dailyClears'
+    'dailyClears', 'lichKills'
   ];
 
   function normalizeTierStats(raw) {
@@ -420,10 +418,6 @@
     a.unlockedTitles = Array.from(new Set(['none', ...(a.unlockedTitles || []).filter((id) => TITLES.some((t) => t.id === id))]));
     a.unlockedFrames = Array.from(new Set([...STARTER_FRAMES, ...(a.unlockedFrames || []).filter((id) => FRAMES.some((f) => f.id === id))]));
     a.achievements = Array.from(new Set((a.achievements || []).filter((id) => ACHIEVEMENTS.some((x) => x.id === id))));
-    // Add only these new borders, without re-awarding any other rewards or evaluating old stats.
-    for (const [achievement, frame] of Object.entries(PREVIEW_BORDER_BACKFILLS)) {
-      if (a.achievements.includes(achievement)) grantUnlocks(a, { frames: [frame] });
-    }
     a.seenPerks = Array.from(new Set((a.seenPerks || []).filter((id) => Boolean(PERKS[id]))));
     a.perksCast = a.perksCast || 0;
     a.playtester = a.playtester === true;
@@ -865,12 +859,15 @@
       ['gold_350k', (acct.goldEarned || 0) >= 350000],
       ['gold_1m', (acct.goldEarned || 0) >= 1000000],
       ['shop_25k', (acct.goldSpent || 0) >= 25000],
+      ['bosses_5', (acct.bossesSlain || 0) >= 5],
       ['bosses_15', (acct.bossesSlain || 0) >= 15],
       ['bosses_50', (acct.bossesSlain || 0) >= 50],
       ['bosses_150', (acct.bossesSlain || 0) >= 150],
       ['gauntlet_5', (acct.gauntletClears || 0) >= 5],
       ['gauntlet_10', (acct.gauntletClears || 0) >= 10],
       ['gauntlet_25', (acct.gauntletClears || 0) >= 25],
+      ['lichking_10', (acct.lichKills || 0) >= 10],
+      ['daily_clears_5', (acct.dailyClears || 0) >= 5],
       ['level_50', (acct.level || 1) >= 50]
     ];
     checks.forEach(([id, ok]) => { if (ok) award(id); });
@@ -892,11 +889,59 @@
   ];
   // Anything a player earned stays earned, even when an achievement or level now asks for more. Only accounts
   // from before the Unlock All button was removed, with every box ticked, are worked out again from their record.
+  // Challenges the save can't recount from its stats. A player who already holds one keeps it.
+  const EVENT_ACHIEVEMENTS = [
+    'school_holy', 'school_shadow', 'school_frost', 'school_fire', 'school_nature', 'school_arcane', 'school_steel', 'school_trick',
+    'no_perks', 'grit_thorns', 'blessed_roll', 'gauntlet_king'
+  ];
+  // Rewards now follow challenge difficulty, so unlocks are rebuilt from the player's record under the new ladder.
+  // Gold, level, stats, bought items and 1-of-1 sets stay. Nothing pays out gold twice.
+  function reworkLadder(acct) {
+    const had = new Set(acct.achievements);
+    const keptPurchased = {
+      cards: [...(acct.purchased.cards || [])],
+      emblems: [...(acct.purchased.emblems || [])],
+      titles: [...(acct.purchased.titles || [])],
+      frames: [...(acct.purchased.frames || [])]
+    };
+    const fresh = createAccountRecord(acct.name, acct.cls, '', 'die', 'goldshire');
+    ['achievements', 'unlockedTitles', 'unlockedEmblems', 'unlockedCards', 'unlockedFrames'].forEach((k) => { acct[k] = fresh[k]; });
+    acct.purchased = keptPurchased;
+    grantUnlocks(acct, keptPurchased);
+    Object.keys(CLAIM_REWARDS).filter((k) => acct[k]).forEach((k) => grantUnlocks(acct, CLAIM_REWARDS[k].unlocks));
+
+    // Every clear went past the Lich King at stage 5.
+    acct.lichKills = Math.max(acct.lichKills || 0, acct.gauntletClears || 0);
+    const grant = (id) => grantAchievement(acct, ACHIEVEMENTS.find((a) => a.id === id));
+    const tiers = acct.tiersCleared || 0;
+    if (tiers >= 1 || acct.lichKills >= 1) grant('gauntlet_king');
+    if (tiers >= 2) grant('clear_hard');
+    if (tiers >= 3) grant('clear_expert');
+    if (tiers >= 4) grant('clear_titan');
+    // Old deathless clears didn't record the tier, so they count as the Normal one unless it was Expert or Titan.
+    if ((acct.flawlessClears || 0) > 0) {
+      if (had.has('flawless_clear') || had.has('flawless_apex')) grant('flawless_normal');
+      if (had.has('flawless_apex') && tiers >= 3) grant('flawless_apex');
+    }
+    EVENT_ACHIEVEMENTS.forEach((id) => { if (had.has(id)) grant(id); });
+    grantLevelTitles(acct, true);
+    evaluateMilestones(acct, true);
+
+    if (!acct.unlockedTitles.includes(acct.equippedTitle)) acct.equippedTitle = 'none';
+    if (!acct.unlockedEmblems.includes(acct.equippedEmblem)) acct.equippedEmblem = 'die';
+    if (!acct.unlockedCards.includes(acct.equippedCard)) acct.equippedCard = 'goldshire';
+    if (!acct.unlockedFrames.includes(acct.equippedFrame)) acct.equippedFrame = 'common';
+  }
+
   function migrateAccount(acct) {
     if (acct.schema === ACCOUNT_SCHEMA) return false;
     const from = Number(acct.schema) || 1;
     acct.schema = ACCOUNT_SCHEMA;
-    if (IS_PREVIEW) return false;
+    if (IS_PREVIEW) {
+      if (from >= 4) return false;
+      reworkLadder(acct);
+      return true;
+    }
     if (from >= 2 || !UNLOCK_ALL_IDS.every((id) => acct.achievements.includes(id))) {
       acct.achievements.slice().forEach((id) => grantAchievement(acct, ACHIEVEMENTS.find((a) => a.id === id)));
       grantLevelTitles(acct, true);
@@ -1069,19 +1114,20 @@
   }
   const dayShift = (day, n) => new Date(Date.parse(`${day.slice(0, 10)}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
   const dayBefore = (day) => dayShift(day, -1);
+  // Each contract takes about three Normal runs, so the full set is an evening's goal rather than one run.
   const BOUNTY_POOL = [
-    { id: 'win_rounds',        title: 'Win 3 rounds',                           target: 3, gold: 1200, xp: 150, event: 'win' },
-    { id: 'slay_bosses',       title: 'Slay 5 Gauntlet bosses',                 target: 5, gold: 1500, xp: 180, event: 'boss', modeHint: 'Solo Gauntlet or Daily' },
-    { id: 'cast_perks',        title: 'Use 8 active perks',                     target: 8, gold: 1000, xp: 140, event: 'cast' },
-    { id: 'survive_low',       title: 'Survive 4 rolls at ceiling 5 or lower',  target: 4, gold: 1400, xp: 160, event: 'low_survive' },
-    { id: 'draft_perks',       title: 'Draft 6 perks',                          target: 6, gold: 900,  xp: 120, event: 'draft' },
-    { id: 'play_rounds',       title: 'Play 6 rounds',                          target: 6, gold: 1000, xp: 120, event: 'round' },
-    { id: 'win_streak_2',      title: 'Reach a 2-win streak',                   target: 2, gold: 1200, xp: 150, event: 'streak' },
-    { id: 'high_wager',        title: 'Win 2 rounds at 500g+ wager',            target: 2, gold: 1600, xp: 180, event: 'high_wager', modeHint: 'Solo Gauntlet or Online only' },
-    { id: 'clutch_rolls',      title: 'Roll a clutch 2 (ceiling 5+)',           target: 1, gold: 1300, xp: 150, event: 'clutch' },
-    { id: 'win_holy_shadow',   title: 'Win 2 rounds with a Holy or Shadow perk', target: 2, gold: 1300, xp: 150, event: 'school_hs' },
-    { id: 'win_frost_fire',    title: 'Win 2 rounds with a Frost or Fire perk', target: 2, gold: 1300, xp: 150, event: 'school_ff' },
-    { id: 'win_other_school',  title: 'Win 2 rounds with Nature, Arcane, Steel or Trickery', target: 2, gold: 1300, xp: 150, event: 'school_other' }
+    { id: 'win_rounds',        title: 'Win 15 rounds',                          target: 15, gold: 2000, xp: 250, event: 'win' },
+    { id: 'slay_bosses',       title: 'Slay 15 Gauntlet bosses',                target: 15, gold: 2400, xp: 300, event: 'boss', modeHint: 'Solo Gauntlet or Daily' },
+    { id: 'cast_perks',        title: 'Use 25 active perks',                    target: 25, gold: 1800, xp: 220, event: 'cast' },
+    { id: 'survive_low',       title: 'Survive 10 rolls at ceiling 5 or lower', target: 10, gold: 2000, xp: 250, event: 'low_survive' },
+    { id: 'draft_perks',       title: 'Draft 18 perks',                         target: 18, gold: 1500, xp: 200, event: 'draft' },
+    { id: 'play_rounds',       title: 'Play 20 rounds',                         target: 20, gold: 1600, xp: 200, event: 'round' },
+    { id: 'win_streak_2',      title: 'Reach a 6-win streak',                   target: 6,  gold: 1800, xp: 230, event: 'streak' },
+    { id: 'high_wager',        title: 'Win 6 rounds at 500g+ wager',            target: 6,  gold: 2200, xp: 280, event: 'high_wager', modeHint: 'Solo Gauntlet or Online only' },
+    { id: 'clutch_rolls',      title: 'Roll 3 clutch 2s (ceiling 5+)',          target: 3,  gold: 2000, xp: 250, event: 'clutch' },
+    { id: 'win_holy_shadow',   title: 'Win 8 rounds with a Holy or Shadow perk', target: 8, gold: 1900, xp: 240, event: 'school_hs' },
+    { id: 'win_frost_fire',    title: 'Win 8 rounds with a Frost or Fire perk', target: 8,  gold: 1900, xp: 240, event: 'school_ff' },
+    { id: 'win_other_school',  title: 'Win 8 rounds with Nature, Arcane, Steel or Trickery', target: 8, gold: 1900, xp: 240, event: 'school_other' }
   ];
 
   function ensureDailyBounties(acct) {
@@ -1109,6 +1155,11 @@
       while (runDates.length > 14) { delete acct.dailyRuns[runDates.shift()]; }
       saveAccounts();
     }
+    // Contracts drawn before a retune pick up the new counts.
+    acct.bounties.items.forEach((item) => {
+      const def = BOUNTY_POOL.find((x) => x.id === item.id);
+      if (def && !item.done && item.target !== def.target) item.target = def.target;
+    });
     return acct.bounties;
   }
 
@@ -2923,7 +2974,9 @@
           acct.dailyRuns[run.date] = dr;
         }
         if (ui.gauntletStage === 4) {
+          acct.lichKills = (acct.lichKills || 0) + 1;
           unlockAchievement('gauntlet_king');
+          if (acct.lichKills >= 10) unlockAchievement('lichking_10');
           // Perks carry between stages and can't be dropped, so an empty hand means none were drafted all run.
           if (meSeated.perks.length === 0) unlockAchievement('no_perks');
           const cp = !run.isDaily && TIERS[run.tier] ? TIERS[run.tier].checkpoint : 0;
@@ -2949,6 +3002,7 @@
               dr.cleared = true;
               dr.deaths = run.deaths || 0;
               acct.dailyClears = (acct.dailyClears || 0) + 1;
+              if (acct.dailyClears >= 5) unlockAchievement('daily_clears_5');
               grantXp(400);
             }
             acct.dailyRuns[run.date] = dr;
@@ -2975,7 +3029,8 @@
           if ((run.deaths || 0) === 0) {
             acct.flawlessClears = (acct.flawlessClears || 0) + 1;
             if (tier === 'expert' || tier === 'titan') unlockAchievement('flawless_apex');
-            else unlockAchievement('flawless_clear');
+            else if (tier === 'hard') unlockAchievement('flawless_clear');
+            else unlockAchievement('flawless_normal');
           }
           Object.keys(SCHOOLS).forEach((s) => {
             if (ENGINE.schoolCount(meSeated.perks, s) >= 4) unlockAchievement(`school_${s}`);
@@ -3805,7 +3860,7 @@
   // Achievements carry no category field; the catalog lists them in runs, so each run starts at one id.
   const ACH_CATEGORY_STARTS = {
     first_blood: 'Victories', tavern_regular: 'Rounds Played', hat_trick: 'Win Streaks', roguelike_victor: 'Perks',
-    dancing_death: 'Survival & Skill', pvp_10: 'PvP', high_roller: 'Gold', bosses_15: 'Gauntlet',
+    dancing_death: 'Survival & Skill', pvp_10: 'PvP', high_roller: 'Gold', bosses_5: 'Gauntlet',
     school_holy: 'School Mastery', collector: 'Collection'
   };
   let achCategories = null;
@@ -4189,12 +4244,15 @@
       gold_350k: [acct.goldEarned || 0, 350000, 'g'],
       gold_1m: [acct.goldEarned || 0, 1000000, 'g'],
       shop_25k: [acct.goldSpent || 0, 25000, 'g'],
+      bosses_5: [acct.bossesSlain || 0, 5],
       bosses_15: [acct.bossesSlain || 0, 15],
       bosses_50: [acct.bossesSlain || 0, 50],
       bosses_150: [acct.bossesSlain || 0, 150],
       gauntlet_5: [acct.gauntletClears || 0, 5],
       gauntlet_10: [acct.gauntletClears || 0, 10],
       gauntlet_25: [acct.gauntletClears || 0, 25],
+      lichking_10: [acct.lichKills || 0, 10],
+      daily_clears_5: [acct.dailyClears || 0, 5],
       level_50: [acct.level || 1, 50],
       collector: [nonMeta, 15],
       grand_collector: [nonMeta, 30],
@@ -4232,7 +4290,7 @@
             <div class="ach-prog-bar"><div class="ach-prog-fill" style="width:${prog.pct}%"></div></div>
             <div class="ach-closest-sub">
               <span class="mono-num muted-xs">${prog.label}</span>
-              <span class="muted-xs">${escapeHtml(a.reward)}</span>
+              <span class="muted-xs" style="color:var(--rarity-${a.tier || 'common'})">${escapeHtml(a.reward)}</span>
             </div>
           </div>`).join('')}</div>
       </div>` : '';
@@ -4254,7 +4312,7 @@
             <div class="ach-body">
               <strong>${done ? icon('trophy', 'inline') + ' ' : ''}${escapeHtml(a.name)}</strong>
               <div class="muted-xs">${escapeHtml(a.desc)}</div>
-              <div class="muted-xs gold-text">${escapeHtml(a.reward)}</div>
+              <div class="muted-xs ach-reward" style="color:var(--rarity-${a.tier || 'common'})" title="${a.tier ? `${a.tier[0].toUpperCase()}${a.tier.slice(1)} rewards` : ''}">${escapeHtml(a.reward)}</div>
               ${prog ? `<div class="ach-prog"><div class="ach-prog-bar"><div class="ach-prog-fill" style="width:${prog.pct}%"></div></div><span class="ach-prog-text mono-num">${prog.label}</span></div>` : ''}
             </div>
             <span class="ach-pts">${a.pts}</span>
@@ -5516,7 +5574,10 @@
   }
 
   const cleanedUp = Object.keys(accounts).filter((key) => { const reset = migrateAccount(accounts[key]); saveAccounts(key); return reset; });
-  if (cleanedUp.length) showToast('Account updated', 'New progression', 'Your level, gold, achievements and unlocks carried over.');
+  if (cleanedUp.length) {
+    if (IS_PREVIEW) showToast('Collection rebuilt', 'Rewards now match each challenge', 'Your gold, level, stats and bought items stayed.');
+    else showToast('Account updated', 'New progression', 'Your level, gold, achievements and unlocks carried over.');
+  }
 
   // iPhone Safari ignores user-scalable=no, so stop its pinch here; double-tap is handled in styles.css
   ['gesturestart', 'gesturechange'].forEach((t) => document.addEventListener(t, (e) => e.preventDefault(), { passive: false }));
