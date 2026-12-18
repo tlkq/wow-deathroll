@@ -35,13 +35,15 @@
     'cf6eaa0e94bc6224e68fa05f2dd235eeeabc30ce24da8835668446c2a541215e': 'playtester',
     '1c46cad7b8274ea43d82ec9a0d1a4da7a793a00447d5e2d8ceb6120a82a0b7e7': 'creator',
     '8aac738dbf017b43aa418de3b32261c1cd39d13a14d1640bfdad7c6b8f10719a': 'stonefan',
-    '0b1dfa71c5195638083bdbcc4f37a5053676d873b17c96aee0adee28eb42dfc1': 'dawn'
+    '0b1dfa71c5195638083bdbcc4f37a5053676d873b17c96aee0adee28eb42dfc1': 'dawn',
+    '2f4198240c74675c465768e8d3cc0296f74a0a363b3270fe0a83b82c161a6e6b': 'ebon'
   };
   const CLAIM_REWARDS = {
     playtester: { name: 'Playtester', unlocks: { titles: ['playtester'], emblems: ['playtester'], cards: ['playtester'] }, detail: 'Badge · Title: the Playtester · Background · Emblem' },
     creator: { name: 'Gamemaster', unlocks: { titles: ['creator'], emblems: ['creator'], cards: ['creator'], frames: ['creator'] }, detail: '<DEV> badge · Gamemaster · Crown of Fate · The Last Eclipse · Astral Regalia' },
     stonefan: { name: 'Stone & Ceiling Fan', unlocks: { titles: ['stentbound'], emblems: ['stone'], cards: ['ceilingfan'] }, detail: 'Title: the Stentbound · Background: Ceiling Fan · Emblem: A Stone' },
-    dawn: { name: 'Second Dawn', unlocks: { titles: ['dawn'], emblems: ['dawn'], cards: ['dawn'], frames: ['dawn'] }, detail: 'Hope of the Fallen · Halo of the Risen · The Light Returns · Dawnforged Aegis' }
+    dawn: { name: 'Second Dawn', unlocks: { titles: ['dawn'], emblems: ['dawn'], cards: ['dawn'], frames: ['dawn'] }, detail: 'Hope of the Fallen · Halo of the Risen · The Light Returns · Dawnforged Aegis' },
+    ebon: { name: 'Ebon Blade', unlocks: { titles: ['ebon'], emblems: ['ebon'], cards: ['ebon'], frames: ['ebon'] }, detail: 'Deathlord · Sigil of Three Runes · Shadow of the Necropolis · Runebound Saronite' }
   };
   const PREFS_KEY = 'wow_deathroll_prefs_v1';
   const DICE_VERSION = 'finishes1';
@@ -428,6 +430,7 @@
     if (a.creator) grantUnlocks(a, CLAIM_REWARDS.creator.unlocks);
     a.stonefan = a.stonefan === true;
     a.dawn = a.dawn === true;
+    a.ebon = a.ebon === true;
     a.level = Number.isFinite(a.level) && a.level >= 1 ? Math.min(50, Math.floor(a.level)) : 1;
     a.paragon = Number.isFinite(a.paragon) && a.paragon > 0 ? Math.floor(a.paragon) : 0;
     a.claimedMilestones = Array.isArray(a.claimedMilestones) ? Array.from(new Set(a.claimedMilestones.filter((n) => Number.isInteger(n) && n >= 5 && n <= 50))) : [];
@@ -520,6 +523,7 @@
       creator: false,
       stonefan: false,
       dawn: false,
+      ebon: false,
       schema: ACCOUNT_SCHEMA
     });
   }
@@ -705,7 +709,7 @@
   }
 
   function titleAttributes(title, baseClass = 'cc-title') {
-    return ART?.titleAttributes(title, baseClass) || `class="${baseClass} title-${title.rarity}${title.id === 'creator' ? ' gm-title' : title.id === 'dawn' ? ' dawn-title' : ''}"`;
+    return ART?.titleAttributes(title, baseClass) || `class="${baseClass} title-${title.rarity}${title.id === 'creator' ? ' gm-title' : title.id === 'dawn' ? ' dawn-title' : title.id === 'ebon' ? ' ebon-title' : ''}"`;
   }
 
   function frameSwatch(id) {
@@ -4130,7 +4134,7 @@
           return `
             <div class="cosmetic-item coll-title rar-${t.rarity} ${it.equipped ? 'is-equipped' : ''} ${!it.owned ? 'is-locked' : ''}">
               <div>
-                <strong ${!ART || t.exclusive || t.id === 'none' ? (t.id === 'creator' ? 'class="gm-title"' : t.id === 'dawn' ? 'class="dawn-title"' : '') : titleAttributes(t, 'cosmetic-title-sample')}>${escapeHtml(t.format(acct.name))}</strong>
+                <strong ${!ART || t.exclusive || t.id === 'none' ? (t.id === 'creator' ? 'class="gm-title"' : t.id === 'dawn' ? 'class="dawn-title"' : t.id === 'ebon' ? 'class="ebon-title"' : '') : titleAttributes(t, 'cosmetic-title-sample')}>${escapeHtml(t.format(acct.name))}</strong>
                 <span class="title-rarity-pill" style="color:var(--rarity-${t.rarity})">${t.rarity}</span>
                 <div class="muted-xs">${escapeHtml(t.hint)}</div>
               </div>

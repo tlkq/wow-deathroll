@@ -344,3 +344,15 @@
 :where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-dawn body:not(.motion-off)) .fx-cel-border-dawn-3 { animation: cel-border-dawn 3.84s step-end -1.92s infinite; }
 :where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-dawn body:not(.motion-off)) .fx-cel-border-dawn-4 { animation: cel-border-dawn 3.84s step-end -1.92s infinite; }
 @keyframes cel-border-dawn { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-97.916667%); } }
+@supports (width: 1cqh) and (container-type: size) and selector(.cosmetic-bg-stack:has(> .fx-cel-rig)) { :where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-ebon body:not(.motion-off)) .cosmetic-bg-stack > .fx-cel-rig-background-ebon { display: block; visibility: visible; } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-background-ebon body:not(.motion-off)) .fx-cel-background-ebon-1 { animation: cel-background-ebon-1 3.2s step-end 0s infinite; }
+@keyframes cel-background-ebon-1 { 0% { transform: translateY(0); animation-timing-function: steps(39); } 97.5%, 100% { transform: translateY(-9984px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-emblem-ebon body:not(.motion-off)) .cosmetic-emblem-stack > .fx-cel-rig-emblem-ebon { display: block; visibility: visible; }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-emblem-ebon body:not(.motion-off)) .fx-cel-emblem-ebon-1 { animation: cel-emblem-ebon-1 3.2s step-end 0s infinite; }
+@keyframes cel-emblem-ebon-1 { 0% { transform: translateY(0); animation-timing-function: steps(39); } 97.5%, 100% { transform: translateY(-9984px); } }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-ebon body:not(.motion-off)) .cosmetic-border > .fx-cel-window-border-ebon { display: block; }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-ebon body:not(.motion-off)) .fx-cel-border-ebon-1 { animation: cel-border-ebon 3.84s step-end 0s infinite; }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-ebon body:not(.motion-off)) .fx-cel-border-ebon-2 { animation: cel-border-ebon 3.84s step-end 0s infinite; }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-ebon body:not(.motion-off)) .fx-cel-border-ebon-3 { animation: cel-border-ebon 3.84s step-end 0s infinite; }
+:where(:root[data-preview-motion="on"].cosmetic-ready-cel-border-ebon body:not(.motion-off)) .fx-cel-border-ebon-4 { animation: cel-border-ebon 3.84s step-end 0s infinite; }
+@keyframes cel-border-ebon { 0% { transform: translateY(0); animation-timing-function: steps(47); } 97.916667%, 100% { transform: translateY(-97.916667%); } }

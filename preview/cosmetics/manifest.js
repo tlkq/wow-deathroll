@@ -962,6 +962,26 @@ window.DR_COSMETIC_MANIFEST = {
           "delay": 0.0
         }
       ]
+    },
+    {
+      "id": "ebon",
+      "name": "Shadow of the Necropolis",
+      "tier": "mythic",
+      "base": "backgrounds/ebon/base.webp",
+      "layers": [],
+      "focus": "66% 50%",
+      "cels": [
+        {
+          "src": "backgrounds/ebon/cels-1.webp",
+          "x": 560,
+          "y": 0,
+          "w": 640,
+          "h": 256,
+          "frames": 40,
+          "dur": 3.2,
+          "delay": 0.0
+        }
+      ]
     }
   ],
   "emblems": [
@@ -1628,6 +1648,25 @@ window.DR_COSMETIC_MANIFEST = {
       "cels": [
         {
           "src": "emblems/dawn/cels-1.webp",
+          "x": 0,
+          "y": 0,
+          "w": 256,
+          "h": 256,
+          "frames": 40,
+          "dur": 3.2,
+          "delay": 0.0
+        }
+      ]
+    },
+    {
+      "id": "ebon",
+      "name": "Sigil of Three Runes",
+      "tier": "mythic",
+      "base": "emblems/ebon/base.webp",
+      "layers": [],
+      "cels": [
+        {
+          "src": "emblems/ebon/cels-1.webp",
           "x": 0,
           "y": 0,
           "w": 256,
@@ -3065,6 +3104,94 @@ window.DR_COSMETIC_MANIFEST = {
           "delay": -1.92
         }
       ]
+    },
+    {
+      "id": "ebon",
+      "name": "Runebound Saronite",
+      "tier": "mythic",
+      "edge": {
+        "src": "borders/ebon/edge.webp",
+        "width": [
+          30,
+          90,
+          22,
+          90
+        ],
+        "slice": [
+          90,
+          270,
+          66,
+          270
+        ],
+        "outset": [
+          18,
+          10,
+          8,
+          10
+        ],
+        "repeat": "stretch"
+      },
+      "pieces": [
+        {
+          "src": "borders/ebon/crest.webp",
+          "at": "top center",
+          "x": 0,
+          "y": -16,
+          "w": 40,
+          "h": 24,
+          "class": "fx-border-ebon-crest"
+        }
+      ],
+      "edgeSize": [
+        1200,
+        246
+      ],
+      "cels": [
+        {
+          "src": "borders/ebon/cels-1.webp",
+          "corner": "top left",
+          "ix": 0,
+          "iy": 18,
+          "iw": 72,
+          "ih": 72,
+          "frames": 48,
+          "dur": 3.84,
+          "delay": 0.0
+        },
+        {
+          "src": "borders/ebon/cels-2.webp",
+          "corner": "top right",
+          "ix": 1128,
+          "iy": 18,
+          "iw": 72,
+          "ih": 72,
+          "frames": 48,
+          "dur": 3.84,
+          "delay": 0.0
+        },
+        {
+          "src": "borders/ebon/cels-3.webp",
+          "corner": "bottom left",
+          "ix": 0,
+          "iy": 192,
+          "iw": 60,
+          "ih": 54,
+          "frames": 48,
+          "dur": 3.84,
+          "delay": 0.0
+        },
+        {
+          "src": "borders/ebon/cels-4.webp",
+          "corner": "bottom right",
+          "ix": 1140,
+          "iy": 192,
+          "iw": 60,
+          "ih": 54,
+          "frames": 48,
+          "dur": 3.84,
+          "delay": 0.0
+        }
+      ]
     }
   ],
   "titles": {
@@ -3093,7 +3220,8 @@ window.DR_COSMETIC_MANIFEST = {
       "creator",
       "playtester",
       "stentbound",
-      "dawn"
+      "dawn",
+      "ebon"
     ]
   }
 };
